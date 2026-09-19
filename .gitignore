@@ -1,0 +1,35 @@
+# Conservative, technology-neutral .gitignore.
+# Technology-specific entries (dependency folders, build output, etc.)
+# should be added when the technology stack is selected.
+
+# --- OS files ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# --- Editors / IDEs ---
+.idea/
+*.swp
+*.swo
+*~
+
+# VS Code: ignore personal settings, but allow shared team config to be
+# committed later if the team wants it (uncomment/adjust as needed).
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# --- Secrets and local environment ---
+# Never commit credentials. Keep these files local.
+.env
+.env.*
+# ...but allow a safe example file containing placeholders only.
+!.env.example
+*.pem
+*.key
+
+# --- Temporary files and logs ---
+*.tmp
+*.temp
+*.bak
+*.log
