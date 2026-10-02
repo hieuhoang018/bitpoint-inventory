@@ -1,6 +1,4 @@
 # https://editorconfig.org
-# Language-specific settings (e.g. indentation) will be added
-# once the technology stack is selected.
 
 root = true
 
@@ -9,6 +7,8 @@ charset = utf-8
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
 
 [*.md]
 # Trailing double-space is meaningful in Markdown line breaks

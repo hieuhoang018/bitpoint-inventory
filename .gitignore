@@ -33,3 +33,8 @@ Desktop.ini
 *.temp
 *.bak
 *.log
+
+# --- Node ---
+node_modules/
+dist/
+npm-debug.log*
