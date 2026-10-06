@@ -12,9 +12,13 @@
     "start": "npm run start -w backend"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "concurrently": "^9.0.0"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }
