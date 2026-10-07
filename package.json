@@ -7,13 +7,16 @@
   ],
   "scripts": {
     "dev": "concurrently -n backend,frontend -c blue,green \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "dev:test": "concurrently -n backend,frontend -c blue,green \"npm run dev:test -w backend\" \"npm run dev -w frontend\"",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "start": "npm run start -w backend"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
-    "concurrently": "^9.0.0"
+    "@types/supertest": "^7.2.1",
+    "concurrently": "^9.0.0",
+    "supertest": "^7.3.1"
   },
   "engines": {
     "node": ">=22"
