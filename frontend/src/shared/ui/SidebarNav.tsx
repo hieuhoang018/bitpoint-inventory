@@ -1,18 +1,21 @@
+import '../styles/SidebarNav.css';
+
 type Prop = {
+    icon: string;
     title: string;
     href: string;
-}
+};
 
 const navProps: Prop[] = [
-    { title: 'All items', href: '/items' },
-    { title: 'Warehouses', href: '/warehouses' },
-    { title: 'Shelf explorer', href: '/orders' },
-]
+    { icon: '▦', title: 'All items', href: '/items' },
+    { icon: '⌂', title: 'Warehouses', href: '/warehouses' },
+    { icon: '▤', title: 'Shelf explorer', href: '/orders' },
+];
 
 type SideBarProps = {
     currentPath: string;
     onNavigate: (href: string) => void;
-}
+};
 
 function SidebarNav({ currentPath, onNavigate }: SideBarProps) {
     return (
@@ -25,11 +28,11 @@ function SidebarNav({ currentPath, onNavigate }: SideBarProps) {
                         onClick={(e) => {
                             e.preventDefault();
                             onNavigate(prop.href);
-                            console.log(`Sidebar: ${prop.href}`);
                         }}
                         className={currentPath === prop.href ? 'nav-active' : 'nav-item'}
                     >
-                        {prop.title}
+                        <span className="nav-icon">{prop.icon}</span>
+                        <span className="nav-title">{prop.title}</span>
                     </a>
                 ))}
 
