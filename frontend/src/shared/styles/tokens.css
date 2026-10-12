@@ -1,0 +1,79 @@
+/* DESIGN §7.1. Breakpoints: narrow <768px, tablet 768–1023px, desktop >=1024px.
+ * Custom properties cannot be used in media queries; keep those literals aligned.
+ */
+:root {
+  color-scheme: light;
+  --font-family: system-ui, 'Segoe UI', sans-serif;
+  --font-size-body: 1rem;
+  --font-size-secondary: 0.875rem;
+  --font-size-heading: 2rem;
+  --font-size-heading-narrow: 1.625rem;
+  --line-height-body: 1.5;
+
+  --color-text: #17243c;
+  --color-text-muted: #68758b;
+  --color-text-tertiary: #98a2b3;
+  --color-navigation: #f1f5f9;
+  --color-on-navigation: #334155;
+  --color-navigation-active: #2b5ee6;
+  --color-on-navigation-active: #ffffff;
+  --color-primary: #285ee9;
+  --color-on-primary: #ffffff;
+  --color-workspace: #f5f7fb;
+  --color-panel: #ffffff;
+  --color-surface-secondary: #fafbfd;
+  --color-summary-icon-background: #f0f4fb;
+  --color-count-badge-background: #e8edf5;
+  --color-field-text: #293a55;
+  --color-location-background: #edf3ff;
+  --color-warehouse-badge-background: #f1f5ff;
+  --color-warehouse-badge-text: #3664ae;
+  --color-guidance-background: #eef3ff;
+  --color-guidance-text: #59739d;
+  --color-shelf-guidance-background: #eaf0fc;
+  --color-shelf-guidance-text: #45618d;
+  --color-shelf-position-background: #e9eef6;
+  --color-shelf-divider: #aebdd2;
+  --color-dialog-backdrop: rgba(17, 29, 52, 0.42);
+  --color-border: #e9edf3;
+  --color-field-border: #e7ebf3;
+  --color-focus: #285ee9;
+  --color-error: #ac2636;
+  --color-error-background: #ffedef;
+  --color-toast-background: #162b45;
+  --color-on-toast: #ffffff;
+  /* Positive indicator color; accompanying text uses the normal text token. */
+  --color-success: #66cdb5;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  --radius-panel: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-dialog: 0.75rem;
+  --border-width: 1px;
+  --focus-width: 3px;
+  --focus-offset: 3px;
+  --target-size: 2.75rem;
+  --sidebar-width: 15rem;
+  --header-height: 4.5rem;
+  --content-max-width: 82.5rem;
+  --content-gutter: var(--space-4);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --content-gutter: var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --content-gutter: var(--space-10);
+  }
+}
