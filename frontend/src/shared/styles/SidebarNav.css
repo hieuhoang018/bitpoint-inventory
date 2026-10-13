@@ -1,0 +1,12 @@
+.sidebar-div {
+    background-color: #F1F5F9;
+}
+.sidebar-nav {
+    background-color: #F1F5F9;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-nav a {
+    text-decoration: none;
+}
