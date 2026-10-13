@@ -1,30 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
-import type { AppShellProps, BreadcrumbsProps, PageHeaderProps, SidebarNavProps } from './shell';
+import type { AppShellProps, BreadcrumbsProps, PageHeaderProps } from './shell';
+import SidebarNav from './SidebarNav';
 import './shell.css';
-
-export function SidebarNav({ activeSection, links }: SidebarNavProps) {
-  return (
-    <nav aria-label="Main navigation" className="sidebar-nav">
-      {links.length === 0 ? (
-        <p className="sidebar-nav__unavailable">Inventory pages are not available yet.</p>
-      ) : (
-        <ul className="sidebar-nav__list">
-          {links.map((link) => (
-            <li key={link.section}>
-              <a
-                className="sidebar-nav__link"
-                href={link.href}
-                aria-current={link.section === activeSection ? 'page' : undefined}
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </nav>
-  );
-}
 
 export function Breadcrumbs({ entries }: BreadcrumbsProps) {
   if (entries.length === 0) return null;
@@ -60,7 +37,7 @@ export function PageHeader({ titleId, title, description, actions }: PageHeaderP
 }
 
 /** Layout only: no route parsing, request ownership, or link interception. */
-export function AppShell({ activeSection, links, breadcrumbs, children }: AppShellProps) {
+export function AppShell({ currentPath, onNavigate, breadcrumbs, children }: AppShellProps) {
   const navigationId = useId();
   const mainId = useId();
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -101,7 +78,7 @@ export function AppShell({ activeSection, links, breadcrumbs, children }: AppShe
             <span className="app-shell__brand-mark" aria-hidden="true">BP</span>
             <span>BitPoint<br />Inventory</span>
           </div>
-          <SidebarNav activeSection={activeSection} links={links} />
+          <SidebarNav currentPath={currentPath} onNavigate={onNavigate} />
         </aside>
         <div className="app-shell__workspace">
           <header className="app-shell__header">

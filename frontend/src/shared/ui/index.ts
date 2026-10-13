@@ -1,4 +1,5 @@
-export { AppShell, SidebarNav, Breadcrumbs, PageHeader } from './AppShell';
+export { AppShell, Breadcrumbs, PageHeader } from './AppShell';
+export { default as SidebarNav } from './SidebarNav';
 export type {
   NavigationSection, NavigationLink, Breadcrumb, AppShellProps,
   SidebarNavProps, BreadcrumbsProps, PageHeaderProps,

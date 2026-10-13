@@ -1,3 +1,4 @@
+import type { SidebarNavProps } from './shell';
 import '../styles/SidebarNav.css';
 
 type Prop = {
@@ -12,15 +13,10 @@ const navProps: Prop[] = [
     { icon: '▤', title: 'Shelf explorer', href: '/orders' },
 ];
 
-type SideBarProps = {
-    currentPath: string;
-    onNavigate: (href: string) => void;
-};
-
-function SidebarNav({ currentPath, onNavigate }: SideBarProps) {
+function SidebarNav({ currentPath, onNavigate }: SidebarNavProps) {
     return (
         <div className="sidebar-div">
-            <nav className="sidebar-nav">
+            <nav aria-label="Main navigation" className="sidebar-nav">
                 {navProps.map((prop) => (
                     <a
                         key={prop.href}
@@ -29,9 +25,10 @@ function SidebarNav({ currentPath, onNavigate }: SideBarProps) {
                             e.preventDefault();
                             onNavigate(prop.href);
                         }}
-                        className={currentPath === prop.href ? 'nav-active' : 'nav-item'}
+                        className={`sidebar-nav__link ${currentPath === prop.href ? 'nav-active' : 'nav-item'}`}
+                        aria-current={currentPath === prop.href ? 'page' : undefined}
                     >
-                        <span className="nav-icon">{prop.icon}</span>
+                        <span className="nav-icon" aria-hidden="true">{prop.icon}</span>
                         <span className="nav-title">{prop.title}</span>
                     </a>
                 ))}

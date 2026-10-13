@@ -16,8 +16,8 @@ export interface Breadcrumb {
 }
 
 export interface SidebarNavProps {
-  readonly activeSection: NavigationSection | null;
-  readonly links: readonly NavigationLink[];
+  readonly currentPath: string;
+  readonly onNavigate: (href: string) => void;
 }
 
 export interface BreadcrumbsProps {
