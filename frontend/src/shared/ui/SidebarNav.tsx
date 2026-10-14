@@ -10,7 +10,7 @@ type Prop = {
 const navProps: Prop[] = [
     { icon: '▦', title: 'All items', href: '/items' },
     { icon: '⌂', title: 'Warehouses', href: '/warehouses' },
-    { icon: '▤', title: 'Shelf explorer', href: '/orders' },
+    { icon: '▤', title: 'Shelf explorer', href: '/shelves' },
 ];
 
 function SidebarNav({ currentPath, onNavigate }: SidebarNavProps) {
