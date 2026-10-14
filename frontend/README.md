@@ -21,6 +21,8 @@ src/
   App.tsx        # root component
   index.css      # global styles
   app/           # route declarations and navigation/query contracts
+  demo/          # typed display fixtures and isolated screen preview
+  features/      # inventory and warehouse page components
   shared/model/  # shared DTO, display, error, and resource-state types
   shared/styles/ # design tokens and baseline styles
   shared/ui/     # presentational shell and field/status/dialog interfaces
@@ -57,3 +59,11 @@ See [S1-02 UI foundation](../docs/frontend/S1-02-ui-foundation.md) for component
 conventions, route ownership and typed field/status/dialog contracts. Route
 declarations do not yet parse URLs; History handling and interactive field/dialog
 implementations are assigned to S1-05.
+
+## Inventory and warehouse screens (S1-06, part 1)
+
+Run the frontend dev server and open `/screens.html` to review the populated
+inventory and warehouse pages without a backend. The normal app entry still
+renders the health check; application routing and status screens are the second
+half of this work. See the [part 1 handoff](../docs/frontend/S1-06-screens-part-1.md)
+for component props, fixture coverage, checks, and remaining work.
