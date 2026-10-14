@@ -53,7 +53,7 @@ const ID_PATTERN = /^(0|[1-9]\d*)$/;
 /**
  * Test if a string is a valid non-negative integer ID.
  */
-function isValidId(value: string): boolean {
+export function isValidId(value: string): boolean {
   return ID_PATTERN.test(value);
 }
 
@@ -83,7 +83,7 @@ function toIdText(value: string): IdText {
  * "/items/123/edit/" --> "/items/123/edit"
  * "/items/123/edit" --> "/items/123/edit"
  */
-function normalizePathname(pathname: string): string {
+export function normalizePathname(pathname: string): string {
   if (pathname === '/' || pathname === '') return '/';
   if (!pathname) return '/';
 
