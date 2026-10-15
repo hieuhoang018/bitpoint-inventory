@@ -14,13 +14,18 @@ router.get('/', async (req: Request, res: Response) => {
         i.price,
         i.serial_number AS "serialNumber",
         i.unit,
-        i.photograph_path AS "photographPath",
 
         (
             SELECT json_agg(n.nickname)
             FROM item_nickname n
             WHERE n.item_id = i.item_id
         ) AS nicknames,
+
+        (
+          SELECT json_agg(img.image_path)
+          FROM item_image img
+          WHERE img.item_id = i.item_id
+        ) AS images,
 
         (
             SELECT json_agg(
@@ -65,13 +70,18 @@ router.get('/:id', async (req: Request, res: Response) => {
           i.price,
           i.serial_number AS "serialNumber",
           i.unit,
-          i.photograph_path AS "photographPath",
 
           (
             SELECT json_agg(n.nickname)
             FROM item_nickname n
             WHERE n.item_id = i.item_id
           ) AS nicknames,
+
+          (
+            SELECT json_agg(img.image_path)
+            FROM item_image img
+            WHERE img.item_id = i.item_id
+          ) AS images,
 
           (
             SELECT json_agg(
@@ -108,7 +118,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 });
 
 router.post('/', async (req: Request, res: Response) => {
-  const { name, barcode, price, serialNumber, unit, photographPath, nicknames = [], locations } = req.body;
+  const { name, barcode, price, serialNumber, unit, photographPath, nicknames = [], images = [], locations } = req.body;
   // TODO: validate the data more closely, for now just check if the required data is there
   // also want to validate optional data if it exists so it doesnt just fail in the query
 
@@ -154,6 +164,15 @@ router.post('/', async (req: Request, res: Response) => {
                  VALUES ($1, $2)`,
                 [itemId, nickname]
             );
+    }
+
+    // insert images if any
+    for (const image of images) {
+      await client.query(
+        `INSERT INTO item_image (item_id, image_path)
+         VALUES ($1, $2)`,
+        [itemId, image]
+      );
     }
 
     // insert locations
@@ -214,6 +233,12 @@ router.delete('/:id', async (req: Request, res: Response) => {
     // delete nicknames
     await client.query(
       'DELETE FROM item_nickname WHERE item_id = $1',
+      [id]
+    );
+
+    // delete images
+    await client.query(
+      'DELETE FROM item_image WHERE item_id = $1',
       [id]
     );
 
