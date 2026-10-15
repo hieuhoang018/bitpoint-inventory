@@ -88,6 +88,7 @@
 .sidebar-nav__link {
   display: flex;
   align-items: center;
+  gap: var(--space-3);
   min-height: var(--target-size);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-field);
