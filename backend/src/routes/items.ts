@@ -3,10 +3,11 @@ import { pool } from '../database/db.js';
 
 const router = Router();
 
-router.get('/', async (req: Request, res: Response) => {
-  try {
-    // just return everything for now
-    const result = await pool.query(`
+// returns the select query for the item get methods, based on the search parameter provided
+// separate function so both / and /:id can use it
+// expects searchCondition to be valid sql
+function getItemQuery(searchCondition: string): string {
+  return `
       SELECT
         i.item_id AS "id",
         i.name,
@@ -42,8 +43,83 @@ router.get('/', async (req: Request, res: Response) => {
         ) AS locations
 
       FROM item i
+      ${searchCondition ? `WHERE ${searchCondition}` : ''}
       ORDER BY i.item_id;
-    `);
+    `;
+}
+
+router.get('/', async (req: Request, res: Response) => {
+  // accepted params
+  const searchParameters = ['searchByName', 'searchByNickname', 'searchByBarcode', 'searchBySerialNumber', 'search'];
+
+  // get the search parameters from the query string
+  const providedParameters = searchParameters.filter(
+  parameter => parameter in req.query
+  );
+
+  // too many?
+  if (providedParameters.length > 1) {
+    return res.status(400).json(
+      {error: 'More than one search parameter was provided, or the request contains other invalid search data.'});
+  }
+
+  let searchValue: string = "";
+  let searchCondition: string = "";
+
+  if (providedParameters.length === 1) {
+    const parameter = providedParameters[0];
+    searchValue = req.query[parameter] as string;
+
+    // if invalid search term
+    // i do not know why the query fails if it is empty, but it does, so we will just not allow it
+    if (typeof searchValue !== 'string' || !searchValue.trim()) {
+      return res.status(400).json(
+        {error: 'More than one search parameter was provided, or the request contains other invalid search data.'});
+    }
+
+    switch (parameter) {
+      case 'searchByName':
+        searchCondition = `i.name ILIKE $1`;
+        break;
+
+      case 'searchByNickname': 
+        searchCondition = `EXISTS (
+          SELECT 1
+          FROM item_nickname n
+          WHERE n.item_id = i.item_id AND n.nickname ILIKE $1
+        )`;
+        break;
+      
+      case 'searchByBarcode':
+        searchCondition = `i.barcode ILIKE $1`;
+        break;
+      
+      case 'searchBySerialNumber':
+        searchCondition = `i.serial_number ILIKE $1`;
+        break;
+      
+      case 'search':
+        searchCondition = `i.name ILIKE $1 OR i.barcode ILIKE $1 OR i.serial_number ILIKE $1 OR EXISTS (
+          SELECT 1
+          FROM item_nickname n
+          WHERE n.item_id = i.item_id AND n.nickname ILIKE $1
+        )`;
+        break;
+    }
+  }
+
+  try {
+    //create search value
+    let values: string[];
+    if (searchValue === "") {
+      values = [];
+    } else {
+      values = [`%${searchValue}%`];
+    }
+
+    // run query
+    const result = await pool.query(getItemQuery(searchCondition), values);
+
     res.json(result.rows);
   } catch (error) {
     console.error(error);
@@ -59,49 +135,8 @@ router.get('/:id', async (req: Request, res: Response) => {
     return res.status(400).json({error: ' The ID is invalid. ID must be integer.'});
   }
 
-  // should maybe reuse the query from the get all items route, but for now just copy it here and add a where clause
   try {
-    const result = await pool.query(
-      `
-        SELECT
-          i.item_id AS "id",
-          i.name,
-          i.barcode,
-          i.price,
-          i.serial_number AS "serialNumber",
-          i.unit,
-
-          (
-            SELECT json_agg(n.nickname)
-            FROM item_nickname n
-            WHERE n.item_id = i.item_id
-          ) AS nicknames,
-
-          (
-            SELECT json_agg(img.image_path)
-            FROM item_image img
-            WHERE img.item_id = i.item_id
-          ) AS images,
-
-          (
-            SELECT json_agg(
-              json_build_object(
-                'warehouseId', l.warehouse_id,
-                'shelfRow', l.shelf_row,
-                'shelfBay', l.shelf_bay,
-                'shelfLocation', l.shelf_location,
-                'quantity', l.quantity
-              )
-            )
-            FROM item_location l
-            WHERE l.item_id = i.item_id
-          ) AS locations
-
-        FROM item i
-        WHERE i.item_id = $1;
-      `,
-      [id]
-    );
+    const result = await pool.query(getItemQuery('i.item_id = $1'), [id]);
 
     if (result.rows.length === 0) {
       return res.status(404).json({error: 'Item not found.'});
@@ -134,8 +169,8 @@ router.post('/', async (req: Request, res: Response) => {
   for (const location of locations) {
     if (typeof(location.warehouseId) !== 'number' ||
         typeof(location.shelfRow) !== 'string' ||
-        typeof(location.shelfBay) !== 'number' ||
-        typeof(location.shelfLocation) !== 'number') {
+        typeof(location.shelfBay) !== 'string' ||
+        typeof(location.shelfLocation) !== 'string') {
           return res.status(400).json({ error: 'Request data is invalid or required data is missing.' });
     }
   }
