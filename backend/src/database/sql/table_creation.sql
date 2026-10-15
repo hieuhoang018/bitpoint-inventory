@@ -29,3 +29,9 @@ CREATE TABLE item_nickname (
     nickname VARCHAR NOT NULL, 
     PRIMARY KEY (item_id, nickname) 
 );
+
+CREATE TABLE item_image (
+    item_id BIGINT NOT NULL REFERENCES item(item_id),
+    image_path VARCHAR NOT NULL,
+    PRIMARY KEY (item_id, image_path)
+);
