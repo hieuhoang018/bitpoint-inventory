@@ -1,0 +1,11 @@
+.app-fallback-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.app-fallback-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-size);
+}

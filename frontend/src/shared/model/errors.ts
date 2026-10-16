@@ -6,22 +6,22 @@ interface FailureContext {
 }
 
 export interface HttpFailure extends FailureContext {
-  readonly kind: 'http';
+  readonly kind: "http";
   readonly status: number;
 }
 
 export interface NetworkFailure extends FailureContext {
-  readonly kind: 'network';
+  readonly kind: "network";
   readonly status?: never;
 }
 
 export interface TimeoutFailure extends FailureContext {
-  readonly kind: 'timeout';
+  readonly kind: "timeout";
   readonly status?: never;
 }
 
 export interface DecodeFailure extends FailureContext {
-  readonly kind: 'decode';
+  readonly kind: "decode";
   readonly status?: never;
   /** JSON field path for diagnostics; null when JSON parsing itself fails. */
   readonly fieldPath: string | null;
