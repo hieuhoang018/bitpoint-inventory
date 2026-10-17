@@ -3,7 +3,7 @@ import { InventoryPage } from "@/features/inventory";
 import { WarehousesPage } from "@/features/warehouses";
 import { FallbackPage } from "../FallbackPage";
 import { ItemView, WarehouseView } from "@/shared/model";
-import { ROUTES, hrefForRoute, toRouterPath } from "./routes";
+import { ROUTES, hrefForRoute, matchAppRoute, toRouterPath } from "./routes";
 
 interface AppRoutesProps {
     data: {
@@ -16,7 +16,25 @@ interface AppRoutesProps {
 
 export function AppRoutes({ data, title, description }: AppRoutesProps) {
     const location = useLocation();
+    const currentRoute = matchAppRoute(location.pathname);
 
+    //This block can be entered if URL path was directly entered and not through UI
+    if (currentRoute.name === "invalid-id") {
+        const resourceName = currentRoute.resource === "item"
+            ? "Item"
+            : "Warehouse";
+        return (
+            <FallbackPage 
+                title={`Invalid ${resourceName} ID`}
+                description={
+                    `The ${currentRoute.resource} ID is invalid.
+                    IDs must be integer text.`
+                }
+            />
+        );
+    }
+
+    // Normal UI action routes
     return (
         <Routes>
             <Route
