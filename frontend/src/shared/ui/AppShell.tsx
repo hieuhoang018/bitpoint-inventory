@@ -78,7 +78,11 @@ export function AppShell({ currentPath, onNavigate, breadcrumbs, children }: App
             <span className="app-shell__brand-mark" aria-hidden="true">BP</span>
             <span>BitPoint<br />Inventory</span>
           </div>
-          <SidebarNav currentPath={currentPath} onNavigate={onNavigate} />
+          <SidebarNav currentPath={currentPath} onNavigate={(href) => {
+            setNavigationOpen(false);
+            if (navigationOpen) toggleRef.current?.focus();
+            onNavigate(href);
+          }} />
         </aside>
         <div className="app-shell__workspace">
           <header className="app-shell__header">

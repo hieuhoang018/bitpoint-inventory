@@ -10,7 +10,10 @@ type Prop = {
 const navProps: Prop[] = [
     { icon: '▦', title: 'All items', href: '/items' },
     { icon: '⌂', title: 'Warehouses', href: '/warehouses' },
+<<<<<<< HEAD
     { icon: '▤', title: 'Shelf explorer', href: '/shelves' },
+=======
+>>>>>>> frontend-phase-0
 ];
 
 function SidebarNav({ currentPath, onNavigate }: SidebarNavProps) {
@@ -22,6 +25,7 @@ function SidebarNav({ currentPath, onNavigate }: SidebarNavProps) {
                         key={prop.href}
                         href={prop.href}
                         onClick={(e) => {
+                            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
                             e.preventDefault();
                             onNavigate(prop.href);
                         }}

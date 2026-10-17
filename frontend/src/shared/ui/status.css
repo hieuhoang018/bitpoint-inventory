@@ -1,0 +1,58 @@
+.status-panel {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.status-panel h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.status-panel.status-panel--empty {
+  justify-items: center;
+  padding-block: var(--space-10);
+  text-align: center;
+}
+
+.status-panel.status-panel--error {
+  color: var(--color-error);
+  background: var(--color-error-background);
+}
+
+.status-panel.status-panel--info,
+.status-panel.status-panel--warning {
+  background: var(--color-guidance-background);
+}
+
+.status-panel button {
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-text-muted);
+  border-radius: var(--radius-field);
+  color: var(--color-text);
+  background: var(--color-panel);
+}
+
+.status-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.status-panel__skeleton {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.status-panel--grid .status-panel__skeleton {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.status-panel__skeleton span {
+  min-height: 3rem;
+  border-radius: var(--radius-field);
+  background: var(--color-count-badge-background);
+}

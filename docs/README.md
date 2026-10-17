@@ -4,3 +4,5 @@
 - [Representative API fixture proposal and backend review record](../frontend/fixtures/api/README.md)
 - [S1-02 UI foundation, component conventions and route ownership](frontend/S1-02-ui-foundation.md)
 - [S1-06 inventory and warehouse screens, part 1 handoff](frontend/S1-06-screens-part-1.md)
+- [S1-06 completed screen implementation and verification](frontend/S1-06-screens-part-2.md)
+- [Prepared S1-06 pull request description](frontend/S1-06-pr.md)

@@ -1,5 +1,8 @@
 # S1-06: inventory and warehouse screens, part 1
 
+This is the historical first-half handoff. See [part 2](S1-06-screens-part-2.md)
+for current startup, completed follow-up work, and verification evidence.
+
 Implemented 14 October 2026 on `feature/inventory-warehouse-screens`.
 This covers steps 1–5 of the agreed split: page interfaces, one typed display
 dataset, populated inventory, and basic warehouse cards. Team agreement/review

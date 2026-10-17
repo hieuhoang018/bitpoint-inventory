@@ -28,8 +28,8 @@ export interface RouteContract {
 
 /**
  * Browser route declarations, not a parser or a list of enabled navigation links.
- * Fixed /new paths precede ID paths. S1-05 owns complete-segment matching,
- * invalid-ID rejection, trailing-slash normalization and History notifications.
+ * Fixed /new paths precede ID paths. See parseRoute for matching/validation;
+ * useNavigation enables collection History changes without enabling future views.
  */
 export const routeContracts = [
   { name: 'root', path: '/', owner: 'app', section: 'items', presentation: 'redirect' },

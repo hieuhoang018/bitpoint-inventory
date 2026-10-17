@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ItemView, WarehouseView } from '../../shared/model';
-import { PageHeader } from '../../shared/ui';
+import { PageHeader, StatusPanel, type StatusPanelProps } from '../../shared/ui';
 import { getWarehouseCounts } from '../../shared/utils/inventory';
 import './warehouses.css';
 
@@ -8,12 +8,14 @@ export interface WarehousesPageProps {
   readonly warehouses: readonly WarehouseView[];
   /** Omit when the complete inventory is unavailable; derived figures stay hidden. */
   readonly items?: readonly ItemView[];
+  readonly status?: StatusPanelProps;
   readonly actions?: ReactNode;
   /** Supply only when the parent can render the warehouse destination. */
   readonly getWarehouseHref?: (id: string) => string | undefined;
 }
 
-export function WarehousesPage({ warehouses, items, actions, getWarehouseHref }: WarehousesPageProps) {
+export function WarehousesPage({ warehouses, items, status, actions, getWarehouseHref }: WarehousesPageProps) {
+  const showWarehouses = !status || status.kind === 'banner' || (status.kind === 'error' && status.stale);
   return (
     <>
       <PageHeader
@@ -25,9 +27,16 @@ export function WarehousesPage({ warehouses, items, actions, getWarehouseHref }:
       <section aria-labelledby="warehouses-results-heading">
         <div className="warehouses-page__result-header">
           <h2 id="warehouses-results-heading">Your warehouses</h2>
-          <span className="warehouses-page__count">{warehouses.length} warehouses</span>
+          {(showWarehouses || status?.kind === 'empty') && <span className="warehouses-page__count">{warehouses.length} warehouses</span>}
         </div>
-        <ul className="warehouse-grid">
+        {status && <StatusPanel {...status} />}
+        {showWarehouses && status?.kind !== 'error' && warehouses.length === 0 && (
+          <StatusPanel kind="empty" scope="collection" title="No warehouses yet" message="No warehouse records have been added." />
+        )}
+        {showWarehouses && warehouses.length > 0 && items === undefined && (
+          <StatusPanel kind="banner" tone="warning" title="Inventory counts unavailable" message="Warehouse details and reported item counts are available. Distinct-item and shelf-row counts require the complete inventory." />
+        )}
+        {showWarehouses && warehouses.length > 0 && <ul className="warehouse-grid">
           {warehouses.map((warehouse) => {
             const counts = items === undefined ? null : getWarehouseCounts(items, warehouse.id);
             const href = getWarehouseHref?.(warehouse.id);
@@ -65,7 +74,7 @@ export function WarehousesPage({ warehouses, items, actions, getWarehouseHref }:
               </li>
             );
           })}
-        </ul>
+        </ul>}
       </section>
     </>
   );
