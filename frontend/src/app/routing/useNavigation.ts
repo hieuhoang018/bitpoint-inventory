@@ -1,15 +1,3 @@
-<<<<<<< HEAD
-import { useSyncExternalStore } from 'react';
-import type { NavigationActions } from './navigation';
-
-export function useNavigation( navigation: NavigationActions ) {
-  return useSyncExternalStore(
-    navigation.subscribe,
-    navigation.getState,
-    navigation.getState,
-  );
-}
-=======
 import { useEffect, useSyncExternalStore } from 'react';
 import { normalizePathname, parseRoute } from './parseRoute';
 
@@ -50,4 +38,3 @@ export function useNavigation() {
 
   return { route, pathname, navigate };
 }
->>>>>>> frontend-phase-0
