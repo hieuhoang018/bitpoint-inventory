@@ -23,7 +23,6 @@ function App() {
   return (
     <AppShell
       currentPath={location.pathname}
-      onNavigate={navigate}
       breadcrumbs={[{ label: "Workspace" }, { label: title }]}
     >
       <p className="demo-notice">Demo data — changes reset on reload</p>

@@ -23,7 +23,6 @@ export interface AppShellProps extends SidebarNavProps {
 /** Layout only: no route parsing, request ownership, or link interception. */
 export function AppShell({
   currentPath,
-  onNavigate,
   breadcrumbs,
   children,
 }: AppShellProps) {
@@ -40,10 +39,9 @@ export function AppShell({
     }
   }
 
-  function handleNavigate(href: string) {
+  function handleMenuClose(href?: string) {
     setNavigationOpen(false);
     if (navigationOpen) toggleRef.current?.focus();
-    onNavigate(href);
   }
 
   return (
@@ -81,7 +79,7 @@ export function AppShell({
               Inventory
             </span>
           </div>
-          <SidebarNav currentPath={currentPath} onNavigate={handleNavigate} />
+          <SidebarNav currentPath={currentPath} onNavigate={handleMenuClose} />
         </aside>
         <div className="app-shell__workspace">
           <header className="app-shell__header">
