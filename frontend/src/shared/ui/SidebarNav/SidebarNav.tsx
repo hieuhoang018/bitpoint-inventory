@@ -1,4 +1,4 @@
-import { isPlainLeftClick } from "@/shared/lib/isPlainLeftClick";
+import { Link } from "react-router";
 import type { NavigationLink } from "@/shared/model";
 import "./SidebarNav.css";
 
@@ -18,21 +18,17 @@ const sidebarLinks: readonly SidebarLink[] = [
 
 export interface SidebarNavProps {
   readonly currentPath: string;
-  readonly onNavigate: (href: string) => void;
+  readonly onNavigate?: () => void;
 }
 
 export function SidebarNav({ currentPath, onNavigate }: SidebarNavProps) {
   return (
     <nav aria-label="Main navigation" className="sidebar-nav">
       {sidebarLinks.map((link) => (
-        <a
+        <Link
           key={link.href}
-          href={link.href}
-          onClick={(event) => {
-            if (!isPlainLeftClick(event)) return;
-            event.preventDefault();
-            onNavigate(link.href);
-          }}
+          to={link.href}
+          onClick={onNavigate}
           className="sidebar-nav__link"
           aria-current={currentPath === link.href ? "page" : undefined}
         >
@@ -40,7 +36,7 @@ export function SidebarNav({ currentPath, onNavigate }: SidebarNavProps) {
             {link.icon}
           </span>
           <span className="sidebar-nav__label">{link.label}</span>
-        </a>
+        </Link>
       ))}
     </nav>
   );

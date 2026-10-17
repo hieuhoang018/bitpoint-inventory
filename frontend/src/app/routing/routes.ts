@@ -1,4 +1,5 @@
 import type { IdText, NavigationSection } from '@/shared/model';
+import { matchPath } from 'react-router';
 
 /** IDs have passed route validation; a string annotation alone is not validation. */
 export type PageRoute =
@@ -42,3 +43,103 @@ export const routeContracts = [
   { name: 'warehouse-detail', path: '/warehouses/{warehouseId}', owner: 'warehouses', section: 'warehouses', presentation: 'page' },
   { name: 'shelves', path: '/shelves', owner: 'shelves', section: 'shelves', presentation: 'page' },
 ] as const satisfies readonly RouteContract[];
+
+/**
+ * Convert URL path to router path
+ * @param path URL path to be transformed
+ * @returns Path in router format
+ * /warehouses/{warehouseId}/items/{itemId} --> /warehouses/:warehouseId/items/:itemId
+ */
+export function toRouterPath(path: string) {
+  return path
+    .replace("{itemId}", ":itemId")
+    .replace("{warehouseId}", ":warehouseId");
+}
+
+/**
+ * Searches the defined routeContracts by name and returns contract object on match
+ * @param name Name of route contract to be searched for e.g item-new
+ * @returns Contract object that matches the given name
+ */
+export function getRouteContract(name: RouteContract["name"]) {
+  const contract = routeContracts.find(
+    route => route.name === name
+  );
+
+  if (!contract) {
+    throw new Error(`Unknown route ${name}`);
+  }
+
+  return contract;
+}
+
+/**
+ * Exportable routes to get contract easy by the name given here.
+ */
+export const ROUTES = {
+  items: getRouteContract("items"),
+  itemNew: getRouteContract("item-new"),
+  itemEdit: getRouteContract("item-edit"),
+  itemDetail: getRouteContract("item-detail"),
+  warehouses: getRouteContract("warehouses"),
+  warehouseNew: getRouteContract("warehouse-new"),
+  warehouseEdit: getRouteContract("warehouse-edit"),
+  warehouseDetail: getRouteContract("warehouse-detail"),
+  shelves: getRouteContract("shelves"),
+} as const;
+
+/**
+ * Get href for PageRoute
+ * @param route Route that is used for getting href
+ * @returns Href/path for the given page route e.g warehouse-detail
+ * --> `/warehouses/${route.warehouseId}`
+ */
+export function hrefForRoute(route: PageRoute): string {
+  switch (route.name) {
+    case "items":
+      return "/items";
+
+    case "item-new":
+      return "/items/new";
+
+    case "item-detail":
+      return `/items/${route.itemId}`;
+
+    case "item-edit":
+      return `/items/${route.itemId}/edit`;
+
+    case "warehouses":
+      return "/warehouses";
+
+    case "warehouse-new":
+      return "/warehouses/new";
+
+    case "warehouse-detail":
+      return `/warehouses/${route.warehouseId}`;
+
+    case "warehouse-edit":
+      return `/warehouses/${route.warehouseId}/edit`;
+
+    case "shelves":
+      return "/shelves";
+  }
+}
+
+export function matchAppRoute(pathname: string): AppRoute {
+  for (const contract of routeContracts) {
+    const match = matchPath({ path: toRouterPath(contract.path), end: true }, pathname);
+    if (match) {
+      if (contract.name === "root") {
+        return { name: "root", redirectTo: "/items" };
+      }
+      if (contract.name === "item-detail" || contract.name === "item-edit") {
+        return { name: contract.name, itemId: match.params.itemId! };
+      }
+      if (contract.name === "warehouse-detail" || contract.name === "warehouse-edit") {
+        return { name: contract.name, warehouseId: match.params.warehouseId! };
+      }
+      return { name: contract.name } as AppRoute;
+    }
+  }
+  return { name: "not-found", pathname };
+}
