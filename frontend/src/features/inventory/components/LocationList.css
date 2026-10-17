@@ -1,0 +1,27 @@
+.inventory-locations {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inventory-locations li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.inventory-locations__warehouse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.inventory-locations__warehouse > span {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-field);
+  color: var(--color-warehouse-badge-text);
+  background: var(--color-warehouse-badge-background);
+  font-size: var(--font-size-secondary);
+}

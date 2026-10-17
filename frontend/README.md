@@ -21,22 +21,51 @@ The current app sends no API requests.
 ## Structure
 
 ```
-index.html       # HTML entry
+index.html             # app HTML entry
+screens.html           # development screen-preview entry
 src/
-  main.tsx       # mounts React into #root
-  App.tsx        # root component
-  index.css      # global styles
-  app/           # route parser, collection History hook, query/overlay contracts
-  demo/          # typed display fixtures and isolated presentation previews
-  features/      # inventory and warehouse page components
-  shared/model/  # shared DTO, display, error, and resource-state types
-  shared/styles/ # design tokens and baseline styles
-  shared/ui/     # shell, implemented status panels, field/dialog interfaces
-  shared/utils/  # warehouse lookups/counts and quantity formatting
-tests/           # focused Node/SSR checks using workspace tooling
-fixtures/api/    # synthetic API contract proposals (backend review pending)
-public/          # static files served as-is
+  main.tsx             # mounts React into #root
+  index.css            # imports design tokens and global styles
+  app/                 # App root, fallback page, page titles, route focus
+    routing/           # route declarations, parser, History hook, navigation contracts
+  features/
+    inventory/         # InventoryPage + components/ (summary, table, rows, locations) and lib/
+    warehouses/        # WarehousesPage + components/ (card, icon) and lib/
+  shared/
+    ui/                # one folder per reusable component (tsx, css, types side by side)
+    model/             # DTO, display, error, resource-state and navigation types
+    contracts/         # interfaces for planned components (form fields, dialog)
+    lib/               # small shared helpers (click handling, warehouse lookup)
+    styles/            # design tokens and baseline styles
+  demo/                # typed display fixtures and the screens.html preview
+tests/                 # focused Node/SSR checks using workspace tooling
+fixtures/api/          # synthetic API contract proposals (backend review pending)
+public/                # static files served as-is
 ```
+
+Import across folders with the `@/` alias (`@/shared/ui`, `@/features/inventory`);
+use relative imports only inside the same feature or component folder. Each
+component imports its own CSS file; class names follow `.block__element`.
+
+### Where new code goes
+
+Place code next to its narrowest owner; promote it only when a second owner needs it.
+
+| Scope                                  | Components                    | Hooks                    | Plain functions        |
+| -------------------------------------- | ----------------------------- | ------------------------ | ---------------------- |
+| One component                          | its folder                    | its folder               | its folder             |
+| One feature                            | `features/<name>/components/` | `features/<name>/hooks/` | `features/<name>/lib/` |
+| Several features, no feature knowledge | `shared/ui/<Name>/`           | `shared/hooks/`          | `shared/lib/`          |
+| Whole app (routing, page focus)        | `app/`                        | `app/` or `app/routing/` | `app/`                 |
+
+- A hook calls React hooks (`useState`, `useEffect`, …); everything else is a plain
+  function in `lib/`, so it can be unit-tested without React.
+- One hook or helper per file, named after its export (`useItemSearch.ts`,
+  `formatQuantity.ts`).
+- Promote to `shared/` only when the code has no item- or warehouse-specific logic.
+- Export from a feature's `index.ts` only what other folders use.
+- API requests and decoding (Sprint 5) go in `features/<name>/api/`, or
+  `shared/api/` for the common HTTP client; data hooks in `hooks/` call them.
 
 ## Shared data contracts (S1-01)
 
@@ -66,7 +95,7 @@ but unfinished routes have local fallback pages; no invalid API call is made.
 
 See [S1-02 UI foundation](../docs/frontend/S1-02-ui-foundation.md) for component
 conventions, route ownership and typed field/status/dialog contracts. Route
-declarations are parsed by `app/parseRoute.ts`; `app/useNavigation.ts` handles
+declarations are parsed by `app/routing/parseRoute.ts`; `app/routing/useNavigation.ts` handles
 collection push/replace/popstate notifications and cleanup. Query filters,
 route-backed dialogs, dirty forms, and their full controllers remain later work.
 

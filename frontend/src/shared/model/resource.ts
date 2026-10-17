@@ -1,6 +1,6 @@
-import type { ApiFailure } from './errors';
+import type { ApiFailure } from "./errors";
 
-export type ResourcePhase = 'idle' | 'loading' | 'ready' | 'error';
+export type ResourcePhase = "idle" | "loading" | "ready" | "error";
 
 export interface RequestIdentity {
   readonly key: string;
@@ -30,11 +30,11 @@ export interface ResourceState<T> {
 }
 
 export type MutationPhase =
-  | 'idle'
-  | 'pending'
-  | 'confirmed'
-  | 'failed'
-  | 'uncertain';
+  | "idle"
+  | "pending"
+  | "confirmed"
+  | "failed"
+  | "uncertain";
 
 /**
  * Separate from read state: a refresh failure cannot revoke a confirmed write.

@@ -1,0 +1,68 @@
+import type { ItemView, WarehouseView } from "@/shared/model";
+import { LocationList } from "./LocationList";
+
+export interface InventoryTableRowProps {
+  readonly item: ItemView;
+  readonly warehouses: readonly WarehouseView[];
+  readonly showDetailsColumn: boolean;
+  /** Undefined leaves the details cell empty. */
+  readonly href?: string;
+}
+
+export function InventoryTableRow({
+  item,
+  warehouses,
+  showDetailsColumn,
+  href,
+}: InventoryTableRowProps) {
+  return (
+    <tr role="row">
+      <th scope="row" role="rowheader">
+        <div className="inventory-table__item">
+          <span className="inventory-table__placeholder" aria-hidden="true">
+            ▦
+          </span>
+          <div>
+            <span className="inventory-table__name">{item.name}</span>
+            <span className="inventory-table__metadata">Item ID {item.id}</span>
+            {item.nicknames.length > 0 && (
+              <span className="inventory-table__metadata">
+                {item.nicknames.join(" · ")}
+              </span>
+            )}
+            {item.serialNumber !== null && (
+              <span className="inventory-table__metadata">
+                Serial number: {item.serialNumber}
+              </span>
+            )}
+          </div>
+        </div>
+      </th>
+      <td role="cell">
+        <span className="inventory-table__mobile-label" aria-hidden="true">
+          Storage locations
+        </span>
+        <LocationList
+          locations={item.locations}
+          unit={item.unit}
+          warehouses={warehouses}
+        />
+      </td>
+      <td className="inventory-table__barcode" role="cell">
+        <span className="inventory-table__mobile-label" aria-hidden="true">
+          Barcode
+        </span>
+        {item.barcode ?? "Not set"}
+      </td>
+      {showDetailsColumn && (
+        <td role="cell">
+          {href && (
+            <a href={href} aria-label={`View details for ${item.name}`}>
+              View details
+            </a>
+          )}
+        </td>
+      )}
+    </tr>
+  );
+}
