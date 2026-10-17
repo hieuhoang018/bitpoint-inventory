@@ -1,7 +1,7 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode, RefObject } from "react";
 
-export type DialogCloseReason = 'escape' | 'close-button' | 'backdrop';
-export type DialogClosePolicy = 'allow' | 'confirm-discard' | 'blocked';
+export type DialogCloseReason = "escape" | "close-button" | "backdrop";
+export type DialogClosePolicy = "allow" | "confirm-discard" | "blocked";
 
 /** Native dialog wrapper contract only; lifecycle implementation is S1-05. */
 export type ModalDialogProps = {

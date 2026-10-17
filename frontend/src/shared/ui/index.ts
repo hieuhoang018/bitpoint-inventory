@@ -1,15 +1,17 @@
-export { AppShell, Breadcrumbs, PageHeader } from './AppShell';
-export { default as SidebarNav } from './SidebarNav';
-export { StatusPanel } from './StatusPanel';
+export { AppShell, type AppShellProps } from "./AppShell/AppShell";
+export {
+  Breadcrumbs,
+  type Breadcrumb,
+  type BreadcrumbsProps,
+} from "./Breadcrumbs/Breadcrumbs";
+export { PageHeader, type PageHeaderProps } from "./PageHeader/PageHeader";
+export { SidebarNav, type SidebarNavProps } from "./SidebarNav/SidebarNav";
+export { StatusPanel } from "./StatusPanel/StatusPanel";
 export type {
-  NavigationSection, NavigationLink, Breadcrumb, AppShellProps,
-  SidebarNavProps, BreadcrumbsProps, PageHeaderProps,
-} from './shell';
-export type {
-  FieldControlProps, FormFieldProps, TextFieldProps, SelectOption,
-  SelectFieldProps, FieldError, ValidationSummaryProps,
-} from './fields';
-export type {
-  LoadingSkeletonProps, EmptyStateProps, ErrorPanelProps, StatusBannerProps, StatusPanelProps,
-} from './status';
-export type { DialogCloseReason, DialogClosePolicy, ModalDialogProps } from './dialog';
+  LoadingSkeletonProps,
+  EmptyStateProps,
+  ErrorPanelProps,
+  StatusBannerProps,
+  StatusPanelProps,
+} from "./StatusPanel/StatusPanel.types";
+export { showsCollection } from "./StatusPanel/showsCollection";

@@ -1,5 +1,4 @@
-import type { IdText } from '../shared/model';
-import type { NavigationSection } from '../shared/ui/shell';
+import type { IdText, NavigationSection } from '@/shared/model';
 import type { AppRoute, PageRoute } from './routes';
 import { isValidId, normalizePathname, parseRoute,
   safeCollectionPath, sectionOf } from './routes';

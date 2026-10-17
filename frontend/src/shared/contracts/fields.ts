@@ -1,12 +1,12 @@
-import type { ReactElement, RefObject } from 'react';
+import type { ReactElement, RefObject } from "react";
 
 /** The future FormField renderer supplies these to its native control. */
 export interface FieldControlProps {
   readonly id: string;
   readonly required: boolean;
   readonly disabled: boolean;
-  readonly 'aria-invalid': boolean;
-  readonly 'aria-describedby'?: string;
+  readonly "aria-invalid": boolean;
+  readonly "aria-describedby"?: string;
 }
 
 export interface FormFieldProps {
@@ -21,14 +21,14 @@ export interface FormFieldProps {
   readonly control: (props: FieldControlProps) => ReactElement;
 }
 
-export interface TextFieldProps extends Omit<FormFieldProps, 'control'> {
+export interface TextFieldProps extends Omit<FormFieldProps, "control"> {
   /** Raw text, including decimal inputs and leading-zero barcodes. */
   readonly value: string;
   readonly onValueChange: (value: string) => void;
   readonly onBlur?: () => void;
   readonly readOnly?: boolean;
   /** Uses type=text even for decimal entry; this is only a keyboard hint. */
-  readonly inputMode?: 'text' | 'decimal' | 'search';
+  readonly inputMode?: "text" | "decimal" | "search";
 }
 
 export interface SelectOption {
@@ -37,7 +37,7 @@ export interface SelectOption {
   readonly disabled?: boolean;
 }
 
-export interface SelectFieldProps extends Omit<FormFieldProps, 'control'> {
+export interface SelectFieldProps extends Omit<FormFieldProps, "control"> {
   readonly value: string;
   readonly options: readonly SelectOption[];
   readonly onValueChange: (value: string) => void;

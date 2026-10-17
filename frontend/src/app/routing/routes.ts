@@ -1,5 +1,4 @@
-import type { IdText } from '../shared/model';
-import type { NavigationSection } from '../shared/ui/shell';
+import type { IdText, NavigationSection } from '@/shared/model';
 
 /** IDs have passed route validation; a string annotation alone is not validation. */
 export type PageRoute =

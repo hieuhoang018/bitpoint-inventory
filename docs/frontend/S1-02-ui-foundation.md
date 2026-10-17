@@ -34,14 +34,17 @@ automated test entry point/CI. No new dependency or backend endpoint is needed h
 | --- | --- |
 | [tokens.css](../../frontend/src/shared/styles/tokens.css) | Named colors, typography, spacing, radii, focus, target size and shell dimensions |
 | [global.css](../../frontend/src/shared/styles/global.css) | Box sizing, text/form defaults, focus rings, panels, reduced motion |
-| [AppShell.tsx](../../frontend/src/shared/ui/AppShell.tsx) | Landmarks, skip link, brand, navigation disclosure, breadcrumbs and heading/actions slots |
-| [shell.css](../../frontend/src/shared/ui/shell.css) | Component-scoped layout rules; narrow/tablet/desktop adaptation |
-| [shell.ts](../../frontend/src/shared/ui/shell.ts) | Shell/navigation/breadcrumb/header props |
-| [routes.ts](../../frontend/src/app/routes.ts) | Browser route declarations and parsed-route union |
-| [navigation.ts](../../frontend/src/app/navigation.ts) | Query defaults, origin metadata, state and controller action contracts |
-| [fields.ts](../../frontend/src/shared/ui/fields.ts) | Field/control associations, controlled raw text/select values, ordered errors |
-| [status.ts](../../frontend/src/shared/ui/status.ts) | Loading, empty, stale/error and banner interfaces |
-| [dialog.ts](../../frontend/src/shared/ui/dialog.ts) | Controlled native-dialog, dismissal and focus interfaces |
+| [AppShell.tsx](../../frontend/src/shared/ui/AppShell/AppShell.tsx) | Landmarks, skip link, brand, navigation disclosure and page slots; uses `Breadcrumbs` and `SidebarNav` |
+| [AppShell.css](../../frontend/src/shared/ui/AppShell/AppShell.css) | Shell layout rules; narrow/tablet/desktop adaptation |
+| [Breadcrumbs.tsx](../../frontend/src/shared/ui/Breadcrumbs/Breadcrumbs.tsx) | Breadcrumb trail and its props |
+| [PageHeader.tsx](../../frontend/src/shared/ui/PageHeader/PageHeader.tsx) | Page heading, description and actions slot |
+| [SidebarNav.tsx](../../frontend/src/shared/ui/SidebarNav/SidebarNav.tsx) | Main navigation links |
+| [navigation.ts](../../frontend/src/shared/model/navigation.ts) | Navigation section and link types |
+| [routes.ts](../../frontend/src/app/routing/routes.ts) | Browser route declarations and parsed-route union |
+| [navigation.contract.ts](../../frontend/src/app/routing/navigation.contract.ts) | Query defaults, origin metadata, state and controller action contracts |
+| [fields.ts](../../frontend/src/shared/contracts/fields.ts) | Field/control associations, controlled raw text/select values, ordered errors |
+| [StatusPanel.types.ts](../../frontend/src/shared/ui/StatusPanel/StatusPanel.types.ts) | Loading, empty, stale/error and banner interfaces |
+| [dialog.ts](../../frontend/src/shared/contracts/dialog.ts) | Controlled native-dialog, dismissal and focus interfaces |
 
 `src/index.css` imports tokens and global rules once. Component styles are imported
 by their component. Use `.component__element` class names, modifier attributes for
