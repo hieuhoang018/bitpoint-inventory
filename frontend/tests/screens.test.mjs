@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
+import { MemoryRouter } from "react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
@@ -33,7 +34,7 @@ after(async () => {
 });
 
 const render = (Page, props) =>
-  renderToStaticMarkup(createElement(Page, props));
+  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Page, props)));
 const failure = {
   kind: "network",
   operation: "listItems",

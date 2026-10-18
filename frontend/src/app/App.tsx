@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router"
-import { demoItems, demoWarehouses } from "@/demo/fixtures";
+import { useLocation } from "react-router";
+import { useDemoInventory } from "@/demo/useDemoInventory";
 import { AppShell } from "@/shared/ui";
 import { getPageMeta } from "./pageMeta";
 import { useRouteFocus } from "./useRouteFocus";
@@ -10,11 +9,7 @@ import "./App.css";
 
 function App() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const [data] = useState(() => ({
-    items: demoItems,
-    warehouses: demoWarehouses,
-  }));
+  const data = useDemoInventory();
   
   const currentRoute = matchAppRoute(location.pathname);  
   const { title, description } = getPageMeta(currentRoute);

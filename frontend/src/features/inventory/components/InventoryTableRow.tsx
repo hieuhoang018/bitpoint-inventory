@@ -1,4 +1,5 @@
 import type { ItemView, WarehouseView } from "@/shared/model";
+import { Link } from "react-router";
 import { LocationList } from "./LocationList";
 
 export interface InventoryTableRowProps {
@@ -57,9 +58,9 @@ export function InventoryTableRow({
       {showDetailsColumn && (
         <td role="cell">
           {href && (
-            <a href={href} aria-label={`View details for ${item.name}`}>
+            <Link to={href} aria-label={`View details for ${item.name}`}>
               View details
-            </a>
+            </Link>
           )}
         </td>
       )}

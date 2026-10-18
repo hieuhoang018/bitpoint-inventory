@@ -2,14 +2,11 @@ import { Navigate, Route, Routes, useLocation } from "react-router";
 import { InventoryPage } from "@/features/inventory";
 import { WarehousesPage } from "@/features/warehouses";
 import { FallbackPage } from "../FallbackPage";
-import { ItemView, WarehouseView } from "@/shared/model";
+import type { DemoInventoryData } from "@/demo/model";
 import { ROUTES, hrefForRoute, matchAppRoute, toRouterPath } from "./routes";
 
 interface AppRoutesProps {
-    data: {
-        items: readonly ItemView[];
-        warehouses: readonly WarehouseView[]
-    };
+    data: DemoInventoryData;
     title: string;
     description?: string;
 }
