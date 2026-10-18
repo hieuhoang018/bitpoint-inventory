@@ -1,5 +1,6 @@
 import type { IdText, NavigationSection } from '@/shared/model';
-import { matchPath } from 'react-router';
+import { isValidId } from '@/shared/utils/idValidator';
+import { matchPath, useParams } from 'react-router';
 
 /** IDs have passed route validation; a string annotation alone is not validation. */
 export type PageRoute =
@@ -133,10 +134,18 @@ export function matchAppRoute(pathname: string): AppRoute {
         return { name: "root", redirectTo: "/items" };
       }
       if (contract.name === "item-detail" || contract.name === "item-edit") {
-        return { name: contract.name, itemId: match.params.itemId! };
+        const itemId = match.params.itemId!;
+        if (!isValidId(itemId)) {
+          return { name: "invalid-id", resource: "item", rawId: itemId };
+        }
+        return { name: contract.name, itemId: itemId as IdText };
       }
       if (contract.name === "warehouse-detail" || contract.name === "warehouse-edit") {
-        return { name: contract.name, warehouseId: match.params.warehouseId! };
+        const warehouseId = match.params.warehouseId!;
+        if (!isValidId(warehouseId)) {
+          return { name: "invalid-id", resource: "warehouse", rawId: warehouseId }
+        }
+        return { name: contract.name, warehouseId: warehouseId as IdText };
       }
       return { name: contract.name } as AppRoute;
     }
