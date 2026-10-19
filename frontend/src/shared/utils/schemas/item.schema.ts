@@ -1,0 +1,186 @@
+import { z } from "zod";
+import {
+    requiredTextSchema,
+    optionalDecimalSubmitSchema,
+    optionalTextDraftSchema
+} from "@/shared/utils/schemas/shared.schema";
+import {
+    itemLocationsCreateSchema,
+    locationDraftSchema
+} from "@/shared/utils/schemas/item-location.schema";
+
+/**
+ * Schema describing the raw values stored in the item form.
+ * 
+ * Draft schemas allow users to enter values before they are ready
+ * for submission. For example a price is stored as a string so the
+ * input can temporarily contain incomplete decimal text.
+ * 
+ * Locations are also represented as draft data until submission.
+ * 
+ * Usage: Use this schema to validate the general shape of the form
+ * state, not as the final API payload schema.
+ */
+export const itemDraftSchema = z.object({
+    name: z.string(),
+    barcode: optionalTextDraftSchema,
+    price: z.string(),
+    serialNumber: optionalTextDraftSchema,
+    unit: optionalTextDraftSchema,
+    nicknames: z.array(z.string()),
+    locations: z.array(locationDraftSchema)
+});
+
+/**
+ * Type representing the input accepted by ItemDraftSchema.
+ * 
+ * z.input extracrts the schema's input type. Here the fields
+ * represent raw form values before create-time transformations.
+ */
+export type ItemDraft = z.input<typeof itemDraftSchema>;
+
+/**
+ * Helper schema for optional text fields during item creation.
+ * 
+ * It trims whitespace from the input and converts a blank result into
+ * undefined.
+ * 
+ * Fields with undefined values can then be omitted from the outgoing
+ * API payload.
+ */
+const optionalTextForCreate = z.string()
+    .transform((value) => value.trim())
+    .transform((value) => (value === "" ? undefined : value));
+
+/**
+ * Schema validating and transforming form data into an item-create
+ * payload.
+ * 
+ * It validates required fields, parses the optional price, validates
+ * storage locations, checks for duplicate nicknames and builds a
+ * payload suitable for the create API request.
+ */
+export const itemCreateSchema = z.object({
+    name: requiredTextSchema,
+    barcode: optionalTextForCreate,
+    price: optionalDecimalSubmitSchema,
+    serialNumber: optionalTextForCreate,
+    unit: optionalTextForCreate,
+    nicknames: z.array(z.string()),
+    locations: itemLocationsCreateSchema
+}).superRefine((item, ctx) => {
+    // Chceks nicknames for duplicates
+    const seen = new Set<string>();
+
+    item.nicknames.forEach((nickname, index) => {
+        const normalized = nickname.trim();
+
+        if (!normalized) return;
+
+        if (seen.has(normalized)) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["nicknames", index],
+                message: "Nickname already added."
+            });
+        }
+
+        seen.add(normalized);
+    });
+}).transform((item) => ({
+    // Validated item data to final create payload
+    name: item.name,
+    ...(item.barcode !== undefined
+        ? { barcode: item.barcode }
+        : {}),
+    ...(item.price !== undefined
+        ? { price: item.price.value }
+        : {}),
+    ...(item.serialNumber !== undefined
+        ? { serialNumber: item.serialNumber}
+        : {}),
+    ...(item.unit !== undefined 
+        ? { unit: item.unit} 
+        : {}),
+    nicknames: item.nicknames
+        .map((value) => value.trim())
+        .filter(Boolean),
+    locations: item.locations.map((location) => ({
+        warehouseId: location.warehouseId,
+        shelfRow: location.shelfRow,
+        shelfBay: location.shelfBay,
+        shelfLocation: location.shelfLocation,
+        ...(location.quantity !== undefined
+            ? { quantity: location.quantity.value}
+            : {}
+        )
+    }))
+}));
+
+/**
+ * Type representing the raw input accepted by ItemCreateSchema.
+ * 
+ * Describes data before the schemas transformations so optional
+ * decimal fields are still represented as strings.
+ */
+export type ItemCreateInput = z.input<typeof itemCreateSchema>;
+
+/**
+ * Type representing the final transformed create payload.
+ * 
+ * Describes output after validation and transformation, including
+ * numeric price and quantity values and omitted optional fields where
+ * their parsed values are undefined.
+ */
+export type ItemCreatePayload = z.output<typeof itemCreateSchema>;
+
+/**
+ * Schema validating an item PATCH payload.
+ * 
+ * Every field is optional because PATCH request can update only
+ * selected fields.
+ */
+export const itemPatchSchema = z.object({
+    name: requiredTextSchema.optional(),
+    barcode: z.string().nullable().optional(),
+    price: z.number().nullable().optional(),
+    serialNumber: z.string().nullable().optional(),
+    unit: z.string().nullable().optional()
+}).strict().refine(
+    (patch) => Object.values(patch).some((value) => value !== undefined),
+    "There are no changes to save"
+);
+
+/**
+ * Type representing a validated item PATCH payload.
+ * 
+ * Inferred from the schema so typescript type stays aligned with
+ * the fields and nullability accepted by the validator.
+ */
+export type ItemPatchPayload = z.output<typeof itemPatchSchema>;
+
+/**
+ * Schema describing the item data returned by API
+ * 
+ * This schema validates incoming server data. Some fields are
+ * optional or nullable because the API may omit them or return null
+ * when no value is available.
+ */
+export const itemReadSchema = z.object({
+    id: z.union([z.string(), z.number()]),
+    name: z.string(),
+    barcode: z.string().nullable().optional(),
+    price: z.number().nullable().optional(),
+    serialNumber: z.string().nullable().optional(),
+    unit: z.string().nullable().optional(),
+    photographPath: z.string().nullable().optional(),
+    nicknames: z.array(z.string()).optional()
+});
+
+/**
+ * Type representing a validated item returned by the API.
+ * 
+ * The type is inferred from itemReadSchema, keeping the read model
+ * type consistent with the fields accepted by the schema.
+ */
+export type ItemRead = z.output<typeof itemReadSchema>;
