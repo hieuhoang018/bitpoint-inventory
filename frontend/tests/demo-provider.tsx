@@ -1,7 +1,7 @@
 // Browser-only React lifecycle checks, served by Vite; not a production entry.
 import { act, StrictMode, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from "react-router";
+import { createMemoryRouter, RouterProvider, useLocation, useNavigate, type NavigateFunction } from "react-router";
 import App from "../src/app/App";
 import { DemoInventoryProvider } from "../src/demo/DemoInventoryProvider";
 import { useDemoInventory } from "../src/demo/useDemoInventory";
@@ -32,24 +32,24 @@ function Probe() {
   return null;
 }
 
-function Harness() {
+function Harness({ router }: { router: ReturnType<typeof createMemoryRouter> }) {
   return (
     <StrictMode>
       <DemoInventoryProvider>
-        <MemoryRouter initialEntries={["/items"]}>
-          <Probe />
-          <App />
-        </MemoryRouter>
+        <RouterProvider router={router} />
       </DemoInventoryProvider>
     </StrictMode>
   );
 }
 
+const routes = [{ path: "*", element: <><Probe /><App /></> }];
+
 async function run() {
   const host = document.getElementById("root")!;
   let root = createRoot(host);
+  let router = createMemoryRouter(routes, { initialEntries: ["/items"] });
   try {
-    await act(async () => root.render(<Harness />));
+    await act(async () => root.render(<Harness router={router} />));
     const originalCount = inventory.items.length;
     const actions = inventory.actions;
     let firstId = "";
@@ -76,32 +76,84 @@ async function run() {
     check(inventory.items.at(-1)!.locations[0].warehouseName === "Renamed in same event", "Warehouse rename updates item location metadata");
     check(inventory.actions === actions, "Callbacks retain stable identity across renders");
 
+    await act(async () => { await navigate("/items?q=drill&shelfBay=03#results"); });
     const detailLink = host.querySelector<HTMLAnchorElement>(`a[href="/items/${firstId}"]`)!;
+    const backgroundTable = host.querySelector("table");
+    detailLink.focus({ preventScroll: true });
+    window.scrollTo(0, 200);
+    const savedScroll = window.scrollY;
     await act(async () => {
       detailLink.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
     });
     check(pathname === `/items/${firstId}`, "Item link uses client navigation");
     check(inventory.items.some((item) => item.id === firstId), "Records survive navigation to details");
+    let dialog = host.querySelector<HTMLDialogElement>("dialog")!;
+    check(dialog.open && host.querySelectorAll("dialog").length === 1, "Details open as exactly one native modal");
+    check(document.activeElement?.id === dialog.getAttribute("aria-labelledby"), "Dialog title receives initial focus");
+    check(host.querySelector("table") === backgroundTable, "The origin collection remains mounted behind details");
+    check(dialog.textContent!.includes("All storage locations") && dialog.textContent!.includes("Renamed in same event"), "Dialog selects complete current records and warehouse names");
+    const sections = Array.from(dialog.querySelector('.item-details__body')!.children);
+    check(sections.slice(1).every((section, index) => section.getBoundingClientRect().top >= sections[index].getBoundingClientRect().bottom), "Scrolling detail sections never overlap the photograph");
+    await act(async () => { actions.updateItem(firstId, { name: "Updated while details are open" }); });
+    check(dialog.textContent!.includes("Updated while details are open"), "Open details react to shared-state edits");
     await act(async () => { await navigate(-1); });
-    check(pathname === "/items" && host.textContent!.includes("Edited in same event"), "Back restores inventory with edits intact");
+    check(pathname === "/items" && host.textContent!.includes("Updated while details are open"), "Back restores inventory with edits intact");
+    check(router.state.location.search === "?q=drill&shelfBay=03" && router.state.location.hash === "#results", "Origin query and hash survive closing");
+    check(document.activeElement === detailLink && window.scrollY === savedScroll, "Back restores the initiating link and original scroll");
+    check(!host.querySelector("dialog") && document.body.style.overflow !== "hidden", "Closing cleans up the modal and body scroll lock");
+    await act(async () => { await navigate(1); });
+    dialog = host.querySelector<HTMLDialogElement>("dialog")!;
+    check(dialog.open, "Forward restores the known dialog without another history entry");
+    await act(async () => { dialog.dispatchEvent(new Event("cancel", { cancelable: true })); });
+    check(pathname === "/items" && !host.querySelector("dialog"), "Native Escape cancellation closes through the router");
+    await act(async () => { detailLink.click(); });
+    dialog = host.querySelector<HTMLDialogElement>("dialog")!;
+    await act(async () => { dialog.querySelector<HTMLButtonElement>("button")!.click(); });
+    check(pathname === "/items" && document.activeElement === detailLink, "Close returns to the origin and restores focus");
+
+    // Removing the initiating record while open must produce missing feedback and
+    // restore focus to the collection heading, rather than a detached DOM node.
+    await act(async () => { detailLink.click(); });
+    await act(async () => { actions.deleteItem(firstId); });
+    dialog = host.querySelector<HTMLDialogElement>("dialog")!;
+    check(dialog.textContent!.includes("Item no longer exists"), "An open detail reflects a record removed from current demo state");
+    await act(async () => { dialog.querySelector<HTMLButtonElement>("button")!.click(); });
+    check(document.activeElement?.id === "inventory-page-heading", "Missing initiating links fall back to the collection heading");
     await act(async () => { await navigate("/warehouses"); });
     check(host.textContent!.includes("Renamed in same event"), "Warehouse route sees the same current state");
     await act(async () => {
-      check(actions.deleteItem(firstId), "Item delete reports removal");
       check(!actions.deleteItem(firstId), "Repeated delete reports already absent");
-      actions.deleteItem(secondId);
+      check(actions.deleteItem(secondId), "Item delete reports removal");
       check(actions.deleteWarehouse(warehouseId), "Same-event warehouse delete sees removed references");
     });
     check(inventory.items.length === originalCount, "Global deletes update shared records");
     check(!host.textContent!.includes("Renamed in same event"), "Warehouse removal rerenders the collection");
     await act(async () => { actions.updateItem("123", { name: "Changed before remount" }); });
+    await act(async () => { await navigate("/items"); });
+    await act(async () => { host.querySelector<HTMLAnchorElement>('a[href="/items/123"]')!.click(); });
+    const reloadedEntry = router.state.location;
     await act(async () => root.unmount());
+    router.dispose();
     root = createRoot(host);
-    await act(async () => root.render(<Harness />));
+    router = createMemoryRouter(routes, { initialEntries: [reloadedEntry] });
+    await act(async () => root.render(<Harness router={router} />));
     check(inventory.items[0].name === "Cordless Drill", "Fresh mount restores fixtures");
+    check(!host.querySelector("dialog") && !host.querySelector("table"), "Reloaded history state renders a standalone detail with no fictitious background");
+    check(host.querySelector("h1")?.textContent === "Cordless Drill", "Standalone detail receives the same complete content");
+    check(host.textContent!.includes("Secondary Warehouse"), "Standalone details retain every warehouse location");
+    const photo = host.querySelector<HTMLImageElement>(".item-photograph img");
+    if (photo) await act(async () => { photo.dispatchEvent(new Event("error")); });
+    check(!!host.querySelector('.item-photograph [role="img"]') && host.textContent!.includes("All storage locations"), "Broken photographs fall back locally without hiding metadata");
+    await act(async () => { host.querySelector<HTMLAnchorElement>('.item-details__header a')!.click(); });
+    check(pathname === "/items", "Standalone backlink returns to the deterministic collection");
+    await act(async () => { await navigate("/items/99999"); });
+    check(host.querySelector("h1")?.textContent === "Item no longer exists", "Missing direct item IDs show explicit recovery");
+    await act(async () => { await navigate("/items/not-an-id"); });
+    check(host.querySelector("h1")?.textContent === "Invalid Item ID", "Invalid direct IDs remain local invalid-link views");
     document.getElementById("result")!.textContent = `PASS: ${completed.length} checks\n${completed.join("\n")}`;
   } finally {
     await act(async () => root.unmount());
+    router.dispose();
   }
 }
 

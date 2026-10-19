@@ -11,6 +11,9 @@ let InventoryPage;
 let WarehousesPage;
 let demoItems;
 let demoWarehouses;
+let ItemDetailsContent;
+let App;
+let DemoInventoryProvider;
 
 before(async () => {
   server = await createServer({
@@ -21,6 +24,9 @@ before(async () => {
   ({ InventoryPage } = await server.ssrLoadModule(
     "/src/features/inventory/index.ts",
   ));
+  ({ ItemDetailsContent } = await server.ssrLoadModule("/src/features/inventory/index.ts"));
+  ({ default: App } = await server.ssrLoadModule("/src/app/App.tsx"));
+  ({ DemoInventoryProvider } = await server.ssrLoadModule("/src/demo/DemoInventoryProvider.tsx"));
   ({ WarehousesPage } = await server.ssrLoadModule(
     "/src/features/warehouses/index.ts",
   ));
@@ -189,4 +195,84 @@ test("failed refreshes of an empty snapshot do not claim a current successful em
     assert.match(html, /The data could not be loaded/);
     assert.doesNotMatch(html, /No items yet|No warehouses yet/);
   }
+});
+
+const detail = (item, extra = {}) => render(ItemDetailsContent, {
+  itemId: item.id, state: { kind: "ready", item }, warehouses: demoWarehouses,
+  presentation: "page", titleId: "detail-title", onClose() {}, ...extra,
+});
+
+test("details show every location and supported metadata without currency or supplier assumptions", () => {
+  const html = detail(demoItems[0]);
+  assert.match(html, /<h1 id="detail-title"[^>]*>Cordless Drill<\/h1>/);
+  assert.match(html, /All storage locations/);
+  assert.equal((html.match(/Quantity: /g) ?? []).length, 3);
+  assert.match(html, /Row A · Bay 03 · Position 02/);
+  assert.match(html, /Row A · Bay 3 · Position 2/);
+  assert.match(html, /Secondary Warehouse/);
+  assert.match(html, /Quantity: Not tracked/);
+  assert.match(html, /Quantity: 0 pieces/);
+  assert.match(html, /Power drill/);
+  assert.match(html, /<dt>Barcode<\/dt><dd>00123456789<\/dd>/);
+  assert.match(html, /<dt>Serial number<\/dt><dd>SN123456<\/dd>/);
+  assert.match(html, /<dt>Price<\/dt><dd>149\.9<\/dd>/);
+  assert.match(html, /href="\/items"/);
+  assert.match(html, /Editing and deletion are not available yet/);
+  assert.doesNotMatch(html, /Supplier|€|\$/);
+  assert.match(detail(demoItems[1]), /0\.0001234567890123456789/);
+  assert.match(detail(demoItems[1]), /Quantity: -1\.25 kg/);
+});
+
+test("details explain locationless items, null metadata, zero price and unknown warehouses", () => {
+  const empty = detail(demoItems[2]);
+  assert.match(empty, /No storage locations recorded/);
+  assert.match(empty, /No photograph available for Service kit/);
+  assert.equal((empty.match(/<dd>Not set<\/dd>/g) ?? []).length, 4);
+  const unknown = detail(demoItems[3]);
+  assert.equal((unknown.match(/Warehouse ID 999/g) ?? []).length, 2);
+  assert.match(unknown, /<dt>Price<\/dt><dd>0<\/dd>/);
+  const partial = detail(demoItems[0], { warehouses: undefined });
+  assert.equal((partial.match(/Quantity: /g) ?? []).length, 3);
+  assert.match(partial, /Warehouse names unavailable/);
+  assert.doesNotMatch(partial, /Main Warehouse/);
+});
+
+test("dialog detail content uses its own labeled heading and identical complete records", () => {
+  const html = detail(demoItems[0], { presentation: "dialog" });
+  assert.match(html, /<h2 id="detail-title"[^>]*>Cordless Drill/);
+  assert.match(html, />Close<\/button>/);
+  assert.match(html, /Demo data — changes reset on reload/);
+  assert.match(html, /aria-label="Item details content" tabindex="0"/);
+  assert.equal((html.match(/Quantity: /g) ?? []).length, 3);
+});
+
+test("detail loading, missing and failure are distinct and do not show record metadata", () => {
+  for (const state of [{ kind: "loading" }, { kind: "missing" }, { kind: "error", failure, onRetry() {}, retrying: false }]) {
+    const html = detail(demoItems[0], { state });
+    assert.doesNotMatch(html, /Cordless Drill|<dt>Barcode|All storage locations/);
+    assert.equal((html.match(/disabled=""/g) ?? []).length, 2);
+    if (state.kind === "loading") assert.match(html, /aria-busy="true"/);
+    if (state.kind === "missing") assert.match(html, /Item no longer exists/);
+    if (state.kind === "error") assert.match(html, />Retry<\/button>/);
+  }
+});
+
+test("unsupported photograph paths produce placeholders without image requests", () => {
+  for (const photographPath of [null, "https://other.example/photo.jpg", "//other.example/photo.jpg", "data:image/svg+xml,x", "javascript:alert(1)", "file:///image.jpg", "/\\other.example/photo.jpg"]) {
+    const html = detail({ ...demoItems[0], photographPath });
+    assert.doesNotMatch(html, /<img/);
+    assert.match(html, /No photograph available for Cordless Drill/);
+  }
+  assert.match(detail(demoItems[0]), /<img[^>]*src="\/images\/123.jpg"[^>]*alt="Cordless Drill"/);
+});
+
+test("direct detail routes use current demo data and never trust supplied overlay origins", () => {
+  const renderRoute = (pathname) => renderToStaticMarkup(createElement(MemoryRouter, {
+    initialEntries: [{ pathname, state: { itemDetailOrigin: { session: "forged", token: "forged", url: "https://other.example" } } }],
+  }, createElement(DemoInventoryProvider, { initialData: { items: [{ ...demoItems[0], name: "Current name" }], warehouses: demoWarehouses } }, createElement(App))));
+  const html = renderRoute("/items/123");
+  assert.match(html, /Current name/);
+  assert.doesNotMatch(html, /<dialog|inventory-table|Cordless Drill/);
+  assert.match(renderRoute("/items/999"), /Item no longer exists/);
+  assert.match(renderRoute("/items/invalid"), /Invalid Item ID/);
 });

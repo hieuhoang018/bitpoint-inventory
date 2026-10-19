@@ -88,16 +88,16 @@ npm run build -w frontend
 
 ## UI foundation (S1-02)
 
-The two demo pages reuse the BitPoint shell, design tokens, semantic landmarks,
-skip link, breadcrumbs, and compact navigation. Unfinished shelf/detail/form
+The demo pages reuse the BitPoint shell, design tokens, semantic landmarks,
+skip link, breadcrumbs, and compact navigation. Unfinished shelf/form
 destinations stay out of the menus. Invalid IDs, unmatched paths, and declared
 but unfinished routes have local fallback pages; no invalid API call is made.
 
 See [S1-02 UI foundation](../docs/frontend/S1-02-ui-foundation.md) for component
 conventions, route ownership and typed field/status/dialog contracts. Route
 declarations are matched by `app/routing/routes.ts`; React Router handles
-client navigation and Back/Forward. Query filters,
-route-backed dialogs, dirty forms, and their full controllers remain later work.
+client navigation and Back/Forward. Item details now support route-backed dialogs.
+Query filters, dirty forms, and form navigation controllers remain later work.
 
 ## Inventory and warehouse screens (S1-06)
 
@@ -135,3 +135,20 @@ deletion rules, and checks. `npm test -w frontend` includes the action tests.
 With Vite running, `/tests/demo-provider.html` runs browser lifecycle checks for
 batched actions, client navigation, deletion, and reset on remount; it displays
 PASS or FAIL and is excluded from the production entry.
+
+## Item details (S2-02)
+
+Inventory detail links open `/items/:itemId` in a native dialog over the mounted
+collection. Direct/new-tab links and reloads render the same detail content as a
+standalone page. Both read current demo records and show all locations, metadata,
+and photo placeholders. Close/Escape/Back restore the origin URL, scroll and
+initiating link, with a heading fallback when that link is gone.
+
+The app uses `createBrowserRouter`/`RouterProvider`. Origin metadata is accepted
+only for a recorded navigation in the current mounted app session. No custom
+History subscriptions or inventory loaders/actions were added.
+
+Edit and Delete controls are disabled with an explanation until their form and
+confirmation tasks are implemented. `/screens.html` includes item-detail ready,
+missing (empty), loading, error and warehouse-lookup-unavailable examples.
+See [S2-02 handoff](../docs/frontend/S2-02-item-details.md) for scope and checks.

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import type { ItemView, WarehouseView } from "@/shared/model";
 import {
   PageHeader,
@@ -18,6 +18,7 @@ export interface InventoryPageProps {
   readonly actions?: ReactNode;
   /** Supply only when the parent can render item details at the returned URL. */
   readonly getItemHref?: (id: string) => string | undefined;
+  readonly onOpenItem?: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
 }
 
 export function InventoryPage({
@@ -26,6 +27,7 @@ export function InventoryPage({
   status,
   actions,
   getItemHref,
+  onOpenItem,
 }: InventoryPageProps) {
   const showItems = showsCollection(status);
   const countAvailable = showItems || status?.kind === "empty";
@@ -73,6 +75,7 @@ export function InventoryPage({
             warehouses={warehouses ?? []}
             labelledBy="inventory-results-heading"
             getItemHref={getItemHref}
+            onOpenItem={onOpenItem}
           />
         )}
       </section>
