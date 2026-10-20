@@ -14,9 +14,10 @@ interface AppRoutesProps {
     location: Location;
     onOpenItem: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
     onCloseItem: () => void;
+    onOpenForm: (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
 }
 
-export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem }: AppRoutesProps) {
+export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm }: AppRoutesProps) {
     const currentRoute = matchAppRoute(location.pathname);
 
     //This block can be entered if URL path was directly entered and not through UI
