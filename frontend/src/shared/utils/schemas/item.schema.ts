@@ -53,14 +53,13 @@ const optionalTextForCreate = z.string()
     .transform((value) => (value === "" ? undefined : value));
 
 /**
- * Schema validating and transforming form data into an item-create
- * payload.
+ * Shared validated create values before choosing local text or numeric API output.
  * 
  * It validates required fields, parses the optional price, validates
- * storage locations, checks for duplicate nicknames and builds a
- * payload suitable for the create API request.
+ * storage locations and checks for duplicate nicknames. Decimal results retain
+ * canonical text so demo forms do not round values through the numeric payload.
  */
-export const itemCreateSchema = z.object({
+export const itemCreateValuesSchema = z.object({
     name: requiredTextSchema,
     barcode: optionalTextForCreate,
     price: optionalDecimalSubmitSchema,
@@ -87,7 +86,9 @@ export const itemCreateSchema = z.object({
 
         seen.add(normalized);
     });
-}).transform((item) => ({
+});
+
+export const itemCreateSchema = itemCreateValuesSchema.transform((item) => ({
     // Validated item data to final create payload
     name: item.name,
     ...(item.barcode !== undefined
