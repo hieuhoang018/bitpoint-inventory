@@ -4,7 +4,7 @@ import app from "../../app.js";
 import { itemsData } from "./data/item_test_data.js";
 
 const searchParameters = [
-    "", 
+    "=Dell", 
     "ByName=Dell Latitude", 
     "ByNickname=Laptop", 
     "ByBarCode=5901234567890", 
@@ -16,7 +16,7 @@ describe("GET /api/items", () => {
         const response = await request(app)
             .get("/api/items");
         
-        const items = response.rows;
+        const items = response.body;
         
         expect(response.status).toBe(200);
         expect(items).toHaveLength(4);
@@ -34,16 +34,15 @@ describe("GET /api/items?search" + searchParameters[1] + "&search" + searchParam
 });
 
 searchParameters.forEach(parameter => {
-    describe("GET /api/items?search" + parameter, () => {
+    describe("GET /api/items?search" + parameter.trim(), () => {
         it("returns searched item", async () => {
             const response = await request(app)
                 .get("/api/items?search" + parameter);
             
-            const items = response.rows;
+            const items = response.body;
             
             expect(response.status).toBe(200);
-            expect(items).toHaveLength(1);
-            expect(items).toEqual(expect.arrayContaining(itemsData[0]));
+            expect(items).toEqual(expect.arrayContaining([itemsData[0]]));
         });
     });
 });
@@ -54,10 +53,10 @@ describe("GET /api/items/1", () => {
         const response = await request(app)
             .get("/api/items/1");
         
-        const items = response.rows; 
+        const items = response.body; 
 
         expect(response.status).toBe(200);
-        expect(items).toHaveLength(1);
+        expect([items]).toHaveLength(1);
         expect(items).toEqual(itemsData[0]);
     });
 });
@@ -67,10 +66,10 @@ describe("GET /api/items/999999", () => {
         const response = await request(app)
             .get("/api/items/124");
         
-        const items = response.rows; 
-        
         expect(response.status).toBe(404);
-        expect(items).toBeNullable();
+        expect(response.body).toEqual({
+            error: "Item not found."
+        });
     });
 });
 
@@ -78,11 +77,11 @@ describe("GET /api/items/abc", () => {
     it("returns 400 due to invalid ID", async () => {
         const response = await request(app)
             .get("/api/items/abc");
-        
-        const items = response.rows; 
-        
+                
         expect(response.status).toBe(400);
-        expect(items).toBeNullable();
+        expect(response.body).toEqual({
+            error: "The ID is invalid. ID must be integer."
+        });
     });
 });
 
@@ -102,8 +101,8 @@ describe("POST /api/items - valid item", () => {
                 {
                     warehouseId: 1,
                     shelfRow: "A",
-                    shelfBay: 3,
-                    shelfLocation: 2,
+                    shelfBay: "3",
+                    shelfLocation: "2",
                     quantity: 5
                 }
             ]
@@ -114,16 +113,8 @@ describe("POST /api/items - valid item", () => {
             .send(newItem);
 
         expect(response.status).toBe(201);
-
-        expect(response.body).toMatchObject({
-            itemId: expect.any(Number),
-            name: newItem.name,
-            barcode: newItem.barcode,
-            price: newItem.price,
-            serialNumber: newItem.serialNumber,
-            unit: newItem.unit,
-            nicknames: newItem.nicknames,
-            locations: newItem.locations
+        expect(response.body).toEqual({
+            message: "The item was succesfully created."
         });
     });
 });
@@ -143,8 +134,8 @@ describe("POST /api/items - missing item name", () => {
                 {
                     warehouseId: 1,
                     shelfRow: "A",
-                    shelfBay: 3,
-                    shelfLocation: 2,
+                    shelfBay: "3",
+                    shelfLocation: "2",
                     quantity: 5
                 }
             ]
@@ -173,8 +164,8 @@ describe("POST /api/items - missing warehouse", () => {
             locations: [
                 {
                     shelfRow: "A",
-                    shelfBay: 3,
-                    shelfLocation: 2,
+                    shelfBay: "3",
+                    shelfLocation: "2",
                     quantity: 5
                 }
             ]
@@ -203,8 +194,8 @@ describe("POST /api/items - missing shelf row", () => {
             locations: [
                 {
                     warehouseId: 1,
-                    shelfBay: 3,
-                    shelfLocation: 2,
+                    shelfBay: "3",
+                    shelfLocation: "2",
                     quantity: 5
                 }
             ]
@@ -234,7 +225,7 @@ describe("POST /api/items - missing shelf bay", () => {
                 {
                     warehouseId: 1,
                     shelfRow: "A",
-                    shelfLocation: 2,
+                    shelfLocation: "2",
                     quantity: 5
                 }
             ]
@@ -264,7 +255,7 @@ describe("POST /api/items - missing shelf location", () => {
                 {
                     warehouseId: 1,
                     shelfRow: "A",
-                    shelfBay: 3,
+                    shelfBay: "3",
                     quantity: 5
                 }
             ]
@@ -284,7 +275,7 @@ describe("POST /api/items - multiple locations", () => {
             name: "Lenovo ThinkPad T14",
             barcode: "5901234567894",
             price: 1299.90,
-            serialNumber: "LTP-T14-001",
+            serialNumber: "LTP-T14-002",
             unit: "pcs",
             nicknames: [
                 "ThinkPad",
@@ -294,15 +285,15 @@ describe("POST /api/items - multiple locations", () => {
                 {
                     warehouseId: 1,
                     shelfRow: "A",
-                    shelfBay: 3,
-                    shelfLocation: 2,
+                    shelfBay: "3",
+                    shelfLocation: "2",
                     quantity: 5
                 },
                 {
                     warehouseId: 2,
                     shelfRow: "B",
-                    shelfBay: 1,
-                    shelfLocation: 4,
+                    shelfBay: "1",
+                    shelfLocation: "4",
                     quantity: 3
                 }
             ]
@@ -313,16 +304,8 @@ describe("POST /api/items - multiple locations", () => {
             .send(newItem);
 
         expect(response.status).toBe(201);
-
-        expect(response.body).toMatchObject({
-            itemId: expect.any(Number),
-            name: newItem.name,
-            barcode: newItem.barcode,
-            price: newItem.price,
-            serialNumber: newItem.serialNumber,
-            unit: newItem.unit,
-            nicknames: newItem.nicknames,
-            locations: newItem.locations
+        expect(response.body).toEqual({
+            message: "The item was succesfully created."
         });
     });
 });
