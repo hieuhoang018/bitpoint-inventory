@@ -1,4 +1,6 @@
 import type { ItemView, WarehouseView } from "@/shared/model";
+import type { MouseEvent } from "react";
+import { Link } from "react-router";
 import { LocationList } from "./LocationList";
 
 export interface InventoryTableRowProps {
@@ -7,6 +9,7 @@ export interface InventoryTableRowProps {
   readonly showDetailsColumn: boolean;
   /** Undefined leaves the details cell empty. */
   readonly href?: string;
+  readonly onOpenItem?: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
 }
 
 export function InventoryTableRow({
@@ -14,6 +17,7 @@ export function InventoryTableRow({
   warehouses,
   showDetailsColumn,
   href,
+  onOpenItem,
 }: InventoryTableRowProps) {
   return (
     <tr role="row">
@@ -57,9 +61,9 @@ export function InventoryTableRow({
       {showDetailsColumn && (
         <td role="cell">
           {href && (
-            <a href={href} aria-label={`View details for ${item.name}`}>
+            <Link id={`item-details-link-${item.id}`} to={href} aria-label={`View details for ${item.name}`} onClick={(event) => onOpenItem?.(event, item.id)}>
               View details
-            </a>
+            </Link>
           )}
         </td>
       )}

@@ -1,4 +1,5 @@
 import type { WarehouseView } from "@/shared/model";
+import { Link } from "react-router";
 import { WarehouseIcon } from "./WarehouseIcon";
 import "./WarehouseCard.css";
 
@@ -38,13 +39,13 @@ export function WarehouseCard({ warehouse, counts, href }: WarehouseCardProps) {
         )}
       </dl>
       {href && (
-        <a
+        <Link
           className="warehouse-card__browse"
-          href={href}
+          to={href}
           aria-label={`Browse inventory in ${warehouse.name}`}
         >
           Browse inventory <span aria-hidden="true">→</span>
-        </a>
+        </Link>
       )}
     </li>
   );

@@ -1,21 +1,22 @@
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Navigate, Route, Routes, type Location } from "react-router";
+import type { MouseEvent } from "react";
 import { InventoryPage } from "@/features/inventory";
 import { WarehousesPage } from "@/features/warehouses";
 import { FallbackPage } from "../FallbackPage";
-import { ItemView, WarehouseView } from "@/shared/model";
+import type { DemoInventoryData } from "@/demo/model";
 import { ROUTES, hrefForRoute, matchAppRoute, toRouterPath } from "./routes";
+import { ItemDetailRoute } from "./ItemDetailRoute";
 
 interface AppRoutesProps {
-    data: {
-        items: readonly ItemView[];
-        warehouses: readonly WarehouseView[]
-    };
+    data: DemoInventoryData;
     title: string;
     description?: string;
+    location: Location;
+    onOpenItem: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
+    onCloseItem: () => void;
 }
 
-export function AppRoutes({ data, title, description }: AppRoutesProps) {
-    const location = useLocation();
+export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem }: AppRoutesProps) {
     const currentRoute = matchAppRoute(location.pathname);
 
     //This block can be entered if URL path was directly entered and not through UI
@@ -36,7 +37,7 @@ export function AppRoutes({ data, title, description }: AppRoutesProps) {
 
     // Normal UI action routes
     return (
-        <Routes>
+        <Routes location={location}>
             <Route
                 path="/"
                 element={
@@ -51,6 +52,7 @@ export function AppRoutes({ data, title, description }: AppRoutesProps) {
                     <InventoryPage
                         items={data.items}
                         warehouses={data.warehouses}
+                        onOpenItem={onOpenItem}
                         getItemHref={(id) => 
                             hrefForRoute({name: "item-detail",
                             itemId: id
@@ -72,7 +74,9 @@ export function AppRoutes({ data, title, description }: AppRoutesProps) {
 
             <Route
                 path={toRouterPath(ROUTES.itemDetail.path)}
-                element={<div>Item details</div>}
+                element={currentRoute.name === "item-detail"
+                    ? <ItemDetailRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} />
+                    : null}
             />
 
             <Route

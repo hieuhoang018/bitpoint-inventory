@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { demoItems, demoWarehouses } from "@/demo/fixtures";
-import { InventoryPage } from "@/features/inventory";
+import { InventoryPage, ItemDetailsContent } from "@/features/inventory";
 import { WarehousesPage } from "@/features/warehouses";
 import { AppShell, type StatusPanelProps } from "@/shared/ui";
 
@@ -15,7 +16,8 @@ const examples: readonly Example[] = [
 ];
 
 export function ScreenPreview() {
-  const [page, setPage] = useState("/items");
+  const { pathname: page } = useLocation();
+  const navigate = useNavigate();
   const [example, setExample] = useState<Example>("ready");
   const status: StatusPanelProps | undefined =
     example === "loading"
@@ -45,12 +47,9 @@ export function ScreenPreview() {
   return (
     <AppShell
       currentPath={page}
-      onNavigate={(href) => {
-        if (href === "/items" || href === "/warehouses") setPage(href);
-      }}
       breadcrumbs={[
         { label: "Screen preview" },
-        { label: page === "/items" ? "All items" : "Warehouses" },
+        { label: page === "/items" ? "All items" : page === "/items/123" ? "Item details" : "Warehouses" },
       ]}
     >
       <fieldset className="screen-preview panel">
@@ -60,10 +59,11 @@ export function ScreenPreview() {
           <select
             id="preview-page"
             value={page}
-            onChange={(event) => setPage(event.target.value)}
+            onChange={(event) => navigate(event.target.value)}
           >
             <option value="/items">All items</option>
             <option value="/warehouses">Warehouses</option>
+            <option value="/items/123">Item details</option>
           </select>
         </label>
         <label htmlFor="preview-example">
@@ -98,6 +98,16 @@ export function ScreenPreview() {
           items={example === "empty" ? [] : demoItems}
           warehouses={example === "partial" ? undefined : demoWarehouses}
           status={status}
+        />
+      ) : page === "/items/123" ? (
+        <ItemDetailsContent
+          itemId="123" titleId="preview-item-title" presentation="page"
+          warehouses={example === "partial" ? undefined : demoWarehouses}
+          state={example === "loading" ? { kind: "loading" }
+            : example === "empty" ? { kind: "missing" }
+            : status?.kind === "error" ? { kind: "error", failure: status.failure, onRetry: status.onRetry, retrying: false }
+            : { kind: "ready", item: demoItems[0] }}
+          onClose={() => navigate("/items")}
         />
       ) : (
         <WarehousesPage

@@ -15,3 +15,4 @@ export type {
   StatusPanelProps,
 } from "./StatusPanel/StatusPanel.types";
 export { showsCollection } from "./StatusPanel/showsCollection";
+export { ModalDialog } from "./ModalDialog/ModalDialog";

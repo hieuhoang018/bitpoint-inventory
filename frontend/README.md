@@ -27,7 +27,7 @@ src/
   main.tsx             # mounts React into #root
   index.css            # imports design tokens and global styles
   app/                 # App root, fallback page, page titles, route focus
-    routing/           # route declarations, parser, History hook, navigation contracts
+    routing/           # React Router routes, query helpers, navigation contracts
   features/
     inventory/         # InventoryPage + components/ (summary, table, rows, locations) and lib/
     warehouses/        # WarehousesPage + components/ (card, icon) and lib/
@@ -37,7 +37,7 @@ src/
     contracts/         # interfaces for planned components (form fields, dialog)
     lib/               # small shared helpers (click handling, warehouse lookup)
     styles/            # design tokens and baseline styles
-  demo/                # typed display fixtures and the screens.html preview
+  demo/                # typed fixtures, shared state/actions, and screen previews
 tests/                 # focused Node/SSR checks using workspace tooling
 fixtures/api/          # synthetic API contract proposals (backend review pending)
 public/                # static files served as-is
@@ -88,16 +88,16 @@ npm run build -w frontend
 
 ## UI foundation (S1-02)
 
-The two demo pages reuse the BitPoint shell, design tokens, semantic landmarks,
-skip link, breadcrumbs, and compact navigation. Unfinished shelf/detail/form
+The demo pages reuse the BitPoint shell, design tokens, semantic landmarks,
+skip link, breadcrumbs, and compact navigation. Unfinished shelf/form
 destinations stay out of the menus. Invalid IDs, unmatched paths, and declared
 but unfinished routes have local fallback pages; no invalid API call is made.
 
 See [S1-02 UI foundation](../docs/frontend/S1-02-ui-foundation.md) for component
 conventions, route ownership and typed field/status/dialog contracts. Route
-declarations are parsed by `app/routing/parseRoute.ts`; `app/routing/useNavigation.ts` handles
-collection push/replace/popstate notifications and cleanup. Query filters,
-route-backed dialogs, dirty forms, and their full controllers remain later work.
+declarations are matched by `app/routing/routes.ts`; React Router handles
+client navigation and Back/Forward. Item details now support route-backed dialogs.
+Query filters, dirty forms, and form navigation controllers remain later work.
 
 ## Inventory and warehouse screens (S1-06)
 
@@ -116,3 +116,39 @@ The normal build is now the labeled demo and deliberately includes its typed
 fixtures. Production/API separation remains a Sprint 5 integration task.
 See the [part 2 handoff and evidence](../docs/frontend/S1-06-screens-part-2.md) and
 [original part 1 handoff](../docs/frontend/S1-06-screens-part-1.md).
+
+## Local inventory actions (S2-01)
+
+`DemoInventoryProvider` owns items and warehouses above the router. Route
+containers use `useDemoInventory()` to read current records and access
+`actions.createItem/updateItem/deleteItem/createWarehouse/updateWarehouse/deleteWarehouse`.
+They pass data and callbacks into reusable feature components.
+
+Callbacks are synchronous and accept validated, normalized domain values.
+Creation returns an integer-text ID; edits accept only supported changed fields;
+deletion returns whether a record was removed. Local prerequisite failures throw
+`DemoActionError`. Raw form validation/normalization belongs to S2-03 and the form
+tasks. No HTTP, artificial delays, or browser persistence is involved.
+
+See [S2-01 handoff](../docs/frontend/S2-01-local-actions.md) for input contracts,
+deletion rules, and checks. `npm test -w frontend` includes the action tests.
+With Vite running, `/tests/demo-provider.html` runs browser lifecycle checks for
+batched actions, client navigation, deletion, and reset on remount; it displays
+PASS or FAIL and is excluded from the production entry.
+
+## Item details (S2-02)
+
+Inventory detail links open `/items/:itemId` in a native dialog over the mounted
+collection. Direct/new-tab links and reloads render the same detail content as a
+standalone page. Both read current demo records and show all locations, metadata,
+and photo placeholders. Close/Escape/Back restore the origin URL, scroll and
+initiating link, with a heading fallback when that link is gone.
+
+The app uses `createBrowserRouter`/`RouterProvider`. Origin metadata is accepted
+only for a recorded navigation in the current mounted app session. No custom
+History subscriptions or inventory loaders/actions were added.
+
+Edit and Delete controls are disabled with an explanation until their form and
+confirmation tasks are implemented. `/screens.html` includes item-detail ready,
+missing (empty), loading, error and warehouse-lookup-unavailable examples.
+See [S2-02 handoff](../docs/frontend/S2-02-item-details.md) for scope and checks.

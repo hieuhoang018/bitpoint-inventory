@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from "react";
 export type DialogCloseReason = "escape" | "close-button" | "backdrop";
 export type DialogClosePolicy = "allow" | "confirm-discard" | "blocked";
 
-/** Native dialog wrapper contract only; lifecycle implementation is S1-05. */
+/** Native dialog wrapper; children provide the visible heading with titleId. */
 export type ModalDialogProps = {
   readonly open: boolean;
   readonly title: string;
@@ -18,7 +18,7 @@ export type ModalDialogProps = {
   readonly initialFocusRef?: RefObject<HTMLElement | null>;
   readonly returnFocusRef?: RefObject<HTMLElement | null>;
   /** Page heading to focus if the initiating control is no longer mounted. */
-  readonly fallbackFocusRef: RefObject<HTMLElement | null>;
+  readonly fallbackFocusRef?: RefObject<HTMLElement | null>;
   /** Intent only: the controller decides when to set open=false. */
   readonly onRequestClose: (reason: DialogCloseReason) => void;
 } & (

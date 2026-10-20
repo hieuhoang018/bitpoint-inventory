@@ -1,4 +1,5 @@
 import type { ItemView, WarehouseView } from "@/shared/model";
+import type { MouseEvent } from "react";
 import { InventoryTableRow } from "./InventoryTableRow";
 import "./InventoryTable.css";
 
@@ -9,6 +10,7 @@ export interface InventoryTableProps {
   /** ID of the heading that names the table. */
   readonly labelledBy: string;
   readonly getItemHref?: (id: string) => string | undefined;
+  readonly onOpenItem?: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
 }
 
 export function InventoryTable({
@@ -16,6 +18,7 @@ export function InventoryTable({
   warehouses,
   labelledBy,
   getItemHref,
+  onOpenItem,
 }: InventoryTableProps) {
   return (
     <div className="inventory-page__table-scroll">
@@ -40,6 +43,7 @@ export function InventoryTable({
               warehouses={warehouses}
               showDetailsColumn={getItemHref !== undefined}
               href={getItemHref?.(item.id)}
+              onOpenItem={onOpenItem}
             />
           ))}
         </tbody>
