@@ -92,6 +92,9 @@ test("detail origin resolution requires a known navigation in this mounted sessi
   const known = new Map([[origin.token, origin]]);
   const state = { itemDetailOrigin: origin };
   assert.equal(resolveItemDetailOrigin(state, "session", known, "/items/123"), origin);
+  assert.equal(resolveItemDetailOrigin(state, "session", known, "/items/123/edit"), origin);
+  assert.equal(resolveItemDetailOrigin(state, "session", known, "/items/123/edit/extra"), null);
+  assert.equal(resolveItemDetailOrigin(state, "reloaded-session", known, "/items/123/edit"), null);
   assert.equal(resolveItemDetailOrigin(state, "reloaded-session", known, "/items/123"), null);
   assert.equal(resolveItemDetailOrigin(state, "session", new Map(), "/items/123"), null);
   assert.equal(resolveItemDetailOrigin(state, "session", known, "/items/124"), null);

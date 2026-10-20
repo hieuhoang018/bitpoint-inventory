@@ -15,6 +15,8 @@ export function getPageMeta(route: AppRoute): PageMeta {
       return { title: "Warehouses" };
     case "item-detail":
       return { title: "Item details" };
+    case "item-edit":
+      return { title: "Edit item" };
     case "invalid-id":
       return {
         title: "Invalid link",

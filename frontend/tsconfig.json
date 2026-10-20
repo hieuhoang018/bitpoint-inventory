@@ -15,5 +15,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "vite.config.ts", "tests/demo-provider.tsx"]
+  "include": ["src", "vite.config.ts", "tests/demo-provider.tsx", "tests/item-edit.tsx"]
 }

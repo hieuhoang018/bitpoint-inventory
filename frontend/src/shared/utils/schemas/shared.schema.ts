@@ -63,6 +63,7 @@ export function canonicalDecimal(input: string): string {
     }
 
     let [integer = "0", fraction = ""] = value.split(".");
+    integer ||= "0";
 
     // Remove leading zeros while keeping at least one digit
     integer = integer.replace(/^0+(?=\d)/, "");
@@ -105,7 +106,7 @@ export function canonicalDecimal(input: string): string {
  * -text: the canonical decimal string
  * -value: the corresponding number
  */
-export const decimalTextSchema = z.string()
+export const canonicalDecimalTextSchema = z.string()
     .trim()
     .transform((raw, ctx) => {
         if (raw === "") {
@@ -139,6 +140,25 @@ export const decimalTextSchema = z.string()
 
         // Remove insignificant zeros and unnecessary signs
         const canonical = canonicalDecimal(normalized);
+        return canonical;
+    });
+
+/** Expand Number's exponent notation before comparing its JSON decimal value. */
+function numberDecimalText(value: number): string {
+    const [coefficient, exponent] = String(value).split("e");
+    if (exponent === undefined) return canonicalDecimal(coefficient);
+    const sign = coefficient.startsWith("-") ? "-" : "";
+    const unsigned = coefficient.replace(/^-/, "");
+    const [integer, fraction = ""] = unsigned.split(".");
+    const digits = integer + fraction;
+    const point = integer.length + Number(exponent);
+    const expanded = point <= 0 ? `0.${"0".repeat(-point)}${digits}`
+        : point >= digits.length ? digits + "0".repeat(point - digits.length)
+        : `${digits.slice(0, point)}.${digits.slice(point)}`;
+    return canonicalDecimal(sign + expanded);
+}
+
+export const decimalTextSchema = canonicalDecimalTextSchema.transform((canonical, ctx) => {
         const numericValue = Number(canonical);
 
         if (!Number.isFinite(numericValue)) {
@@ -146,6 +166,11 @@ export const decimalTextSchema = z.string()
                 code: "custom",
                 message: "This number is outside the supported numeric range."
             });
+            return z.NEVER;
+        }
+        if (numberDecimalText(numericValue) !== canonical) {
+            ctx.addIssue({ code: "custom", message: "This number cannot be saved without losing precision." });
+            return z.NEVER;
         }
 
         return {
