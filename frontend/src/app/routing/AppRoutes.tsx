@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, type Location } from "react-router";
+import { Link, Navigate, Route, Routes, type Location } from "react-router";
 import type { MouseEvent } from "react";
 import { InventoryPage } from "@/features/inventory";
 import { WarehousesPage } from "@/features/warehouses";
@@ -86,18 +86,11 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
                     <WarehousesPage
                         items={data.items}
                         warehouses={data.warehouses}
+                        actions={<Link id="add-warehouse" className="form-button form-button--primary" to="/warehouses/new" onClick={(event) => onOpenForm(event, "/warehouses/new")}>+ Add warehouse</Link>}
+                        getWarehouseEditHref={(id) => hrefForRoute({ name: "warehouse-edit", warehouseId: id })}
+                        onEditWarehouse={(event, id) => onOpenForm(event, hrefForRoute({ name: "warehouse-edit", warehouseId: id }))}
                     />
             }
-            />
-
-            <Route
-                path={toRouterPath(ROUTES.warehouseNew.path)}
-                element={<div>New warehouse</div>}
-            />
-
-            <Route
-                path={toRouterPath(ROUTES.warehouseEdit.path)}
-                element={<div>Edit warehouse</div>}
             />
 
             <Route

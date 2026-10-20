@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import type { ItemView, WarehouseView } from "@/shared/model";
 import {
   PageHeader,
@@ -18,6 +18,8 @@ export interface WarehousesPageProps {
   readonly actions?: ReactNode;
   /** Supply only when the parent can render the warehouse destination. */
   readonly getWarehouseHref?: (id: string) => string | undefined;
+  readonly getWarehouseEditHref?: (id: string) => string;
+  readonly onEditWarehouse?: (event: MouseEvent<HTMLAnchorElement>, id: string) => void;
 }
 
 export function WarehousesPage({
@@ -26,6 +28,8 @@ export function WarehousesPage({
   status,
   actions,
   getWarehouseHref,
+  getWarehouseEditHref,
+  onEditWarehouse,
 }: WarehousesPageProps) {
   const showWarehouses = showsCollection(status);
   return (
@@ -76,6 +80,8 @@ export function WarehousesPage({
                     : getWarehouseCounts(items, warehouse.id)
                 }
                 href={getWarehouseHref?.(warehouse.id)}
+                editHref={getWarehouseEditHref?.(warehouse.id)}
+                onEdit={onEditWarehouse ? (event) => onEditWarehouse(event, warehouse.id) : undefined}
               />
             ))}
           </ul>
