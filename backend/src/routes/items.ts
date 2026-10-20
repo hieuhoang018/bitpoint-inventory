@@ -132,7 +132,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 
   // validate id
   if (!/^[1-9]\d*$/.test(id)) {
-    return res.status(400).json({error: ' The ID is invalid. ID must be integer.'});
+    return res.status(400).json({error: 'The ID is invalid. ID must be integer.'});
   }
 
   try {
