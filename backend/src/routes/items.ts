@@ -237,6 +237,113 @@ router.post('/', async (req: Request, res: Response) => {
 
 });
 
+router.patch('/:id', async (req: Request, res: Response) => {
+  const { id } = req.params;
+
+  /*  TODO: no way to update locations, nicknames, or images
+
+      How should this be done? Doc is unclear
+
+      Consider something patching location: The request includes a new location.
+      Should the previous location be deleted and this new one added? If the old
+      ones arent deleted, how do we deal with e.g. shelfs changing in a warehouse?
+      Also no way to easily update quantity if that is the case.
+  */
+
+  // validate ID
+  if (typeof id !== 'string' || !/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      error: 'The ID is invalid. ID must be integer.'
+    });
+  }
+
+  // fields that can be updated
+  // needs to be record because API uses camelCase and database uses snake_case
+  const allowedFields: Record<string, string> = {
+    name: 'name',
+    barcode: 'barcode',
+    price: 'price',
+    serialNumber: 'serial_number',
+    unit: 'unit'
+  };
+
+  const updates: string[] = [];
+  const values: unknown[] = [];
+
+  // build query
+  for (const [field, value] of Object.entries(req.body)) {
+
+    // reject unknown fields
+    if (!(field in allowedFields)) {
+      return res.status(400).json({
+        error: 'Bad Request'
+      });
+    }
+
+    // name cannot be null
+    if (field === 'name' && value === null) {
+      return res.status(400).json({
+        error: 'Name cannot be null.'
+      });
+    }
+
+    values.push(value);
+
+    updates.push(
+      `${allowedFields[field]} = $${values.length}`
+    );
+  }
+
+  try {
+    // nothing to update
+    if (updates.length === 0) {
+      const result = await pool.query(
+        'SELECT item_id FROM item WHERE item_id = $1',
+        [id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({
+          error: 'No item exists with the specified ID.'
+        });
+      }
+
+      return res.status(200).json({
+        message: 'The item was successfully updated.'
+      });
+    }
+
+    // id is last parameter
+    values.push(id);
+
+    const query = `
+      UPDATE item
+      SET ${updates.join(', ')}
+      WHERE item_id = $${values.length}
+      RETURNING item_id;
+    `;
+
+    const result = await pool.query(query, values);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: 'No item exists with the specified ID.'
+      });
+    }
+
+    return res.status(200).json({
+      message: 'The item was successfully updated.'
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      error: 'Internal server error'
+    });
+  }
+});
+
 router.delete('/:id', async (req: Request, res: Response) => {
   const id = req.params.id;
 
