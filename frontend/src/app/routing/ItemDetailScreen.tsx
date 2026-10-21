@@ -44,14 +44,9 @@ export function ItemDetailScreen({
     if (!item) return;
 
     const deleted = deleteItem(itemId);
-
     if (deleted) {
-      if (onDelete) {
         onDelete();
-      } else {
-        onClose();
-      }
-      return;
+        return;
     }
 
     setError("This item could not be deleted. It may already be absent.");
@@ -80,46 +75,23 @@ export function ItemDetailScreen({
     />
   );
 
-  // Render normal page
-  if (!overlay) {
-    return (
-      <>
-        {content}
-
-        {view === "delete-confirmation" && item && (
-          <DeleteConfirmation
-            itemName={item.name}
-            pending={false}
-            error={error}
-            needsReconciliation={false}
-            onKeep={() => {
-              setError(null);
-              setView("details");
-            }}
-            onConfirm={confirmDelete}
-            onReconcile={() => {
-              setError(null);
-              setView("details");
-            }}
-          />
-        )}
-      </>
-    )
-  }
-
-  // Render modal
   return (
     <>
-      <ModalDialog
-        open
-        title={item?.name ?? "Item no longer exists"}
-        titleId={titleId}
-        busy={false}
-        closePolicy="allow"
-        onRequestClose={onClose}
-      >
-        {content}
-      </ModalDialog>
+      {overlay ? (
+        <ModalDialog
+            open
+            title={item?.name ?? "Item no longer exists"}
+            titleId={titleId}
+            busy={false}
+            closePolicy="allow"
+            onRequestClose={onClose}
+        >
+            {content}
+        </ModalDialog>
+      ) : (
+        content
+      )}
+      
 
       {view === "delete-confirmation" && item && (
         <ModalDialog
