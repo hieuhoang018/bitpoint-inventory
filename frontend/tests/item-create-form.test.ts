@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createItemFormSchema, emptyLocation, type ItemFormDraft } from "../src/features/inventory/lib/itemCreateForm.ts";
+import { itemCreateSchema } from "../src/shared/utils/schemas/item.schema.ts";
 
 const schema = createItemFormSchema(new Set(["1", "9007199254740993"]));
 const draft: ItemFormDraft = {
@@ -43,4 +44,19 @@ test("required, decimal, duplicate and missing-reference issues identify registe
     if (!parsed.success) assert.ok(parsed.error.issues.some((issue) => issue.path.join(".") === path), path);
   }
   assert.equal(schema.safeParse({ ...draft, nicknames: [{ value: "Cable" }, { value: "cable" }] }).success, true);
+});
+
+test("demo creation retains precise quantities while numeric serialization rejects rounding", () => {
+  const precise = {
+    ...draft,
+    locations: [{ ...draft.locations[0], quantity: "0.1234567890123456789" }],
+  };
+  assert.equal(schema.parse(precise).locations[0].quantity, "0.1234567890123456789");
+  const wire = itemCreateSchema.safeParse({ ...precise, nicknames: precise.nicknames.map((entry) => entry.value) });
+  assert.equal(wire.success, false);
+  if (!wire.success) assert.deepEqual(wire.error.issues.map((issue) => issue.path.join(".")), ["price", "locations.0.quantity"]);
+
+  const safe = itemCreateSchema.parse({ ...precise, price: "0", nicknames: [], locations: [{ ...precise.locations[0], quantity: "-.50" }] });
+  assert.equal(safe.price, 0);
+  assert.equal(safe.locations[0].quantity, -0.5);
 });

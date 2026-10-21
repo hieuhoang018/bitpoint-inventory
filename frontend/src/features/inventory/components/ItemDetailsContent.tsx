@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import type { ItemView, WarehouseView } from "@/shared/model";
 import { StatusPanel, type ErrorPanelProps } from "@/shared/ui";
 import { isPlainLeftClick } from "@/shared/lib/isPlainLeftClick";
@@ -20,10 +20,12 @@ export interface ItemDetailsContentProps {
   readonly titleId: string;
   readonly onClose: () => void;
   readonly onEdit?: () => void;
+  readonly editHref?: string;
+  readonly feedback?: ReactNode;
   readonly onDelete?: () => void;
 }
 
-export function ItemDetailsContent({ itemId, state, warehouses, presentation, titleId, onClose, onEdit, onDelete }: ItemDetailsContentProps) {
+export function ItemDetailsContent({ itemId, state, warehouses, presentation, titleId, onClose, onEdit, editHref, feedback, onDelete }: ItemDetailsContentProps) {
   const Heading = presentation === "page" ? "h1" : "h2";
   const SectionHeading = presentation === "page" ? "h2" : "h3";
   const locationsId = useId();
@@ -46,6 +48,7 @@ export function ItemDetailsContent({ itemId, state, warehouses, presentation, ti
             }}>Back to all items</a>}
       </header>
       <div className="item-details__body" role="region" aria-label="Item details content" tabIndex={presentation === "dialog" ? 0 : undefined}>
+        {feedback}
         {presentation === "dialog" && <p className="item-details__demo text-muted">Demo data — changes reset on reload</p>}
         {state.kind === "loading" && <StatusPanel kind="loading" label="Loading item details" variant="detail" />}
         {state.kind === "error" && <StatusPanel {...state} title="Unable to load item details" stale={false} />}
@@ -79,7 +82,11 @@ export function ItemDetailsContent({ itemId, state, warehouses, presentation, ti
       <footer className="item-details__footer">
         <div className="item-details__actions">
           <button type="button" className="item-details__button item-details__button--danger" disabled={!item || !onDelete} aria-describedby={!onDelete ? unavailableId : undefined} onClick={onDelete}>Delete item</button>
-          <button type="button" className="item-details__button item-details__button--primary" disabled={!item || !onEdit} aria-describedby={!onEdit ? unavailableId : undefined} onClick={onEdit}>Edit item</button>
+          {item && editHref && onEdit
+            ? <a className="item-details__button item-details__button--primary" href={editHref} onClick={(event) => {
+                if (isPlainLeftClick(event)) { event.preventDefault(); onEdit(); }
+              }}>Edit item</a>
+            : <button type="button" className="item-details__button item-details__button--primary" disabled={!item || !onEdit} aria-describedby={!onEdit ? unavailableId : undefined} onClick={onEdit}>Edit item</button>}
         </div>
         {(!onEdit || !onDelete) && <p id={unavailableId} className="text-muted">{!onEdit && !onDelete ? "Editing and deletion are not available yet." : !onEdit ? "Editing is not available yet." : "Deletion is not available yet."}</p>}
       </footer>

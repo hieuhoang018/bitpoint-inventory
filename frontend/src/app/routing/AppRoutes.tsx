@@ -6,6 +6,7 @@ import { FallbackPage } from "../FallbackPage";
 import type { DemoInventoryData } from "@/demo/model";
 import { ROUTES, hrefForRoute, matchAppRoute, toRouterPath } from "./routes";
 import { ItemDetailRoute } from "./ItemDetailRoute";
+import { ItemEditRoute } from "./ItemEditRoute";
 
 interface AppRoutesProps {
     data: DemoInventoryData;
@@ -14,10 +15,13 @@ interface AppRoutesProps {
     location: Location;
     onOpenItem: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
     onCloseItem: () => void;
+    onEditItem: () => void;
+    onCancelEdit: () => void;
+    onSavedItem: () => void;
     onOpenForm: (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
 }
 
-export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm }: AppRoutesProps) {
+export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm, onEditItem, onCancelEdit, onSavedItem }: AppRoutesProps) {
     const currentRoute = matchAppRoute(location.pathname);
 
     //This block can be entered if URL path was directly entered and not through UI
@@ -66,13 +70,15 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
 
             <Route
                 path={toRouterPath(ROUTES.itemEdit.path)}
-                element={<div>Edit item</div>}
+                element={currentRoute.name === "item-edit"
+                    ? <ItemEditRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onCancel={onCancelEdit} onSaved={onSavedItem} />
+                    : null}
             />
 
             <Route
                 path={toRouterPath(ROUTES.itemDetail.path)}
                 element={currentRoute.name === "item-detail"
-                    ? <ItemDetailRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} />
+                    ? <ItemDetailRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onEdit={onEditItem} />
                     : null}
             />
 

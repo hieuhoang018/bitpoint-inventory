@@ -1,7 +1,8 @@
 import { z } from "zod";
 import {
     requiredTextSchema,
-    optionalDecimalSubmitSchema
+    optionalDecimalSubmitSchema,
+    optionalDecimalTextSubmitSchema
 } from "@/shared/utils/schemas/shared.schema";
 
 const DUPLICATE_LOCATION_MESSAGE = "This storage location is already listed.";
@@ -156,6 +157,13 @@ export const itemLocationsDraftSchema = z.array(locationDraftSchema)
  * and required.
  */
 export const itemLocationsCreateSchema = z.array(locationCreateEntrySchema)
+    .min(1, AT_LEAST_ONE_LOCATION_MESSAGE)
+    .superRefine(addDuplicateLocationIssues);
+
+/** The demo stores quantities as text; only the wire boundary requires safe numbers. */
+export const itemLocationsCreateValuesSchema = z.array(locationCreateEntrySchema.extend({
+    quantity: optionalDecimalTextSubmitSchema,
+}))
     .min(1, AT_LEAST_ONE_LOCATION_MESSAGE)
     .superRefine(addDuplicateLocationIssues);
 

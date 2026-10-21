@@ -24,5 +24,5 @@ export function resolveItemDetailOrigin(
   if (value.session !== session || typeof value.token !== "string") return null;
   const origin = knownOrigins.get(value.token);
   // Return only our captured data, never URLs, coordinates or selectors from history.
-  return origin?.session === session && origin.itemPath === pathname ? origin : null;
+  return origin?.session === session && (origin.itemPath === pathname || `${origin.itemPath}/edit` === pathname) ? origin : null;
 }
