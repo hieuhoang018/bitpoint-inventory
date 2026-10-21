@@ -69,8 +69,6 @@ export function ItemDetailRoute({
         {view === "delete-confirmation" && item && (
           <DeleteConfirmation
             itemName={item.name}
-            itemId={item.id}
-            locationCount={item.locations.length}
             pending={false}
             error={error}
             needsReconciliation={false}
@@ -116,8 +114,6 @@ export function ItemDetailRoute({
         >
           <DeleteConfirmation
             itemName={item.name}
-            itemId={item.id}
-            locationCount={item.locations.length}
             pending={false}
             error={error}
             needsReconciliation={false}

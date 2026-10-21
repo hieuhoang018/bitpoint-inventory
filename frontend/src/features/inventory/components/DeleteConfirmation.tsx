@@ -3,8 +3,6 @@ import "./DeleteConfirmation.css";
 
 export interface DeleteConfirmationProps {
     readonly itemName: string;
-    readonly itemId: string;
-    readonly locationCount: number;
     readonly pending: boolean;
     readonly error: string | null;
     readonly needsReconciliation: boolean;
@@ -13,10 +11,8 @@ export interface DeleteConfirmationProps {
     readonly onReconcile: () => void;
 }
 
-export function deleteConfirmation({
+export function DeleteConfirmation({
     itemName,
-    itemId,
-    locationCount,
     pending,
     error,
     needsReconciliation,
@@ -38,22 +34,14 @@ export function deleteConfirmation({
             aria-busy={pending || undefined}
         >
             <header className="delete-confirmation-__header">
-                <p className="delete-confirmation__eyebrow">
-                    Item ID {itemId}
-                </p>
                 <h2 id="delete-confirmation-title">
-                    Delete item?
+                    Delete this item?
                 </h2>
             </header>
 
             <dl className="delete-confirmation__metadata">
                 <div>
-                    <dt>Item</dt>
-                    <dd>{itemName}</dd>
-                </div>
-                <div>
-                    <dt>Recorded storage locations</dt>
-                    <dd>{locationCount}</dd>
+                    <dt>{itemName}</dt>
                 </div>
             </dl>
 
