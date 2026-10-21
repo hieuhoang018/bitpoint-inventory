@@ -19,7 +19,6 @@ export interface ItemEditFormProps {
   readonly onSaved: () => void;
   readonly onCancel: () => void;
   readonly onClose: () => void;
-  readonly onDelete: () => void;
   /** Presentation only until live mutation integration. */
   readonly operation?: "pending" | "rejected" | "uncertain";
 }

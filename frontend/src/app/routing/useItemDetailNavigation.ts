@@ -57,7 +57,6 @@ export function useItemDetailNavigation() {
     }
   }
 
-  return { location, origin, backgroundLocation: origin?.background ?? location, openItem, openForm: openOverlay, closeItem, returnAfterDelete };
   function editItem() {
     if (route.name !== "item-detail") return;
     void navigate(hrefForRoute({ name: "item-edit", itemId: route.itemId }), {
@@ -72,5 +71,15 @@ export function useItemDetailNavigation() {
     });
   }
 
-  return { location, origin, backgroundLocation: origin?.background ?? location, openItem, openForm: openOverlay, closeItem, editItem, returnToDetail };
+  return {
+    location,
+    origin,
+    backgroundLocation: origin?.background ?? location,
+    openItem,
+    openForm: openOverlay,
+    closeItem,
+    editItem,
+    returnToDetail,
+    returnAfterDelete,
+  };
 }
