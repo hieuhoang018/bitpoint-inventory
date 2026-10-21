@@ -1,0 +1,41 @@
+.form-modal { display: flex; flex-direction: column; max-height: calc(100dvh - 3rem); }
+.modal-dialog:has(.form-modal--compact) { width: min(32.5rem, calc(100vw - 3rem)); }
+.form-modal__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-6); border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
+.form-eyebrow { color: var(--color-text-muted); font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-bottom: var(--space-1); }
+.form-modal__content { min-height: 0; overflow-y: auto; }
+.form-modal__content[hidden] { display: none; }
+.record-form { display: flex; flex-direction: column; }
+.record-form__body, .form-modal__discard { padding: var(--space-6); }
+.record-form__body > * + * { margin-top: var(--space-6); }
+.record-form__section { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+.record-form__section > * + * { margin-top: var(--space-4); }
+.record-form__section legend { font-size: 1.125rem; font-weight: 650; margin-bottom: var(--space-4); padding: 0; }
+.form-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.form-field label { font-size: var(--font-size-secondary); font-weight: 600; }
+.form-field input, .form-field select { width: 100%; min-width: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-field-border); border-radius: var(--radius-field); }
+.form-field [aria-invalid="true"] { border-color: var(--color-error); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.form-hint { color: var(--color-text-muted); font-size: var(--font-size-secondary); }
+.form-location { border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface-secondary); padding: var(--space-4); min-width: 0; }
+.form-location > * + * { margin-top: var(--space-4); }
+.form-row-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.form-row-heading h3 { font-size: 1rem; margin: 0; }
+.form-nickname { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; }
+.form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); }
+.record-form > .form-actions { position: sticky; bottom: 0; padding: var(--space-4) var(--space-6); background: var(--color-panel); border-top: 1px solid var(--color-border); }
+.form-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--target-size); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-field-border); border-radius: var(--radius-field); background: var(--color-panel); color: var(--color-text); text-decoration: none; font-weight: 600; }
+.form-button--primary { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+.form-button:disabled { opacity: .6; }
+.form-error { color: var(--color-error); font-size: var(--font-size-secondary); }
+.form-error-summary { padding: var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-field); background: var(--color-error-background); }
+.form-error-summary a { color: var(--color-error); }
+.form-notice { padding: var(--space-4); border-radius: var(--radius-field); background: var(--color-guidance-background); }
+.save-notice { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); padding: var(--space-4); background: var(--color-toast-background); color: var(--color-on-toast); border-radius: var(--radius-field); }
+@media (max-width: 767px) {
+  .modal-dialog:has(.form-modal--compact) { width: 100%; }
+  .form-modal { height: 100dvh; max-height: 100dvh; }
+  .form-modal__content { flex: 1; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-modal__header, .record-form__body, .form-modal__discard { padding: var(--space-4); }
+  .record-form > .form-actions { padding: var(--space-4); }
+}

@@ -1,4 +1,5 @@
 import type { WarehouseView } from "@/shared/model";
+import type { MouseEvent } from "react";
 import { Link } from "react-router";
 import { WarehouseIcon } from "./WarehouseIcon";
 import "./WarehouseCard.css";
@@ -11,9 +12,11 @@ export interface WarehouseCardProps {
     readonly rowCount: number;
   } | null;
   readonly href?: string;
+  readonly editHref?: string;
+  readonly onEdit?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
-export function WarehouseCard({ warehouse, counts, href }: WarehouseCardProps) {
+export function WarehouseCard({ warehouse, counts, href, editHref, onEdit }: WarehouseCardProps) {
   return (
     <li className="warehouse-card panel">
       <WarehouseIcon className="warehouse-card__icon" />
@@ -38,6 +41,7 @@ export function WarehouseCard({ warehouse, counts, href }: WarehouseCardProps) {
           </>
         )}
       </dl>
+      {editHref && <Link id={`edit-warehouse-${warehouse.id}`} className="warehouse-card__browse" to={editHref} onClick={onEdit} aria-label={`Edit ${warehouse.name}`}>Edit warehouse</Link>}
       {href && (
         <Link
           className="warehouse-card__browse"

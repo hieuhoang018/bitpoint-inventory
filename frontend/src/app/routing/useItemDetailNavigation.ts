@@ -10,16 +10,21 @@ export function useItemDetailNavigation() {
   const [session] = useState(() => crypto.randomUUID());
   const knownOrigins = useRef(new Map<string, ItemDetailOrigin>());
   const route = matchAppRoute(location.pathname);
-  const origin = route.name === "item-detail"
+  const origin = ["item-detail", "item-new", "warehouse-new", "warehouse-edit"].includes(route.name)
     ? resolveItemDetailOrigin(location.state, session, knownOrigins.current, location.pathname)
     : null;
 
   function openItem(event: MouseEvent<HTMLAnchorElement>, itemId: string) {
-    if (!isPlainLeftClick(event) || event.currentTarget.hasAttribute("download") ||
-        (event.currentTarget.target && event.currentTarget.target !== "_self")) return;
     // Only the implemented inventory collection can establish a background today.
     if (route.name !== "items") return;
-    const itemPath = hrefForRoute({ name: "item-detail", itemId });
+    openOverlay(event, hrefForRoute({ name: "item-detail", itemId }));
+  }
+
+  function openOverlay(event: MouseEvent<HTMLAnchorElement>, path: string) {
+    if (!isPlainLeftClick(event) || event.currentTarget.hasAttribute("download") ||
+        (event.currentTarget.target && event.currentTarget.target !== "_self")) return;
+    if (route.name !== "items" && route.name !== "warehouses") return;
+    const itemPath = path.split("?")[0];
     const captured: ItemDetailOrigin = {
       session,
       token: crypto.randomUUID(),
@@ -33,13 +38,13 @@ export function useItemDetailNavigation() {
     // Keep a private snapshot; state may be forged, restored on reload, or edited.
     knownOrigins.current.set(captured.token, { ...captured, background: { ...captured.background } });
     event.preventDefault();
-    void navigate(itemPath, { state: { itemDetailOrigin: captured } });
+    void navigate(path, { state: { itemDetailOrigin: captured } });
   }
 
   function closeItem() {
     if (origin) void navigate(-1);
-    else void navigate("/items", { replace: true });
+    else void navigate(route.name.startsWith("warehouse-") ? "/warehouses" : "/items", { replace: true });
   }
 
-  return { location, origin, backgroundLocation: origin?.background ?? location, openItem, closeItem };
+  return { location, origin, backgroundLocation: origin?.background ?? location, openItem, openForm: openOverlay, closeItem };
 }

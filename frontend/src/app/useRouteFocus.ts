@@ -3,7 +3,7 @@ import type { Location } from "react-router";
 import type { ItemDetailOrigin } from "./routing/itemDetailOrigin";
 
 /** Keep modal focus intact and restore the origin; standalone entries focus their heading. */
-export function useRouteFocus(location: Location, pageTitle: string, origin: ItemDetailOrigin | null) {
+export function useRouteFocus(location: Location, pageTitle: string, origin: ItemDetailOrigin | null, formOpen = false) {
   const previousOrigin = useRef<ItemDetailOrigin | null>(null);
   useEffect(() => {
     document.title = `${pageTitle} — BitPoint Inventory`;
@@ -11,7 +11,7 @@ export function useRouteFocus(location: Location, pageTitle: string, origin: Ite
   useEffect(() => {
     const previous = previousOrigin.current;
     previousOrigin.current = origin;
-    if (origin) return; // Native dialog owns its focus; leave the background in place.
+    if (origin || formOpen) return; // Native dialog owns its focus; leave the background in place.
     if (previous && location.key === previous.background.key &&
         location.pathname + location.search + location.hash === previous.url) {
       window.scrollTo(previous.scrollX, previous.scrollY);
@@ -20,5 +20,5 @@ export function useRouteFocus(location: Location, pageTitle: string, origin: Ite
       document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
-  }, [location.key, location.pathname, location.search, location.hash, origin]);
+  }, [location.key, location.pathname, location.search, location.hash, origin, formOpen]);
 }
