@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import "./App.css";
 
 function App() {
-  const { location, origin, backgroundLocation, openItem, openForm, closeItem } = useItemDetailNavigation();
+  const { location, origin, backgroundLocation, openItem, openForm, closeItem, returnAfterDelete } = useItemDetailNavigation();
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (!notice) return;
@@ -35,9 +35,9 @@ function App() {
     >
       <p className="demo-notice">Demo data — changes reset on reload</p>
       <div role="status" aria-live="polite">{notice && <div className="save-notice"><p>{notice} Changes reset on reload.</p><button className="form-button" onClick={() => setNotice("")}>Dismiss</button></div>}</div>
-      <AppRoutes data={data} title={title} description={description} location={pageLocation} onOpenItem={openItem} onCloseItem={closeItem} onOpenForm={openForm} />
+      <AppRoutes data={data} title={title} description={description} location={pageLocation} onOpenItem={openItem} onCloseItem={closeItem} onOpenForm={openForm} onDeleted={returnAfterDelete}/>
       {formOpen && <FormRoute key={location.pathname} route={currentRoute} search={location.search} onClose={closeItem} onSaved={(message) => { setNotice(message); closeItem(); }} />}
-      {origin && currentRoute.name === "item-detail" && <ItemDetailRoute itemId={currentRoute.itemId} overlay onClose={closeItem} />}
+      {origin && currentRoute.name === "item-detail" && <ItemDetailRoute itemId={currentRoute.itemId} overlay onClose={closeItem} onDeleted={returnAfterDelete} />}
     </AppShell>
   );
 }
