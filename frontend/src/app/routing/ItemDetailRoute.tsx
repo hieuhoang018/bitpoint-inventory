@@ -42,29 +42,10 @@ export function ItemDetailRoute({
     setError("This item could not be deleted. It may already be absent.");
   }
 
-  const content = 
-    view === "delete-confirmation" && item ? (
-      <DeleteConfirmation
-        itemName={item.name}
-        itemId={item.id}
-        locationCount={item.locations.length}
-        pending={false}
-        error={error}
-        needsReconciliation={false}
-        onKeep={() => {
-          setError(null);
-          setView("details");
-        }}
-        onConfirm={confirmDelete}
-        onReconcile={() => {
-          setError(null);
-          setView("details");
-        }}
-      />
-    ) : (
-    <ItemDetailsContent
+  const content = (
+    <ItemDetailsContent 
       itemId={itemId}
-      state={item ? { kind: "ready", item } : { kind: "missing" }}
+      state={item ? { kind: "ready", item} : { kind: "missing" }}
       warehouses={warehouses}
       presentation={overlay ? "dialog" : "page"}
       titleId={titleId}
@@ -74,28 +55,84 @@ export function ItemDetailRoute({
           ? () => {
             setError(null);
             setView("delete-confirmation");
-          } 
-          : undefined
+          }
+          : undefined 
       }
     />
   );
 
-  if (!overlay) return content;
+  if (!overlay) {
+    return (
+      <>
+        {content}
 
-  return overlay ? (
-    <ModalDialog
-      open
-      title={
-        view === "delete-confirmation"
-          ? "Delete item"
-          : item?.name ?? "Item no longer exists"
-      }
-      titleId={titleId}
-      busy={false}
-      closePolicy="allow"
-      onRequestClose={onClose}
-    >
-      {content}
-    </ModalDialog>
-  ) : content;
+        {view === "delete-confirmation" && item && (
+          <DeleteConfirmation
+            itemName={item.name}
+            itemId={item.id}
+            locationCount={item.locations.length}
+            pending={false}
+            error={error}
+            needsReconciliation={false}
+            onKeep={() => {
+              setError(null);
+              setView("details");
+            }}
+            onConfirm={confirmDelete}
+            onReconcile={() => {
+              setError(null);
+              setView("details");
+            }}
+          />
+        )}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <ModalDialog
+        open
+        title={item?.name ?? "Item no longer exists"}
+        titleId={titleId}
+        busy={false}
+        closePolicy="allow"
+        onRequestClose={onClose}
+      >
+        {content}
+      </ModalDialog>
+
+      {view === "delete-confirmation" && item && (
+        <ModalDialog
+          open
+          title="Delete item"
+          titleId="delete-confirmation-title"
+          busy={false}
+          closePolicy="allow"
+          onRequestClose={() => {
+            setError(null);
+            setView("details");
+          }}
+        >
+          <DeleteConfirmation
+            itemName={item.name}
+            itemId={item.id}
+            locationCount={item.locations.length}
+            pending={false}
+            error={error}
+            needsReconciliation={false}
+            onKeep={() => {
+              setError(null);
+              setView("details");
+            }}
+            onConfirm={confirmDelete}
+            onReconcile={() => {
+              setError(null);
+              setView("details");
+            }}
+          />
+        </ModalDialog>
+      )}
+    </>
+  )
 }
