@@ -53,6 +53,7 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
                     <InventoryPage
                         items={data.items}
                         warehouses={data.warehouses}
+                        actions={<Link id="add-item" className="form-button form-button--primary" to="/items/new" onClick={(event) => onOpenForm(event, "/items/new")}>+ Add item</Link>}
                         onOpenItem={onOpenItem}
                         getItemHref={(id) => 
                             hrefForRoute({name: "item-detail",
@@ -61,11 +62,6 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
                         }
                     />
                 }
-            />
-
-            <Route
-                path={toRouterPath(ROUTES.itemNew.path)}
-                element={<div>New item</div>}
             />
 
             <Route
