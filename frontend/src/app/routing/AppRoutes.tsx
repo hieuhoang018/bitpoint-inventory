@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, type Location } from "react-router";
+import { Link, Navigate, Route, Routes, type Location } from "react-router";
 import type { MouseEvent } from "react";
 import { InventoryPage } from "@/features/inventory";
 import { WarehousesPage } from "@/features/warehouses";
@@ -18,9 +18,10 @@ interface AppRoutesProps {
     onEditItem: () => void;
     onCancelEdit: () => void;
     onSavedItem: () => void;
+    onOpenForm: (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
 }
 
-export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onEditItem, onCancelEdit, onSavedItem }: AppRoutesProps) {
+export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm, onEditItem, onCancelEdit, onSavedItem }: AppRoutesProps) {
     const currentRoute = matchAppRoute(location.pathname);
 
     //This block can be entered if URL path was directly entered and not through UI
@@ -56,6 +57,7 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
                     <InventoryPage
                         items={data.items}
                         warehouses={data.warehouses}
+                        actions={<Link id="add-item" className="form-button form-button--primary" to="/items/new" onClick={(event) => onOpenForm(event, "/items/new")}>+ Add item</Link>}
                         onOpenItem={onOpenItem}
                         getItemHref={(id) => 
                             hrefForRoute({name: "item-detail",
@@ -64,11 +66,6 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
                         }
                     />
                 }
-            />
-
-            <Route
-                path={toRouterPath(ROUTES.itemNew.path)}
-                element={<div>New item</div>}
             />
 
             <Route
@@ -91,18 +88,11 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
                     <WarehousesPage
                         items={data.items}
                         warehouses={data.warehouses}
+                        actions={<Link id="add-warehouse" className="form-button form-button--primary" to="/warehouses/new" onClick={(event) => onOpenForm(event, "/warehouses/new")}>+ Add warehouse</Link>}
+                        getWarehouseEditHref={(id) => hrefForRoute({ name: "warehouse-edit", warehouseId: id })}
+                        onEditWarehouse={(event, id) => onOpenForm(event, hrefForRoute({ name: "warehouse-edit", warehouseId: id }))}
                     />
             }
-            />
-
-            <Route
-                path={toRouterPath(ROUTES.warehouseNew.path)}
-                element={<div>New warehouse</div>}
-            />
-
-            <Route
-                path={toRouterPath(ROUTES.warehouseEdit.path)}
-                element={<div>Edit warehouse</div>}
             />
 
             <Route

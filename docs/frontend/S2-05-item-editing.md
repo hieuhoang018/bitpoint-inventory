@@ -67,6 +67,14 @@ Screenshots: [desktop](screenshots/item-edit-dialog-1280.jpg) and
 
 ## Preview and integration boundary
 
+Integration with `frontend-phase-0` preserves item creation and warehouse
+create/edit dialogs alongside item editing. Shared create validation keeps precise
+decimal text for demo state, while the numeric API payload schema still rejects
+values that would round during serialization. The combined suite passes 44 tests,
+and `/tests/item-edit.html` passes 37 lifecycle checks, including warehouse
+create/edit, item creation, and editing a newly created item without changing its
+precise price or locations. Type checking and the production build also pass.
+
 Select Edit item at `/screens.html` for ready, loading, missing, error, missing
 warehouse lookup, stale source, pending, rejected and uncertain examples. In the
 stale example, edit a field then use Update source record to expose the notice.

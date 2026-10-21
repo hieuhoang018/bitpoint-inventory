@@ -192,6 +192,12 @@ export const decimalTextSchema = canonicalDecimalTextSchema.transform((canonical
  */
 export const optionalDecimalDraftSchema = decimalDraftSchema;
 
+/** Demo values retain canonical decimal text without crossing a numeric JSON boundary. */
+export const optionalDecimalTextSubmitSchema = z.string().trim().pipe(z.union([
+    z.literal("").transform(() => undefined),
+    canonicalDecimalTextSchema.transform((text) => ({ text })),
+]));
+
 /**
  * Validates an optiomal decimal field at submission time.
  * 

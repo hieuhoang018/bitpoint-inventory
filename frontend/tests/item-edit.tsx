@@ -120,6 +120,46 @@ async function run() {
   await act(async () => { await router.navigate("/items/999/edit"); });
   check(host.textContent?.includes("Item no longer exists") === true && !host.querySelector("form"), "missing edit items show recovery without a form");
 
+  await act(async () => { await router.navigate("/warehouses?sort=name"); });
+  await act(async () => host.querySelector<HTMLAnchorElement>("#add-warehouse")!.click());
+  check(router.state.location.pathname === "/warehouses/new" && openDialogs() === 1, "warehouse creation retains its route-backed dialog");
+  await fill("name", "Merge regression warehouse");
+  await fill("location", "West wing");
+  await click("Save warehouse");
+  const warehouse = inventory.warehouses.find((record) => record.name === "Merge regression warehouse")!;
+  check(Boolean(warehouse) && router.state.location.search === "?sort=name" && document.activeElement?.id === "add-warehouse", "warehouse creation restores collection query and focus");
+  await act(async () => host.querySelector<HTMLAnchorElement>(`#edit-warehouse-${warehouse.id}`)!.click());
+  await fill("location", "East wing");
+  await click("Save warehouse");
+  check(inventory.warehouses.find((record) => record.id === warehouse.id)?.location === "East wing" && openDialogs() === 0, "warehouse editing saves and closes without a discard prompt");
+
+  await act(async () => { await router.navigate("/items?sort=name"); });
+  await act(async () => host.querySelector<HTMLAnchorElement>("#add-item")!.click());
+  check(router.state.location.pathname === "/items/new" && openDialogs() === 1, "item creation coexists with detail and edit routes");
+  await fill("name", "Merge regression item");
+  await fill("price", "0.0001234567890123456789");
+  await act(async () => {
+    const field = host.querySelector<HTMLSelectElement>('select[name="locations.0.warehouseId"]')!;
+    field.value = warehouse.id;
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await fill("locations.0.shelfRow", "01");
+  await fill("locations.0.shelfBay", "02");
+  await fill("locations.0.shelfLocation", "03");
+  await fill("locations.0.quantity", "-0.0001234567890123456789");
+  await click("Save item");
+  const created = inventory.items.find((record) => record.name === "Merge regression item")!;
+  check(created?.price === "0.0001234567890123456789" && created.locations[0].quantity === "-0.0001234567890123456789", "item creation preserves precise decimal text in shared demo state");
+  check(router.state.location.pathname + router.state.location.search === "/items?sort=name" && document.activeElement?.id === "add-item", "item creation restores its collection query and focus");
+  await act(async () => host.querySelector<HTMLAnchorElement>(`#item-details-link-${created.id}`)!.click());
+  await click("Edit item");
+  await fill("name", "Edited after creation");
+  await click("Save changes");
+  const edited = inventory.items.find((record) => record.id === created.id)!;
+  check(edited.name === "Edited after creation" && edited.price === created.price && edited.locations === created.locations && openDialogs() === 1, "newly created items can be edited without rounding prices or replacing locations");
+  await click("Close");
+  check(router.state.location.pathname + router.state.location.search === "/items?sort=name" && document.activeElement?.id === `item-details-link-${created.id}`, "created item details retain origin restoration after editing");
+
   await act(async () => root.render(null));
   router.dispose();
   router = createMemoryRouter([{ path: "*", element: <FormProbe /> }], { initialEntries: ["/items/123/edit"] });

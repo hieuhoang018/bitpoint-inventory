@@ -1,11 +1,12 @@
 import { z } from "zod";
 import {
     requiredTextSchema,
-    optionalDecimalSubmitSchema,
+    decimalTextSchema,
+    optionalDecimalTextSubmitSchema,
     optionalTextDraftSchema
 } from "@/shared/utils/schemas/shared.schema";
 import {
-    itemLocationsCreateSchema,
+    itemLocationsCreateValuesSchema,
     locationDraftSchema
 } from "@/shared/utils/schemas/item-location.schema";
 
@@ -53,21 +54,20 @@ const optionalTextForCreate = z.string()
     .transform((value) => (value === "" ? undefined : value));
 
 /**
- * Schema validating and transforming form data into an item-create
- * payload.
+ * Shared validated create values before choosing local text or numeric API output.
  * 
  * It validates required fields, parses the optional price, validates
- * storage locations, checks for duplicate nicknames and builds a
- * payload suitable for the create API request.
+ * storage locations and checks for duplicate nicknames. Decimal results retain
+ * canonical text so demo forms do not round values through the numeric payload.
  */
-export const itemCreateSchema = z.object({
+export const itemCreateValuesSchema = z.object({
     name: requiredTextSchema,
     barcode: optionalTextForCreate,
-    price: optionalDecimalSubmitSchema,
+    price: optionalDecimalTextSubmitSchema,
     serialNumber: optionalTextForCreate,
     unit: optionalTextForCreate,
     nicknames: z.array(z.string()),
-    locations: itemLocationsCreateSchema
+    locations: itemLocationsCreateValuesSchema
 }).superRefine((item, ctx) => {
     // Chceks nicknames for duplicates
     const seen = new Set<string>();
@@ -87,35 +87,52 @@ export const itemCreateSchema = z.object({
 
         seen.add(normalized);
     });
-}).transform((item) => ({
-    // Validated item data to final create payload
-    name: item.name,
-    ...(item.barcode !== undefined
-        ? { barcode: item.barcode }
-        : {}),
-    ...(item.price !== undefined
-        ? { price: item.price.value }
-        : {}),
-    ...(item.serialNumber !== undefined
-        ? { serialNumber: item.serialNumber}
-        : {}),
-    ...(item.unit !== undefined 
-        ? { unit: item.unit} 
-        : {}),
-    nicknames: item.nicknames
-        .map((value) => value.trim())
-        .filter(Boolean),
-    locations: item.locations.map((location) => ({
-        warehouseId: location.warehouseId,
-        shelfRow: location.shelfRow,
-        shelfBay: location.shelfBay,
-        shelfLocation: location.shelfLocation,
-        ...(location.quantity !== undefined
-            ? { quantity: location.quantity.value}
-            : {}
-        )
-    }))
-}));
+});
+
+const numericCreateDecimalsSchema = z.object({
+    price: decimalTextSchema.optional(),
+    locations: z.array(z.object({ quantity: decimalTextSchema.optional() })),
+});
+
+export const itemCreateSchema = itemCreateValuesSchema.transform((item, ctx) => {
+    const numeric = numericCreateDecimalsSchema.safeParse({
+        price: item.price?.text,
+        locations: item.locations.map((location) => ({ quantity: location.quantity?.text })),
+    });
+    if (!numeric.success) {
+        for (const issue of numeric.error.issues) ctx.addIssue({ ...issue });
+        return z.NEVER;
+    }
+    return {
+        // Validated item data to final create payload
+        name: item.name,
+        ...(item.barcode !== undefined
+            ? { barcode: item.barcode }
+            : {}),
+        ...(numeric.data.price !== undefined
+            ? { price: numeric.data.price.value }
+            : {}),
+        ...(item.serialNumber !== undefined
+            ? { serialNumber: item.serialNumber }
+            : {}),
+        ...(item.unit !== undefined
+            ? { unit: item.unit }
+            : {}),
+        nicknames: item.nicknames
+            .map((value) => value.trim())
+            .filter(Boolean),
+        locations: item.locations.map((location, index) => {
+            const quantity = numeric.data.locations[index].quantity;
+            return {
+                warehouseId: location.warehouseId,
+                shelfRow: location.shelfRow,
+                shelfBay: location.shelfBay,
+                shelfLocation: location.shelfLocation,
+                ...(quantity !== undefined ? { quantity: quantity.value } : {})
+            };
+        })
+    };
+});
 
 /**
  * Type representing the raw input accepted by ItemCreateSchema.
