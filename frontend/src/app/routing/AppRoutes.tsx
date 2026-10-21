@@ -15,9 +15,10 @@ interface AppRoutesProps {
     onOpenItem: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
     onCloseItem: () => void;
     onOpenForm: (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
+    onDeleted: () => void;
 }
 
-export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm }: AppRoutesProps) {
+export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm, onDeleted }: AppRoutesProps) {
     const currentRoute = matchAppRoute(location.pathname);
 
     //This block can be entered if URL path was directly entered and not through UI
@@ -72,7 +73,7 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
             <Route
                 path={toRouterPath(ROUTES.itemDetail.path)}
                 element={currentRoute.name === "item-detail"
-                    ? <ItemDetailRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} />
+                    ? <ItemDetailRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onDeleted={onDeleted}/>
                     : null}
             />
 
