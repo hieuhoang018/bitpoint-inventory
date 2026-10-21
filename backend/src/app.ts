@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 import healthRouter from './routes/health.js';
 import itemsRouter from './routes/items.js';
+import warehouseRouter from './routes/warehouses.js';
 
 const app = express();
 
@@ -10,6 +11,7 @@ app.use(express.json());
 
 app.use('/api/health', healthRouter);
 app.use('/api/items', itemsRouter);
+app.use('/api/warehouses', warehouseRouter);
 
 // Add new routers here, e.g. app.use('/api/items', itemsRouter);
 
