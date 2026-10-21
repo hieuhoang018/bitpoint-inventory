@@ -46,5 +46,16 @@ export function useItemDetailNavigation() {
     else void navigate(route.name.startsWith("warehouse-") ? "/warehouses" : "/items", { replace: true });
   }
 
-  return { location, origin, backgroundLocation: origin?.background ?? location, openItem, openForm: openOverlay, closeItem };
+  function returnAfterDelete() {
+    if (origin) {
+      void navigate(origin.url, {
+        replace: true,
+        state: origin.background.state
+      });
+    } else {
+      void navigate("/items", { replace: true });
+    }
+  }
+
+  return { location, origin, backgroundLocation: origin?.background ?? location, openItem, openForm: openOverlay, closeItem, returnAfterDelete };
 }
