@@ -129,6 +129,9 @@ router.post('/', async (req: Request, res: Response) => {
 
 });
 
+
+// TODO: Should warehouse delete regardless of existing inventory, or only allow deletion if there
+// are no references to this particular warehouse in the db?
 router.delete('/:id', async (req: Request, res: Response) => {
   const id = req.params.id;
 
@@ -172,4 +175,4 @@ router.delete('/:id', async (req: Request, res: Response) => {
   }
 });
 
-  export default router;
+export default router;
