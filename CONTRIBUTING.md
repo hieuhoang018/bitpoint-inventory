@@ -50,3 +50,26 @@ feat: add item search endpoint
 - Validate empty search input
 - Add tests for barcode lookup
 ```
+
+## Code style
+
+Formatting ([Prettier](https://prettier.io)) and linting ([ESLint](https://eslint.org))
+are configured once at the repository root and apply to both `frontend/` and
+`backend/`. Prettier uses its default style; indentation comes from `.editorconfig`.
+
+Run these from the repository root (any editor):
+
+| Command                | What it does                                 |
+| ---------------------- | -------------------------------------------- |
+| `npm run format`       | Rewrite files in the agreed format           |
+| `npm run format:check` | List unformatted files without changing them |
+| `npm run lint`         | Report lint problems                         |
+| `npm run lint:fix`     | Fix the lint problems ESLint can fix         |
+
+Before opening a pull request:
+
+1. Run `npm run format` and `npm run lint`, and fix any remaining lint errors.
+2. Run `npm run typecheck`.
+
+Do not change formatting or lint rules in a feature branch; propose them in a
+separate `chore/` pull request.
