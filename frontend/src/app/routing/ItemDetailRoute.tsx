@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useDemoInventory } from "@/demo/useDemoInventory";
 import { ItemDetailsContent } from "@/features/inventory";
 import { ModalDialog } from "@/shared/ui";
@@ -6,19 +6,14 @@ import { DeleteConfirmation } from "@/features/inventory/components/DeleteConfir
 
 type DetailView = "details" | "delete-confirmation";
 
-interface ItemDetailRouteProps {
+export function ItemDetailRoute({ itemId, overlay, onClose, onEdit, onDelete, feedback }: {
   readonly itemId: string;
   readonly overlay: boolean;
   readonly onClose: () => void;
-  readonly onDeleted?: () => void;
-}
-
-export function ItemDetailRoute({
-  itemId,
-  overlay,
-  onClose,
-  onDeleted,
-}: ItemDetailRouteProps) {
+  readonly onEdit?: () => void;
+  readonly onDelete: () => void;
+  readonly feedback?: ReactNode;
+}) {
   const { items, warehouses, actions } = useDemoInventory();
   const item = items.find((record) => record.id === itemId);
   const titleId = useId();
@@ -31,8 +26,8 @@ export function ItemDetailRoute({
     const deleted = actions.deleteItem(itemId);
 
     if (deleted) {
-      if (onDeleted) {
-        onDeleted();
+      if (onDelete) {
+        onDelete();
       } else {
         onClose();
       }
@@ -50,6 +45,9 @@ export function ItemDetailRoute({
       presentation={overlay ? "dialog" : "page"}
       titleId={titleId}
       onClose={onClose}
+      onEdit={onEdit}
+      editHref={onEdit ? `/items/${itemId}/edit` : undefined}
+      feedback={feedback}
       onDelete={
         item
           ? () => {

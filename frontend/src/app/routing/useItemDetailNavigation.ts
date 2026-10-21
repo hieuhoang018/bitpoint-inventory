@@ -10,7 +10,7 @@ export function useItemDetailNavigation() {
   const [session] = useState(() => crypto.randomUUID());
   const knownOrigins = useRef(new Map<string, ItemDetailOrigin>());
   const route = matchAppRoute(location.pathname);
-  const origin = ["item-detail", "item-new", "warehouse-new", "warehouse-edit"].includes(route.name)
+  const origin = ["item-detail", "item-edit", "item-new", "warehouse-new", "warehouse-edit"].includes(route.name)
     ? resolveItemDetailOrigin(location.state, session, knownOrigins.current, location.pathname)
     : null;
 
@@ -58,4 +58,19 @@ export function useItemDetailNavigation() {
   }
 
   return { location, origin, backgroundLocation: origin?.background ?? location, openItem, openForm: openOverlay, closeItem, returnAfterDelete };
+  function editItem() {
+    if (route.name !== "item-detail") return;
+    void navigate(hrefForRoute({ name: "item-edit", itemId: route.itemId }), {
+      replace: true, state: origin ? { itemDetailOrigin: origin } : null,
+    });
+  }
+
+  function returnToDetail() {
+    if (route.name !== "item-edit") return;
+    void navigate(hrefForRoute({ name: "item-detail", itemId: route.itemId }), {
+      replace: true, state: origin ? { itemDetailOrigin: origin } : null,
+    });
+  }
+
+  return { location, origin, backgroundLocation: origin?.background ?? location, openItem, openForm: openOverlay, closeItem, editItem, returnToDetail };
 }

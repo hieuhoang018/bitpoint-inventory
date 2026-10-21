@@ -97,7 +97,8 @@ See [S1-02 UI foundation](../docs/frontend/S1-02-ui-foundation.md) for component
 conventions, route ownership and typed field/status/dialog contracts. Route
 declarations are matched by `app/routing/routes.ts`; React Router handles
 client navigation and Back/Forward. Item details now support route-backed dialogs.
-Query filters, dirty forms, and form navigation controllers remain later work.
+Query filters remain later work. Item editing now protects dirty forms through
+React Router's blocker and a conditional beforeunload listener.
 
 ## Inventory and warehouse screens (S1-06)
 
@@ -148,7 +149,31 @@ The app uses `createBrowserRouter`/`RouterProvider`. Origin metadata is accepted
 only for a recorded navigation in the current mounted app session. No custom
 History subscriptions or inventory loaders/actions were added.
 
-Edit and Delete controls are disabled with an explanation until their form and
-confirmation tasks are implemented. `/screens.html` includes item-detail ready,
+Edit opens the scalar form; Delete remains disabled until its confirmation task.
+`/screens.html` includes item-detail ready,
 missing (empty), loading, error and warehouse-lookup-unavailable examples.
 See [S2-02 handoff](../docs/frontend/S2-02-item-details.md) for scope and checks.
+
+## Scalar item editing (S2-05)
+
+`/items/:itemId/edit` uses React Hook Form and Zod for the five supported scalars.
+Details → Edit → Save/Cancel replaces the route and retains a validated dialog
+origin. Direct entry is standalone. Save updates current demo records, announces
+demo feedback, and returns to details. Nicknames, locations, quantities, and
+photographs stay read-only.
+
+Errors appear beside fields and in a focused linked summary. Defaults stay fixed
+until explicit Reload and discard or successful completion. Dirty Cancel, Escape,
+links and Back/Forward use one native discard dialog; Keep editing retains the
+mounted draft. Reload/close protection is best-effort and stores nothing.
+
+`buildItemChanges` keeps demo decimals as text; `buildItemPatch` derives only
+normalized differences and safely converts changed prices for future integration.
+Blank optionals clear to null, zero stays zero, and equivalent decimal formatting
+does not create a change. An untouched precise read price is never rounded.
+
+`/screens.html` includes edit loading, missing, read-error, partial, stale,
+pending, rejected, and uncertain presentations. These are UI previews only.
+With Vite running, `/tests/item-edit.html` runs the form/router lifecycle checks
+and reports PASS or FAIL. The focused schema/diff tests run in `npm test -w frontend`.
+See [S2-05 handoff](../docs/frontend/S2-05-item-editing.md) for evidence and limits.

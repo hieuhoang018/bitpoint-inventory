@@ -6,6 +6,7 @@ import { FallbackPage } from "../FallbackPage";
 import type { DemoInventoryData } from "@/demo/model";
 import { ROUTES, hrefForRoute, matchAppRoute, toRouterPath } from "./routes";
 import { ItemDetailRoute } from "./ItemDetailRoute";
+import { ItemEditRoute } from "./ItemEditRoute";
 
 interface AppRoutesProps {
     data: DemoInventoryData;
@@ -14,11 +15,14 @@ interface AppRoutesProps {
     location: Location;
     onOpenItem: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
     onCloseItem: () => void;
+    onEditItem: () => void;
+    onCancelEdit: () => void;
+    onSavedItem: () => void;
     onOpenForm: (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
-    onDeleted: () => void;
+    onDelete: () => void;
 }
 
-export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm, onDeleted }: AppRoutesProps) {
+export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm, onEditItem, onCancelEdit, onSavedItem, onDelete }: AppRoutesProps) {
     const currentRoute = matchAppRoute(location.pathname);
 
     //This block can be entered if URL path was directly entered and not through UI
@@ -67,13 +71,15 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
 
             <Route
                 path={toRouterPath(ROUTES.itemEdit.path)}
-                element={<div>Edit item</div>}
+                element={currentRoute.name === "item-edit"
+                    ? <ItemEditRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onCancel={onCancelEdit} onSaved={onSavedItem} onDelete={onDelete}/>
+                    : null}
             />
 
             <Route
                 path={toRouterPath(ROUTES.itemDetail.path)}
                 element={currentRoute.name === "item-detail"
-                    ? <ItemDetailRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onDeleted={onDeleted}/>
+                    ? <ItemDetailRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onEdit={onEditItem} onDelete={onDelete}/>
                     : null}
             />
 
