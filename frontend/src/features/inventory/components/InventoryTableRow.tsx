@@ -9,7 +9,10 @@ export interface InventoryTableRowProps {
   readonly showDetailsColumn: boolean;
   /** Undefined leaves the details cell empty. */
   readonly href?: string;
-  readonly onOpenItem?: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
+  readonly onOpenItem?: (
+    event: MouseEvent<HTMLAnchorElement>,
+    itemId: string,
+  ) => void;
 }
 
 export function InventoryTableRow({
@@ -61,7 +64,12 @@ export function InventoryTableRow({
       {showDetailsColumn && (
         <td role="cell">
           {href && (
-            <Link id={`item-details-link-${item.id}`} to={href} aria-label={`View details for ${item.name}`} onClick={(event) => onOpenItem?.(event, item.id)}>
+            <Link
+              id={`item-details-link-${item.id}`}
+              to={href}
+              aria-label={`View details for ${item.name}`}
+              onClick={(event) => onOpenItem?.(event, item.id)}
+            >
               View details
             </Link>
           )}

@@ -7,15 +7,15 @@ import { ItemView, WarehouseView } from "@/shared/model";
 type DetailView = "details" | "delete-confirmation";
 
 export interface ItemDetailScreenProps {
-    readonly itemId: string;
-    readonly item: ItemView | undefined;
-    readonly warehouses: readonly WarehouseView[];
-    readonly overlay: boolean; // True if shown modal/overlay
-    readonly deleteItem: (id: string) => boolean;
-    readonly onClose: () => void;
-    readonly onEdit?: () => void;
-    readonly onDelete: () => void;
-    readonly feedback?: ReactNode;
+  readonly itemId: string;
+  readonly item: ItemView | undefined;
+  readonly warehouses: readonly WarehouseView[];
+  readonly overlay: boolean; // True if shown modal/overlay
+  readonly deleteItem: (id: string) => boolean;
+  readonly onClose: () => void;
+  readonly onEdit?: () => void;
+  readonly onDelete: () => void;
+  readonly feedback?: ReactNode;
 }
 
 /**
@@ -25,28 +25,28 @@ export interface ItemDetailScreenProps {
  * as well as delete and edit features which are handled in their own
  * components and handlers.
  */
-export function ItemDetailScreen({ 
-    itemId,
-    item,
-    warehouses,
-    overlay,
-    deleteItem,
-    onClose,
-    onEdit,
-    onDelete,
-    feedback
+export function ItemDetailScreen({
+  itemId,
+  item,
+  warehouses,
+  overlay,
+  deleteItem,
+  onClose,
+  onEdit,
+  onDelete,
+  feedback,
 }: ItemDetailScreenProps) {
   const titleId = useId();
   const [view, setView] = useState<DetailView>("details");
   const [error, setError] = useState<string | null>(null);
-  
+
   function confirmDelete() {
     if (!item) return;
 
     const deleted = deleteItem(itemId);
     if (deleted) {
-        onDelete();
-        return;
+      onDelete();
+      return;
     }
 
     setError("This item could not be deleted. It may already be absent.");
@@ -54,9 +54,9 @@ export function ItemDetailScreen({
 
   // Item details content that's used as part of returnal later
   const content = (
-    <ItemDetailsContent 
+    <ItemDetailsContent
       itemId={itemId}
-      state={item ? { kind: "ready", item} : { kind: "missing" }}
+      state={item ? { kind: "ready", item } : { kind: "missing" }}
       warehouses={warehouses}
       presentation={overlay ? "dialog" : "page"}
       titleId={titleId}
@@ -67,10 +67,10 @@ export function ItemDetailScreen({
       onDelete={
         item
           ? () => {
-            setError(null);
-            setView("delete-confirmation");
-          }
-          : undefined 
+              setError(null);
+              setView("delete-confirmation");
+            }
+          : undefined
       }
     />
   );
@@ -79,19 +79,18 @@ export function ItemDetailScreen({
     <>
       {overlay ? (
         <ModalDialog
-            open
-            title={item?.name ?? "Item no longer exists"}
-            titleId={titleId}
-            busy={false}
-            closePolicy="allow"
-            onRequestClose={onClose}
+          open
+          title={item?.name ?? "Item no longer exists"}
+          titleId={titleId}
+          busy={false}
+          closePolicy="allow"
+          onRequestClose={onClose}
         >
-            {content}
+          {content}
         </ModalDialog>
       ) : (
         content
       )}
-      
 
       {view === "delete-confirmation" && item && (
         <ModalDialog
@@ -123,5 +122,5 @@ export function ItemDetailScreen({
         </ModalDialog>
       )}
     </>
-  )
+  );
 }

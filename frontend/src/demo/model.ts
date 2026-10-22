@@ -1,4 +1,9 @@
-import type { IdText, ItemView, LocationView, WarehouseView } from "@/shared/model";
+import type {
+  IdText,
+  ItemView,
+  LocationView,
+  WarehouseView,
+} from "@/shared/model";
 
 export interface DemoInventoryData {
   readonly items: readonly ItemView[];

@@ -16,7 +16,13 @@ export interface WarehouseCardProps {
   readonly onEdit?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
-export function WarehouseCard({ warehouse, counts, href, editHref, onEdit }: WarehouseCardProps) {
+export function WarehouseCard({
+  warehouse,
+  counts,
+  href,
+  editHref,
+  onEdit,
+}: WarehouseCardProps) {
   return (
     <li className="warehouse-card panel">
       <WarehouseIcon className="warehouse-card__icon" />
@@ -41,7 +47,17 @@ export function WarehouseCard({ warehouse, counts, href, editHref, onEdit }: War
           </>
         )}
       </dl>
-      {editHref && <Link id={`edit-warehouse-${warehouse.id}`} className="warehouse-card__browse" to={editHref} onClick={onEdit} aria-label={`Edit ${warehouse.name}`}>Edit warehouse</Link>}
+      {editHref && (
+        <Link
+          id={`edit-warehouse-${warehouse.id}`}
+          className="warehouse-card__browse"
+          to={editHref}
+          onClick={onEdit}
+          aria-label={`Edit ${warehouse.name}`}
+        >
+          Edit warehouse
+        </Link>
+      )}
       {href && (
         <Link
           className="warehouse-card__browse"

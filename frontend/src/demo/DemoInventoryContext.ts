@@ -5,4 +5,5 @@ export interface DemoInventoryContextValue extends DemoInventoryData {
   readonly actions: DemoInventoryActions;
 }
 
-export const DemoInventoryContext = createContext<DemoInventoryContextValue | null>(null);
+export const DemoInventoryContext =
+  createContext<DemoInventoryContextValue | null>(null);

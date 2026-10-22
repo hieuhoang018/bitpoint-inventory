@@ -19,7 +19,10 @@ export interface WarehousesPageProps {
   /** Supply only when the parent can render the warehouse destination. */
   readonly getWarehouseHref?: (id: string) => string | undefined;
   readonly getWarehouseEditHref?: (id: string) => string;
-  readonly onEditWarehouse?: (event: MouseEvent<HTMLAnchorElement>, id: string) => void;
+  readonly onEditWarehouse?: (
+    event: MouseEvent<HTMLAnchorElement>,
+    id: string,
+  ) => void;
 }
 
 export function WarehousesPage({
@@ -81,7 +84,11 @@ export function WarehousesPage({
                 }
                 href={getWarehouseHref?.(warehouse.id)}
                 editHref={getWarehouseEditHref?.(warehouse.id)}
-                onEdit={onEditWarehouse ? (event) => onEditWarehouse(event, warehouse.id) : undefined}
+                onEdit={
+                  onEditWarehouse
+                    ? (event) => onEditWarehouse(event, warehouse.id)
+                    : undefined
+                }
               />
             ))}
           </ul>

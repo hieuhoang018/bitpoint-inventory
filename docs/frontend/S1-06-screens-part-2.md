@@ -73,18 +73,18 @@ git diff --check
 All 15 Node tests passed: four fixture/selector tests, four route-parser tests,
 and seven SSR screen-state tests. Typecheck/build and whitespace checks passed.
 
-| Check | Result and evidence |
-| --- | --- |
-| Inventory fidelity | Four distinct items and all seven locations; exact `03`/`3`, large IDs, leading-zero barcodes, null/zero/fractional/negative quantities and missing references retained |
-| Presentation states | All six examples on both pages passed browser checks; four error/stale Retry clicks restored ready content |
-| Read/error semantics | SSR regressions cover initial unavailable data, successful empty, partial data, stale snapshots and failed refreshes of empty snapshots |
-| Routing | Root replace, direct/reloaded warehouse path, trailing slash, Back/Forward, active links, native Control-click, invalid/unknown/unfinished fallbacks, and preserved SPA state marker passed |
-| Mobile and long values | No horizontal page overflow at 320/640/768/1280 px; 400+ character names/barcodes/location labels wrap at 320/768/1280 px |
-| Keyboard/semantics | Menu Enter/Escape, new/same-page navigation, heading focus, skip link focus, one h1/main, and mobile table's three column/four row headers passed |
-| Zoom/reduced motion | CSS zoom 200% and 640 px reflow passed; skeletons have no animation or transition under reduced motion |
-| Contrast | Browser text scan at 320/1280 px found minimum 4.52:1 on populated pages; error text is 6.03:1 on its corrected pale background |
-| Runtime | Final contexts had no console errors or failed HTTP resources and made no API requests; only frontend server was used |
-| Visual inspection | Desktop/narrow populated screens and representative error/partial screenshots below were inspected |
+| Check                  | Result and evidence                                                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inventory fidelity     | Four distinct items and all seven locations; exact `03`/`3`, large IDs, leading-zero barcodes, null/zero/fractional/negative quantities and missing references retained                     |
+| Presentation states    | All six examples on both pages passed browser checks; four error/stale Retry clicks restored ready content                                                                                  |
+| Read/error semantics   | SSR regressions cover initial unavailable data, successful empty, partial data, stale snapshots and failed refreshes of empty snapshots                                                     |
+| Routing                | Root replace, direct/reloaded warehouse path, trailing slash, Back/Forward, active links, native Control-click, invalid/unknown/unfinished fallbacks, and preserved SPA state marker passed |
+| Mobile and long values | No horizontal page overflow at 320/640/768/1280 px; 400+ character names/barcodes/location labels wrap at 320/768/1280 px                                                                   |
+| Keyboard/semantics     | Menu Enter/Escape, new/same-page navigation, heading focus, skip link focus, one h1/main, and mobile table's three column/four row headers passed                                           |
+| Zoom/reduced motion    | CSS zoom 200% and 640 px reflow passed; skeletons have no animation or transition under reduced motion                                                                                      |
+| Contrast               | Browser text scan at 320/1280 px found minimum 4.52:1 on populated pages; error text is 6.03:1 on its corrected pale background                                                             |
+| Runtime                | Final contexts had no console errors or failed HTTP resources and made no API requests; only frontend server was used                                                                       |
+| Visual inspection      | Desktop/narrow populated screens and representative error/partial screenshots below were inspected                                                                                          |
 
 Browser regression scripts were temporary local QA tooling, not an added runtime
 or test dependency. Permanent Node tests are available through `npm test`.

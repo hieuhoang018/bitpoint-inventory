@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { matchAppRoute as parseRoute, routeContracts } from "../src/app/routing/routes.ts";
-import { resolveItemDetailOrigin, type ItemDetailOrigin } from "../src/app/routing/itemDetailOrigin.ts";
+import {
+  matchAppRoute as parseRoute,
+  routeContracts,
+} from "../src/app/routing/routes.ts";
+import {
+  resolveItemDetailOrigin,
+  type ItemDetailOrigin,
+} from "../src/app/routing/itemDetailOrigin.ts";
 
 test("every declared route is matched completely, with fixed new routes before IDs", () => {
   for (const route of routeContracts) {
@@ -85,22 +91,76 @@ test("router matching accepts trailing slashes and leaves unknown suffixes unmat
 
 test("detail origin resolution requires a known navigation in this mounted session", () => {
   const origin: ItemDetailOrigin = {
-    session: "session", token: "navigation", itemPath: "/items/123", url: "/items?q=drill#results",
-    background: { pathname: "/items", search: "?q=drill", hash: "#results", key: "collection", state: null },
-    scrollX: 0, scrollY: 640, returnFocusId: "item-details-link-123",
+    session: "session",
+    token: "navigation",
+    itemPath: "/items/123",
+    url: "/items?q=drill#results",
+    background: {
+      pathname: "/items",
+      search: "?q=drill",
+      hash: "#results",
+      key: "collection",
+      state: null,
+    },
+    scrollX: 0,
+    scrollY: 640,
+    returnFocusId: "item-details-link-123",
   };
   const known = new Map([[origin.token, origin]]);
   const state = { itemDetailOrigin: origin };
-  assert.equal(resolveItemDetailOrigin(state, "session", known, "/items/123"), origin);
-  assert.equal(resolveItemDetailOrigin(state, "session", known, "/items/123/edit"), origin);
-  assert.equal(resolveItemDetailOrigin(state, "session", known, "/items/123/edit/extra"), null);
-  assert.equal(resolveItemDetailOrigin(state, "reloaded-session", known, "/items/123/edit"), null);
-  assert.equal(resolveItemDetailOrigin(state, "reloaded-session", known, "/items/123"), null);
-  assert.equal(resolveItemDetailOrigin(state, "session", new Map(), "/items/123"), null);
-  assert.equal(resolveItemDetailOrigin(state, "session", known, "/items/124"), null);
-  for (const invalid of [null, {}, "origin", { itemDetailOrigin: null }, { itemDetailOrigin: { session: "session", token: "unknown" } }]) {
-    assert.equal(resolveItemDetailOrigin(invalid, "session", known, "/items/123"), null);
+  assert.equal(
+    resolveItemDetailOrigin(state, "session", known, "/items/123"),
+    origin,
+  );
+  assert.equal(
+    resolveItemDetailOrigin(state, "session", known, "/items/123/edit"),
+    origin,
+  );
+  assert.equal(
+    resolveItemDetailOrigin(state, "session", known, "/items/123/edit/extra"),
+    null,
+  );
+  assert.equal(
+    resolveItemDetailOrigin(
+      state,
+      "reloaded-session",
+      known,
+      "/items/123/edit",
+    ),
+    null,
+  );
+  assert.equal(
+    resolveItemDetailOrigin(state, "reloaded-session", known, "/items/123"),
+    null,
+  );
+  assert.equal(
+    resolveItemDetailOrigin(state, "session", new Map(), "/items/123"),
+    null,
+  );
+  assert.equal(
+    resolveItemDetailOrigin(state, "session", known, "/items/124"),
+    null,
+  );
+  for (const invalid of [
+    null,
+    {},
+    "origin",
+    { itemDetailOrigin: null },
+    { itemDetailOrigin: { session: "session", token: "unknown" } },
+  ]) {
+    assert.equal(
+      resolveItemDetailOrigin(invalid, "session", known, "/items/123"),
+      null,
+    );
   }
   // Supplied URLs/coordinates are never used, even if someone copies a valid token.
-  assert.equal(resolveItemDetailOrigin({ itemDetailOrigin: { ...origin, url: "//evil.example", scrollY: NaN } }, "session", known, "/items/123"), origin);
+  assert.equal(
+    resolveItemDetailOrigin(
+      { itemDetailOrigin: { ...origin, url: "//evil.example", scrollY: NaN } },
+      "session",
+      known,
+      "/items/123",
+    ),
+    origin,
+  );
 });

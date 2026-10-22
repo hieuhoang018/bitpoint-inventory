@@ -39,7 +39,7 @@ export function AppShell({
     }
   }
 
-  function handleMenuClose(href?: string) {
+  function handleMenuClose() {
     setNavigationOpen(false);
     if (navigationOpen) toggleRef.current?.focus();
   }

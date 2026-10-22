@@ -13,7 +13,7 @@ interface ItemDetailRouteProps {
 
 /**
  * Works as a router between a selected item and item details. Fetches
- * item and warehouse data. Data is then forwards to ItemDetailScreen, 
+ * item and warehouse data. Data is then forwards to ItemDetailScreen,
  * which forwards them to ItemDetailsContent.
  * @returns ItemDetailScreen component with the selected item to show
  * details for.
@@ -24,7 +24,7 @@ export function ItemDetailRoute({
   onClose,
   onEdit,
   onDelete,
-  feedback
+  feedback,
 }: ItemDetailRouteProps) {
   const { items, warehouses, actions } = useDemoInventory();
   const item = items.find((record) => record.id === itemId);

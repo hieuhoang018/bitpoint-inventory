@@ -3,14 +3,27 @@ import type { ItemView } from "@/shared/model";
 import { DemoActionError } from "../DemoActionError";
 import type { DemoInventoryState, NewDemoItem } from "../model";
 
-export function createItem(state: DemoInventoryState, values: NewDemoItem): DemoInventoryState {
+export function createItem(
+  state: DemoInventoryState,
+  values: NewDemoItem,
+): DemoInventoryState {
   if (values.locations.length === 0) {
-    throw new DemoActionError("location-required", "Add at least one storage location.");
+    throw new DemoActionError(
+      "location-required",
+      "Add at least one storage location.",
+    );
   }
   // Recheck current prerequisites, even if a form validated an earlier snapshot.
   for (const location of values.locations) {
-    if (!state.warehouses.some((warehouse) => warehouse.id === location.warehouseId)) {
-      throw new DemoActionError("warehouse-not-found", "A selected warehouse is no longer available.");
+    if (
+      !state.warehouses.some(
+        (warehouse) => warehouse.id === location.warehouseId,
+      )
+    ) {
+      throw new DemoActionError(
+        "warehouse-not-found",
+        "A selected warehouse is no longer available.",
+      );
     }
   }
 
@@ -25,7 +38,13 @@ export function createItem(state: DemoInventoryState, values: NewDemoItem): Demo
     photographPath: null,
     nicknames: [...values.nicknames],
     locations: values.locations.map((location) => ({
-      key: JSON.stringify([id, location.warehouseId, location.shelfRow, location.shelfBay, location.shelfLocation]),
+      key: JSON.stringify([
+        id,
+        location.warehouseId,
+        location.shelfRow,
+        location.shelfBay,
+        location.shelfLocation,
+      ]),
       warehouseId: location.warehouseId,
       warehouseName: getWarehouseName(location.warehouseId, state.warehouses),
       shelfRow: location.shelfRow,

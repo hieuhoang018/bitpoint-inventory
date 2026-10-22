@@ -10,7 +10,10 @@ export interface InventoryTableProps {
   /** ID of the heading that names the table. */
   readonly labelledBy: string;
   readonly getItemHref?: (id: string) => string | undefined;
-  readonly onOpenItem?: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
+  readonly onOpenItem?: (
+    event: MouseEvent<HTMLAnchorElement>,
+    itemId: string,
+  ) => void;
 }
 
 export function InventoryTable({

@@ -9,9 +9,7 @@ export interface FallbackPageProps {
 }
 
 /** Local page for invalid IDs, unmatched paths, and declared but unfinished routes. */
-export function FallbackPage({
-  title,
-  description }: FallbackPageProps) {
+export function FallbackPage({ title, description }: FallbackPageProps) {
   return (
     <>
       <PageHeader
@@ -20,9 +18,9 @@ export function FallbackPage({
         description={description}
       />
       <p className="app-fallback-links">
-        <Link to={hrefForRoute({ name: "items"})}>All items</Link>
-        <Link to={hrefForRoute({ name: "warehouses"})}>Warehouses</Link>
-        <Link to={hrefForRoute({ name: "shelves"})}>Shelves</Link>
+        <Link to={hrefForRoute({ name: "items" })}>All items</Link>
+        <Link to={hrefForRoute({ name: "warehouses" })}>Warehouses</Link>
+        <Link to={hrefForRoute({ name: "shelves" })}>Shelves</Link>
       </p>
     </>
   );
