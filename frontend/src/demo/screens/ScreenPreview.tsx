@@ -6,7 +6,16 @@ import { WarehousesPage } from "@/features/warehouses";
 import { AppShell, type StatusPanelProps } from "@/shared/ui";
 import { ItemEditPreview } from "./ItemEditPreview";
 
-type Example = "ready" | "empty" | "loading" | "error" | "partial" | "stale" | "pending" | "rejected" | "uncertain";
+type Example =
+  | "ready"
+  | "empty"
+  | "loading"
+  | "error"
+  | "partial"
+  | "stale"
+  | "pending"
+  | "rejected"
+  | "uncertain";
 const examples: readonly Example[] = [
   "ready",
   "empty",
@@ -20,7 +29,10 @@ export function ScreenPreview() {
   const { pathname: page } = useLocation();
   const navigate = useNavigate();
   const [example, setExample] = useState<Example>("ready");
-  const availableExamples: readonly Example[] = page === "/items/123/edit" ? [...examples, "pending", "rejected", "uncertain"] : examples;
+  const availableExamples: readonly Example[] =
+    page === "/items/123/edit"
+      ? [...examples, "pending", "rejected", "uncertain"]
+      : examples;
   const status: StatusPanelProps | undefined =
     example === "loading"
       ? {
@@ -51,7 +63,16 @@ export function ScreenPreview() {
       currentPath={page}
       breadcrumbs={[
         { label: "Screen preview" },
-        { label: page === "/items" ? "All items" : page === "/items/123" ? "Item details" : page === "/items/123/edit" ? "Edit item" : "Warehouses" },
+        {
+          label:
+            page === "/items"
+              ? "All items"
+              : page === "/items/123"
+                ? "Item details"
+                : page === "/items/123/edit"
+                  ? "Edit item"
+                  : "Warehouses",
+        },
       ]}
     >
       <fieldset className="screen-preview panel">
@@ -102,14 +123,28 @@ export function ScreenPreview() {
           warehouses={example === "partial" ? undefined : demoWarehouses}
           status={status}
         />
-      ) : page === "/items/123/edit" ? <ItemEditPreview key={example} example={example} /> : page === "/items/123" ? (
+      ) : page === "/items/123/edit" ? (
+        <ItemEditPreview key={example} example={example} />
+      ) : page === "/items/123" ? (
         <ItemDetailsContent
-          itemId="123" titleId="preview-item-title" presentation="page"
+          itemId="123"
+          titleId="preview-item-title"
+          presentation="page"
           warehouses={example === "partial" ? undefined : demoWarehouses}
-          state={example === "loading" ? { kind: "loading" }
-            : example === "empty" ? { kind: "missing" }
-            : status?.kind === "error" ? { kind: "error", failure: status.failure, onRetry: status.onRetry, retrying: false }
-            : { kind: "ready", item: demoItems[0] }}
+          state={
+            example === "loading"
+              ? { kind: "loading" }
+              : example === "empty"
+                ? { kind: "missing" }
+                : status?.kind === "error"
+                  ? {
+                      kind: "error",
+                      failure: status.failure,
+                      onRetry: status.onRetry,
+                      retrying: false,
+                    }
+                  : { kind: "ready", item: demoItems[0] }
+          }
           onClose={() => navigate("/items")}
         />
       ) : (

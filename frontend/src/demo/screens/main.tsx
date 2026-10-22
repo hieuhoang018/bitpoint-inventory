@@ -5,7 +5,9 @@ import { ScreenPreview } from "./ScreenPreview";
 import "@/index.css";
 import "./screens.css";
 
-const router = createMemoryRouter([{ path: "*", element: <ScreenPreview /> }], { initialEntries: ["/items"] });
+const router = createMemoryRouter([{ path: "*", element: <ScreenPreview /> }], {
+  initialEntries: ["/items"],
+});
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <RouterProvider router={router} />

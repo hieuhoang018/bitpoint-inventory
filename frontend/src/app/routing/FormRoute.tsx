@@ -17,14 +17,25 @@ export interface FormRouteDefinition {
 }
 
 // Ticket branches register their own screens, so neither enables an absent form.
-const formRoutes: readonly FormRouteDefinition[] = [...itemFormRoutes, ...warehouseFormRoutes];
+const formRoutes: readonly FormRouteDefinition[] = [
+  ...itemFormRoutes,
+  ...warehouseFormRoutes,
+];
 
 export function isFormRoute(route: AppRoute) {
   return formRoutes.some((entry) => entry.name === route.name);
 }
 
 export function FormRoute(props: FormRouteProps) {
-  const Component = formRoutes.find((entry) => entry.name === props.route.name)?.Component;
-  const createWarehouseHref = formRoutes.some((entry) => entry.name === "warehouse-new") ? "/warehouses/new" : undefined;
-  return Component ? <Component {...props} createWarehouseHref={createWarehouseHref} /> : null;
+  const Component = formRoutes.find(
+    (entry) => entry.name === props.route.name,
+  )?.Component;
+  const createWarehouseHref = formRoutes.some(
+    (entry) => entry.name === "warehouse-new",
+  )
+    ? "/warehouses/new"
+    : undefined;
+  return Component ? (
+    <Component {...props} createWarehouseHref={createWarehouseHref} />
+  ) : null;
 }

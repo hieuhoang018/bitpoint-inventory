@@ -1,9 +1,9 @@
-import type { IdText, NavigationSection } from '@/shared/model';
-import type { AppRoute, PageRoute } from './routes';
+import type { IdText, NavigationSection } from "@/shared/model";
+import type { AppRoute, PageRoute } from "./routes";
 
-export type SearchMode = 'all' | 'name' | 'nickname' | 'barcode' | 'serial';
-export type InventoryView = 'list' | 'grid';
-export type InventorySort = 'name-asc' | 'name-desc';
+export type SearchMode = "all" | "name" | "nickname" | "barcode" | "serial";
+export type InventoryView = "list" | "grid";
+export type InventorySort = "name-asc" | "name-desc";
 
 /** Normalized URL state; controls send intents, the app owns parsing/history. */
 export interface InventoryQuery {
@@ -18,19 +18,22 @@ export interface InventoryQuery {
 }
 
 export const defaultInventoryQuery: InventoryQuery = {
-  q: '',
-  searchMode: 'all',
+  q: "",
+  searchMode: "all",
   warehouseId: null,
   shelfRow: null,
   shelfBay: null,
   shelfLocation: null,
-  view: 'list',
-  sort: 'name-asc',
+  view: "list",
+  sort: "name-asc",
 };
 
-export type BackgroundRoute = Extract<PageRoute, {
-  name: 'items' | 'warehouses' | 'warehouse-detail' | 'shelves';
-}>;
+export type BackgroundRoute = Extract<
+  PageRoute,
+  {
+    name: "items" | "warehouses" | "warehouse-detail" | "shelves";
+  }
+>;
 
 /** In-memory origin; only validated application-owned history may restore it. */
 export interface OverlayOrigin {
@@ -55,7 +58,10 @@ export interface NavigationState {
 
 /** No implementation yet. A single app-level controller will own these actions. */
 export interface NavigationActions {
-  readonly navigate: (url: string, options?: { readonly origin?: OverlayOrigin }) => void;
+  readonly navigate: (
+    url: string,
+    options?: { readonly origin?: OverlayOrigin },
+  ) => void;
   readonly replace: (url: string) => void;
   readonly requestClose: () => void;
   /** push/replace and popstate all notify; returns listener cleanup. */

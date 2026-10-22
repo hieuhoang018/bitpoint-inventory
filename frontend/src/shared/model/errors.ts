@@ -29,7 +29,4 @@ export interface DecodeFailure extends FailureContext {
 
 /** Obsolete-read cancellation is cleanup, not a user-visible failure. */
 export type ApiFailure =
-  | HttpFailure
-  | NetworkFailure
-  | TimeoutFailure
-  | DecodeFailure;
+  HttpFailure | NetworkFailure | TimeoutFailure | DecodeFailure;

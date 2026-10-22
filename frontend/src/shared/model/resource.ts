@@ -30,11 +30,7 @@ export interface ResourceState<T> {
 }
 
 export type MutationPhase =
-  | "idle"
-  | "pending"
-  | "confirmed"
-  | "failed"
-  | "uncertain";
+  "idle" | "pending" | "confirmed" | "failed" | "uncertain";
 
 /**
  * Separate from read state: a refresh failure cannot revoke a confirmed write.

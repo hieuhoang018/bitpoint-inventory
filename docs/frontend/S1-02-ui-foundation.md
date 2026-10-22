@@ -30,21 +30,21 @@ automated test entry point/CI. No new dependency or backend endpoint is needed h
 
 ## Files and CSS conventions
 
-| File | Responsibility |
-| --- | --- |
-| [tokens.css](../../frontend/src/shared/styles/tokens.css) | Named colors, typography, spacing, radii, focus, target size and shell dimensions |
-| [global.css](../../frontend/src/shared/styles/global.css) | Box sizing, text/form defaults, focus rings, panels, reduced motion |
-| [AppShell.tsx](../../frontend/src/shared/ui/AppShell/AppShell.tsx) | Landmarks, skip link, brand, navigation disclosure and page slots; uses `Breadcrumbs` and `SidebarNav` |
-| [AppShell.css](../../frontend/src/shared/ui/AppShell/AppShell.css) | Shell layout rules; narrow/tablet/desktop adaptation |
-| [Breadcrumbs.tsx](../../frontend/src/shared/ui/Breadcrumbs/Breadcrumbs.tsx) | Breadcrumb trail and its props |
-| [PageHeader.tsx](../../frontend/src/shared/ui/PageHeader/PageHeader.tsx) | Page heading, description and actions slot |
-| [SidebarNav.tsx](../../frontend/src/shared/ui/SidebarNav/SidebarNav.tsx) | Main navigation links |
-| [navigation.ts](../../frontend/src/shared/model/navigation.ts) | Navigation section and link types |
-| [routes.ts](../../frontend/src/app/routing/routes.ts) | Browser route declarations and parsed-route union |
-| [navigation.contract.ts](../../frontend/src/app/routing/navigation.contract.ts) | Query defaults, origin metadata, state and controller action contracts |
-| [fields.ts](../../frontend/src/shared/contracts/fields.ts) | Field/control associations, controlled raw text/select values, ordered errors |
-| [StatusPanel.types.ts](../../frontend/src/shared/ui/StatusPanel/StatusPanel.types.ts) | Loading, empty, stale/error and banner interfaces |
-| [dialog.ts](../../frontend/src/shared/contracts/dialog.ts) | Controlled native-dialog, dismissal and focus interfaces |
+| File                                                                                  | Responsibility                                                                                         |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [tokens.css](../../frontend/src/shared/styles/tokens.css)                             | Named colors, typography, spacing, radii, focus, target size and shell dimensions                      |
+| [global.css](../../frontend/src/shared/styles/global.css)                             | Box sizing, text/form defaults, focus rings, panels, reduced motion                                    |
+| [AppShell.tsx](../../frontend/src/shared/ui/AppShell/AppShell.tsx)                    | Landmarks, skip link, brand, navigation disclosure and page slots; uses `Breadcrumbs` and `SidebarNav` |
+| [AppShell.css](../../frontend/src/shared/ui/AppShell/AppShell.css)                    | Shell layout rules; narrow/tablet/desktop adaptation                                                   |
+| [Breadcrumbs.tsx](../../frontend/src/shared/ui/Breadcrumbs/Breadcrumbs.tsx)           | Breadcrumb trail and its props                                                                         |
+| [PageHeader.tsx](../../frontend/src/shared/ui/PageHeader/PageHeader.tsx)              | Page heading, description and actions slot                                                             |
+| [SidebarNav.tsx](../../frontend/src/shared/ui/SidebarNav/SidebarNav.tsx)              | Main navigation links                                                                                  |
+| [navigation.ts](../../frontend/src/shared/model/navigation.ts)                        | Navigation section and link types                                                                      |
+| [routes.ts](../../frontend/src/app/routing/routes.ts)                                 | Browser route declarations and parsed-route union                                                      |
+| [navigation.contract.ts](../../frontend/src/app/routing/navigation.contract.ts)       | Query defaults, origin metadata, state and controller action contracts                                 |
+| [fields.ts](../../frontend/src/shared/contracts/fields.ts)                            | Field/control associations, controlled raw text/select values, ordered errors                          |
+| [StatusPanel.types.ts](../../frontend/src/shared/ui/StatusPanel/StatusPanel.types.ts) | Loading, empty, stale/error and banner interfaces                                                      |
+| [dialog.ts](../../frontend/src/shared/contracts/dialog.ts)                            | Controlled native-dialog, dismissal and focus interfaces                                               |
 
 `src/index.css` imports tokens and global rules once. Component styles are imported
 by their component. Use `.component__element` class names, modifier attributes for
@@ -59,10 +59,10 @@ focus a 3 px ring with 3 px offset. The dark navigation uses a white focus ring
 so active blue links retain a contrasting ring. Visible labels and states remain
 necessary; color alone does not communicate meaning.
 
-| Viewport | Shell behavior |
-| --- | --- |
-| Below 768 px | 16 px gutters, single-column header/actions, collapsed navigation disclosure |
-| 768–1023 px | 24 px gutters, wrapping heading/actions row, collapsed navigation disclosure |
+| Viewport          | Shell behavior                                                               |
+| ----------------- | ---------------------------------------------------------------------------- |
+| Below 768 px      | 16 px gutters, single-column header/actions, collapsed navigation disclosure |
+| 768–1023 px       | 24 px gutters, wrapping heading/actions row, collapsed navigation disclosure |
 | 1024 px and above | 40 px gutters, 240 px persistent navigation, 72 px minimum breadcrumb header |
 
 Content is capped at 1320 px. Header heights may grow to accommodate wrapping.
@@ -147,19 +147,19 @@ menu**. `/items/new` and `/warehouses/new` precede ID routes. Root declares the
 future replace to `/items`; unmatched paths and invalid IDs are explicit union
 members owned by the app. No `/api` path is a browser page.
 
-| Route | Controller owner | Presentation |
-| --- | --- | --- |
-| `/` | app | Replace to `/items` when routing is implemented |
-| `/items` | inventory | Collection page |
-| `/items/new` | inventory | Standalone form or one route-backed overlay |
-| `/items/{itemId}` | inventory | Standalone detail or one route-backed overlay |
-| `/items/{itemId}/edit` | inventory | Standalone form or replacement overlay |
-| `/warehouses` | warehouses | Collection page |
-| `/warehouses/new` | warehouses | Standalone form or one route-backed overlay |
-| `/warehouses/{warehouseId}` | warehouses | Warehouse detail/inventory page |
-| `/warehouses/{warehouseId}/edit` | warehouses | Standalone form or one route-backed overlay |
-| `/shelves` | shelves | Optional explorer, deferred |
-| Unknown path / invalid ID | app | Local fallback without invalid API requests |
+| Route                            | Controller owner | Presentation                                    |
+| -------------------------------- | ---------------- | ----------------------------------------------- |
+| `/`                              | app              | Replace to `/items` when routing is implemented |
+| `/items`                         | inventory        | Collection page                                 |
+| `/items/new`                     | inventory        | Standalone form or one route-backed overlay     |
+| `/items/{itemId}`                | inventory        | Standalone detail or one route-backed overlay   |
+| `/items/{itemId}/edit`           | inventory        | Standalone form or replacement overlay          |
+| `/warehouses`                    | warehouses       | Collection page                                 |
+| `/warehouses/new`                | warehouses       | Standalone form or one route-backed overlay     |
+| `/warehouses/{warehouseId}`      | warehouses       | Warehouse detail/inventory page                 |
+| `/warehouses/{warehouseId}/edit` | warehouses       | Standalone form or one route-backed overlay     |
+| `/shelves`                       | shelves          | Optional explorer, deferred                     |
+| Unknown path / invalid ID        | app              | Local fallback without invalid API requests     |
 
 The app alone parses full path segments, validates integer-text IDs without Number
 coercion, normalizes trailing slashes with replaceState and sets active sections.

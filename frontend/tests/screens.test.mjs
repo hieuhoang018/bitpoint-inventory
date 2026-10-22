@@ -24,9 +24,13 @@ before(async () => {
   ({ InventoryPage } = await server.ssrLoadModule(
     "/src/features/inventory/index.ts",
   ));
-  ({ ItemDetailsContent } = await server.ssrLoadModule("/src/features/inventory/index.ts"));
+  ({ ItemDetailsContent } = await server.ssrLoadModule(
+    "/src/features/inventory/index.ts",
+  ));
   ({ default: App } = await server.ssrLoadModule("/src/app/App.tsx"));
-  ({ DemoInventoryProvider } = await server.ssrLoadModule("/src/demo/DemoInventoryProvider.tsx"));
+  ({ DemoInventoryProvider } = await server.ssrLoadModule(
+    "/src/demo/DemoInventoryProvider.tsx",
+  ));
   ({ WarehousesPage } = await server.ssrLoadModule(
     "/src/features/warehouses/index.ts",
   ));
@@ -40,7 +44,9 @@ after(async () => {
 });
 
 const render = (Page, props) =>
-  renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Page, props)));
+  renderToStaticMarkup(
+    createElement(MemoryRouter, null, createElement(Page, props)),
+  );
 const failure = {
   kind: "network",
   operation: "listItems",
@@ -197,10 +203,16 @@ test("failed refreshes of an empty snapshot do not claim a current successful em
   }
 });
 
-const detail = (item, extra = {}) => render(ItemDetailsContent, {
-  itemId: item.id, state: { kind: "ready", item }, warehouses: demoWarehouses,
-  presentation: "page", titleId: "detail-title", onClose() {}, ...extra,
-});
+const detail = (item, extra = {}) =>
+  render(ItemDetailsContent, {
+    itemId: item.id,
+    state: { kind: "ready", item },
+    warehouses: demoWarehouses,
+    presentation: "page",
+    titleId: "detail-title",
+    onClose() {},
+    ...extra,
+  });
 
 test("details show every location and supported metadata without currency or supplier assumptions", () => {
   const html = detail(demoItems[0]);
@@ -247,9 +259,16 @@ test("dialog detail content uses its own labeled heading and identical complete 
 });
 
 test("detail loading, missing and failure are distinct and do not show record metadata", () => {
-  for (const state of [{ kind: "loading" }, { kind: "missing" }, { kind: "error", failure, onRetry() {}, retrying: false }]) {
+  for (const state of [
+    { kind: "loading" },
+    { kind: "missing" },
+    { kind: "error", failure, onRetry() {}, retrying: false },
+  ]) {
     const html = detail(demoItems[0], { state });
-    assert.doesNotMatch(html, /Cordless Drill|<dt>Barcode|All storage locations/);
+    assert.doesNotMatch(
+      html,
+      /Cordless Drill|<dt>Barcode|All storage locations/,
+    );
     assert.equal((html.match(/disabled=""/g) ?? []).length, 2);
     if (state.kind === "loading") assert.match(html, /aria-busy="true"/);
     if (state.kind === "missing") assert.match(html, /Item no longer exists/);
@@ -258,18 +277,56 @@ test("detail loading, missing and failure are distinct and do not show record me
 });
 
 test("unsupported photograph paths produce placeholders without image requests", () => {
-  for (const photographPath of [null, "https://other.example/photo.jpg", "//other.example/photo.jpg", "data:image/svg+xml,x", "javascript:alert(1)", "file:///image.jpg", "/\\other.example/photo.jpg"]) {
+  for (const photographPath of [
+    null,
+    "https://other.example/photo.jpg",
+    "//other.example/photo.jpg",
+    "data:image/svg+xml,x",
+    "javascript:alert(1)",
+    "file:///image.jpg",
+    "/\\other.example/photo.jpg",
+  ]) {
     const html = detail({ ...demoItems[0], photographPath });
     assert.doesNotMatch(html, /<img/);
     assert.match(html, /No photograph available for Cordless Drill/);
   }
-  assert.match(detail(demoItems[0]), /<img[^>]*src="\/images\/123.jpg"[^>]*alt="Cordless Drill"/);
+  assert.match(
+    detail(demoItems[0]),
+    /<img[^>]*src="\/images\/123.jpg"[^>]*alt="Cordless Drill"/,
+  );
 });
 
 test("direct detail routes use current demo data and never trust supplied overlay origins", () => {
-  const renderRoute = (pathname) => renderToStaticMarkup(createElement(MemoryRouter, {
-    initialEntries: [{ pathname, state: { itemDetailOrigin: { session: "forged", token: "forged", url: "https://other.example" } } }],
-  }, createElement(DemoInventoryProvider, { initialData: { items: [{ ...demoItems[0], name: "Current name" }], warehouses: demoWarehouses } }, createElement(App))));
+  const renderRoute = (pathname) =>
+    renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        {
+          initialEntries: [
+            {
+              pathname,
+              state: {
+                itemDetailOrigin: {
+                  session: "forged",
+                  token: "forged",
+                  url: "https://other.example",
+                },
+              },
+            },
+          ],
+        },
+        createElement(
+          DemoInventoryProvider,
+          {
+            initialData: {
+              items: [{ ...demoItems[0], name: "Current name" }],
+              warehouses: demoWarehouses,
+            },
+          },
+          createElement(App),
+        ),
+      ),
+    );
   const html = renderRoute("/items/123");
   assert.match(html, /Current name/);
   assert.doesNotMatch(html, /<dialog|inventory-table|Cordless Drill/);

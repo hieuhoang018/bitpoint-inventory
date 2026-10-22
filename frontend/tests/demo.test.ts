@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demoItems, demoWarehouses } from "../src/demo/fixtures.ts";
-import { DemoActionError, type DemoActionErrorCode } from "../src/demo/DemoActionError.ts";
+import {
+  DemoActionError,
+  type DemoActionErrorCode,
+} from "../src/demo/DemoActionError.ts";
 import type { NewDemoItem } from "../src/demo/model.ts";
 import { createDemoInventory } from "../src/demo/lib/createDemoInventory.ts";
 import { createItem } from "../src/demo/lib/createItem.ts";
@@ -22,7 +25,8 @@ function freeze<T>(value: T): T {
 }
 
 function hasCode(code: DemoActionErrorCode) {
-  return (error: unknown) => error instanceof DemoActionError && error.code === code;
+  return (error: unknown) =>
+    error instanceof DemoActionError && error.code === code;
 }
 
 const values: NewDemoItem = freeze({
@@ -33,10 +37,34 @@ const values: NewDemoItem = freeze({
   unit: "kg",
   nicknames: ["Drill", "Cable, copper"],
   locations: [
-    { warehouseId: "1", shelfRow: "A|B", shelfBay: "03", shelfLocation: "02", quantity: "0" },
-    { warehouseId: "1", shelfRow: "A|B", shelfBay: "3", shelfLocation: "2", quantity: "2.500" },
-    { warehouseId: "2", shelfRow: "rack-west", shelfBay: "BIN-A", shelfLocation: "x|y", quantity: "-1.25" },
-    { warehouseId: "2", shelfRow: "rack-west", shelfBay: "BIN-A", shelfLocation: "empty", quantity: null },
+    {
+      warehouseId: "1",
+      shelfRow: "A|B",
+      shelfBay: "03",
+      shelfLocation: "02",
+      quantity: "0",
+    },
+    {
+      warehouseId: "1",
+      shelfRow: "A|B",
+      shelfBay: "3",
+      shelfLocation: "2",
+      quantity: "2.500",
+    },
+    {
+      warehouseId: "2",
+      shelfRow: "rack-west",
+      shelfBay: "BIN-A",
+      shelfLocation: "x|y",
+      quantity: "-1.25",
+    },
+    {
+      warehouseId: "2",
+      shelfRow: "rack-west",
+      shelfBay: "BIN-A",
+      shelfLocation: "empty",
+      quantity: null,
+    },
   ],
 });
 
@@ -59,18 +87,33 @@ test("item creation preserves precision, duplicate barcodes/serials, exact locat
   const next = createItem(initial, values);
   const item = next.items.at(-1)!;
   assert.equal(item.id, "9007199254740994");
-  assert.deepEqual(matchAppRoute(`/items/${item.id}`), { name: "item-detail", itemId: item.id });
+  assert.deepEqual(matchAppRoute(`/items/${item.id}`), {
+    name: "item-detail",
+    itemId: item.id,
+  });
   assert.equal(item.price, values.price);
   assert.equal(item.barcode, demoItems[0].barcode);
   assert.equal(item.serialNumber, demoItems[0].serialNumber);
   assert.equal(item.photographPath, null);
   assert.deepEqual(item.nicknames, values.nicknames);
   assert.notEqual(item.nicknames, values.nicknames);
-  assert.deepEqual(item.locations.map((location) => location.quantity), ["0", "2.500", "-1.25", null]);
-  assert.deepEqual(item.locations.map((location) => location.shelfBay), ["03", "3", "BIN-A", "BIN-A"]);
+  assert.deepEqual(
+    item.locations.map((location) => location.quantity),
+    ["0", "2.500", "-1.25", null],
+  );
+  assert.deepEqual(
+    item.locations.map((location) => location.shelfBay),
+    ["03", "3", "BIN-A", "BIN-A"],
+  );
   assert.equal(item.locations[0].warehouseName, "Main Warehouse");
   assert.equal(new Set(item.locations.map((location) => location.key)).size, 4);
-  assert.deepEqual(JSON.parse(item.locations[0].key), [item.id, "1", "A|B", "03", "02"]);
+  assert.deepEqual(JSON.parse(item.locations[0].key), [
+    item.id,
+    "1",
+    "A|B",
+    "03",
+    "02",
+  ]);
   assert.equal(getWarehouseCounts(next.items, "1").itemCount, 3);
   assert.equal(getWarehouseCounts(next.items, "2").itemCount, 3);
   assert.equal(next.warehouses, initial.warehouses);
@@ -79,8 +122,16 @@ test("item creation preserves precision, duplicate barcodes/serials, exact locat
 
 test("creation copies only supported domain fields and strips UI row IDs", () => {
   const input = {
-    ...values, id: "42", photographPath: "/not-supported.png", supplier: "Ignored",
-    locations: values.locations.map((location) => ({ ...location, id: "field-array-id", key: "untrusted", warehouseName: "Outdated" })),
+    ...values,
+    id: "42",
+    photographPath: "/not-supported.png",
+    supplier: "Ignored",
+    locations: values.locations.map((location) => ({
+      ...location,
+      id: "field-array-id",
+      key: "untrusted",
+      warehouseName: "Outdated",
+    })),
   };
   const state = createItem(createDemoInventory(), input);
   const item = state.items.at(-1)!;
@@ -96,23 +147,48 @@ test("creation copies only supported domain fields and strips UI row IDs", () =>
 
 test("create checks current warehouses and requires locations before allocating an ID", () => {
   const state = freeze(createDemoInventory());
-  assert.throws(() => createItem(state, { ...values, locations: [] }), hasCode("location-required"));
-  assert.throws(() => createItem(state, {
-    ...values, locations: [{ ...values.locations[0], warehouseId: "999" }],
-  }), hasCode("warehouse-not-found"));
-  assert.throws(() => createItem(createDemoInventory({ items: [], warehouses: [] }), values), hasCode("warehouse-not-found"));
+  assert.throws(
+    () => createItem(state, { ...values, locations: [] }),
+    hasCode("location-required"),
+  );
+  assert.throws(
+    () =>
+      createItem(state, {
+        ...values,
+        locations: [{ ...values.locations[0], warehouseId: "999" }],
+      }),
+    hasCode("warehouse-not-found"),
+  );
+  assert.throws(
+    () =>
+      createItem(createDemoInventory({ items: [], warehouses: [] }), values),
+    hasCode("warehouse-not-found"),
+  );
   const afterRemoval = deleteWarehouse(state, "3");
-  assert.throws(() => createItem(afterRemoval, {
-    ...values, locations: [{ ...values.locations[0], warehouseId: "3" }],
-  }), hasCode("warehouse-not-found"));
+  assert.throws(
+    () =>
+      createItem(afterRemoval, {
+        ...values,
+        locations: [{ ...values.locations[0], warehouseId: "3" }],
+      }),
+    hasCode("warehouse-not-found"),
+  );
   assert.equal(createItem(state, values).items.at(-1)!.id, state.nextItemId);
 });
 
 test("scalar edits allow all five fields, preserve null/zero and leave read-only data untouched", () => {
   const initial = freeze(createDemoInventory());
   const input = {
-    name: "Renamed", barcode: null, price: "0", serialNumber: null, unit: "boxes",
-    id: "different", nicknames: ["Ignored"], locations: [], photographPath: null, supplier: "Ignored",
+    name: "Renamed",
+    barcode: null,
+    price: "0",
+    serialNumber: null,
+    unit: "boxes",
+    id: "different",
+    nicknames: ["Ignored"],
+    locations: [],
+    photographPath: null,
+    supplier: "Ignored",
   };
   const next = updateItem(initial, "123", input);
   const item = next.items[0];
@@ -133,23 +209,36 @@ test("scalar edits allow all five fields, preserve null/zero and leave read-only
   assert.equal(cleared.items[0].unit, null);
   assert.equal(cleared.items[0].name, "Renamed");
   assert.equal(updateItem(initial, "123", {}), initial);
-  assert.equal(updateItem(initial, "123", { name: initial.items[0].name }), initial);
-  assert.throws(() => updateItem(initial, "missing", { name: "Lost" }), hasCode("item-not-found"));
+  assert.equal(
+    updateItem(initial, "123", { name: initial.items[0].name }),
+    initial,
+  );
+  assert.throws(
+    () => updateItem(initial, "missing", { name: "Lost" }),
+    hasCode("item-not-found"),
+  );
 });
 
 test("a single-field update preserves untouched values including precise prices and locationless items", () => {
   const initial = freeze(createDemoInventory());
   const next = updateItem(initial, "124", { barcode: "0000" });
   assert.deepEqual(next.items[1], { ...initial.items[1], barcode: "0000" });
-  assert.deepEqual(updateItem(next, "9007199254740993", { name: "Kit" }).items[2], {
-    ...initial.items[2], name: "Kit",
-  });
+  assert.deepEqual(
+    updateItem(next, "9007199254740993", { name: "Kit" }).items[2],
+    {
+      ...initial.items[2],
+      name: "Kit",
+    },
+  );
 });
 
 test("item deletion removes every location globally, preserves other items, and is idempotent", () => {
   const initial = freeze(createDemoInventory());
   const next = deleteItem(initial, "123");
-  assert.equal(next.items.some((item) => item.id === "123"), false);
+  assert.equal(
+    next.items.some((item) => item.id === "123"),
+    false,
+  );
   assert.equal(next.items.flatMap((item) => item.locations).length, 4);
   assert.equal(getWarehouseCounts(next.items, "1").itemCount, 1);
   assert.equal(getWarehouseCounts(next.items, "2").itemCount, 1);
@@ -167,13 +256,27 @@ test("demo IDs never round, collide, reuse deleted IDs, or resolve unknown wareh
   const warehouse = createWarehouse(second, { name: "New", location: "Here" });
   const warehouseId = warehouse.warehouses.at(-1)!.id;
   assert.equal(warehouseId, "1000");
-  assert.deepEqual(matchAppRoute(`/warehouses/${warehouseId}`), { name: "warehouse-detail", warehouseId });
+  assert.deepEqual(matchAppRoute(`/warehouses/${warehouseId}`), {
+    name: "warehouse-detail",
+    warehouseId,
+  });
   assert.equal(warehouse.items, second.items);
-  assert.equal(warehouse.items.find((item) => item.id === "126")!.locations[0].warehouseName, null);
-  const recreated = createWarehouse(deleteWarehouse(warehouse, warehouseId), { name: "New", location: "Here" });
+  assert.equal(
+    warehouse.items.find((item) => item.id === "126")!.locations[0]
+      .warehouseName,
+    null,
+  );
+  const recreated = createWarehouse(deleteWarehouse(warehouse, warehouseId), {
+    name: "New",
+    location: "Here",
+  });
   assert.equal(recreated.warehouses.at(-1)!.id, "1001");
   const empty = createDemoInventory({ items: [], warehouses: [] });
-  assert.equal(createWarehouse(empty, { name: "First", location: "Here" }).warehouses[0].id, "1");
+  assert.equal(
+    createWarehouse(empty, { name: "First", location: "Here" }).warehouses[0]
+      .id,
+    "1",
+  );
 });
 
 test("warehouse creation and edits allow name/location only, keep counts separate and propagate renamed lookups", () => {
@@ -181,38 +284,73 @@ test("warehouse creation and edits allow name/location only, keep counts separat
   const created = createWarehouse(initial, { ...initial.warehouses[0] });
   assert.equal(created.warehouses.at(-1)!.reportedItemCount, 0);
   assert.equal(created.warehouses.at(-1)!.name, initial.warehouses[0].name); // Duplicate names allowed.
-  const input = { name: "Renamed warehouse", location: "New address", id: "999", reportedItemCount: 0 };
+  const input = {
+    name: "Renamed warehouse",
+    location: "New address",
+    id: "999",
+    reportedItemCount: 0,
+  };
   const next = updateWarehouse(initial, "1", input);
-  assert.deepEqual(next.warehouses[0], { ...initial.warehouses[0], name: input.name, location: input.location });
+  assert.deepEqual(next.warehouses[0], {
+    ...initial.warehouses[0],
+    name: input.name,
+    location: input.location,
+  });
   assert.equal(next.warehouses[1], initial.warehouses[1]);
   assert.equal(next.items[2], initial.items[2]);
   assert.equal(next.items[3], initial.items[3]);
   for (const item of next.items) {
     for (const location of item.locations) {
-      const original = initial.items.flatMap((record) => record.locations).find((record) => record.key === location.key)!;
-      assert.deepEqual(location, location.warehouseId === "1" ? { ...original, warehouseName: input.name } : original);
+      const original = initial.items
+        .flatMap((record) => record.locations)
+        .find((record) => record.key === location.key)!;
+      assert.deepEqual(
+        location,
+        location.warehouseId === "1"
+          ? { ...original, warehouseName: input.name }
+          : original,
+      );
     }
   }
-  assert.equal(updateWarehouse(initial, "1", { location: "Only address" }).items, initial.items);
+  assert.equal(
+    updateWarehouse(initial, "1", { location: "Only address" }).items,
+    initial.items,
+  );
   assert.equal(updateWarehouse(initial, "1", {}), initial);
-  assert.throws(() => updateWarehouse(initial, "missing", { name: "Lost" }), hasCode("warehouse-not-found"));
+  assert.throws(
+    () => updateWarehouse(initial, "missing", { name: "Lost" }),
+    hasCode("warehouse-not-found"),
+  );
 });
 
 test("warehouse deletion checks references even with zero/untracked quantities, and blocks contradictory counts", () => {
   const initial = freeze(createDemoInventory());
-  assert.throws(() => deleteWarehouse(initial, "1"), hasCode("warehouse-in-use"));
+  assert.throws(
+    () => deleteWarehouse(initial, "1"),
+    hasCode("warehouse-in-use"),
+  );
   const unreferenced = deleteItem(deleteItem(initial, "123"), "124");
-  assert.throws(() => deleteWarehouse(unreferenced, "1"), hasCode("warehouse-count-conflict"));
+  assert.throws(
+    () => deleteWarehouse(unreferenced, "1"),
+    hasCode("warehouse-count-conflict"),
+  );
   const empty = deleteWarehouse(initial, "3");
-  assert.equal(empty.warehouses.some((warehouse) => warehouse.id === "3"), false);
+  assert.equal(
+    empty.warehouses.some((warehouse) => warehouse.id === "3"),
+    false,
+  );
   assert.equal(empty.items, initial.items);
   assert.equal(deleteWarehouse(empty, "3"), empty);
   for (const quantity of [null, "0", "-1.25"]) {
     const withItem = createItem(initial, {
-      ...values, locations: [{ ...values.locations[0], warehouseId: "3", quantity }],
+      ...values,
+      locations: [{ ...values.locations[0], warehouseId: "3", quantity }],
     });
     assert.equal(withItem.warehouses[2].reportedItemCount, 0);
-    assert.throws(() => deleteWarehouse(withItem, "3"), hasCode("warehouse-in-use"));
+    assert.throws(
+      () => deleteWarehouse(withItem, "3"),
+      hasCode("warehouse-in-use"),
+    );
     const afterDelete = deleteItem(withItem, withItem.items.at(-1)!.id);
     assert.equal(deleteWarehouse(afterDelete, "3").warehouses.length, 2);
   }

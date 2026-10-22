@@ -18,6 +18,9 @@ export function useFormExit(dirty: boolean) {
     blocked: blocker.state === "blocked",
     keepEditing: () => blocker.reset?.(),
     discard: () => blocker.proceed?.(),
-    complete: (navigate: () => void) => { completed.current = true; navigate(); },
+    complete: (navigate: () => void) => {
+      completed.current = true;
+      navigate();
+    },
   };
 }

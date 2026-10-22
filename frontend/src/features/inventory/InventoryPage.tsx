@@ -18,7 +18,10 @@ export interface InventoryPageProps {
   readonly actions?: ReactNode;
   /** Supply only when the parent can render item details at the returned URL. */
   readonly getItemHref?: (id: string) => string | undefined;
-  readonly onOpenItem?: (event: MouseEvent<HTMLAnchorElement>, itemId: string) => void;
+  readonly onOpenItem?: (
+    event: MouseEvent<HTMLAnchorElement>,
+    itemId: string,
+  ) => void;
 }
 
 export function InventoryPage({

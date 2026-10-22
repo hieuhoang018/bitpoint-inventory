@@ -20,14 +20,14 @@ in the same event. Action validation runs before committing; thrown errors leave
 the snapshot and ID allocation unchanged. This is React demo state, not an async
 service, query cache, or request simulator.
 
-| Callback | Input | Result |
-| --- | --- | --- |
-| `createItem(values)` | `NewDemoItem` | New item ID |
-| `updateItem(id, changes)` | Partial `ItemScalarValues` | Synchronous completion; missing item throws |
-| `deleteItem(id)` | Exact text ID | `true` if removed; `false` if already absent |
-| `createWarehouse(values)` | Name and physical location | New warehouse ID |
-| `updateWarehouse(id, changes)` | Partial name/location | Synchronous completion; missing warehouse throws |
-| `deleteWarehouse(id)` | Exact text ID | `true` if removed; `false` if already absent; blocked deletion throws |
+| Callback                       | Input                      | Result                                                                |
+| ------------------------------ | -------------------------- | --------------------------------------------------------------------- |
+| `createItem(values)`           | `NewDemoItem`              | New item ID                                                           |
+| `updateItem(id, changes)`      | Partial `ItemScalarValues` | Synchronous completion; missing item throws                           |
+| `deleteItem(id)`               | Exact text ID              | `true` if removed; `false` if already absent                          |
+| `createWarehouse(values)`      | Name and physical location | New warehouse ID                                                      |
+| `updateWarehouse(id, changes)` | Partial name/location      | Synchronous completion; missing warehouse throws                      |
+| `deleteWarehouse(id)`          | Exact text ID              | `true` if removed; `false` if already absent; blocked deletion throws |
 
 Contracts are in `frontend/src/demo/model.ts`. Callbacks accept **validated,
 normalized domain values**, not raw React Hook Form objects or HTTP DTOs. S2-03

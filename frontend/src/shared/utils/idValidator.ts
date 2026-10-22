@@ -8,6 +8,6 @@ const ID_PATTERN = /^(0|[1-9]\d*)$/;
  * False if the value is not entirely integer or negative integer or null.
  */
 export function isValidId(value: string | null): boolean {
-    if (value === null) return false;
-    return ID_PATTERN.test(value);
+  if (value === null) return false;
+  return ID_PATTERN.test(value);
 }

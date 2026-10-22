@@ -1,7 +1,10 @@
 import type { WarehouseView } from "@/shared/model";
 import type { DemoInventoryState, WarehouseValues } from "../model";
 
-export function createWarehouse(state: DemoInventoryState, values: WarehouseValues): DemoInventoryState {
+export function createWarehouse(
+  state: DemoInventoryState,
+  values: WarehouseValues,
+): DemoInventoryState {
   const id = state.nextWarehouseId;
   const warehouse: WarehouseView = {
     id,

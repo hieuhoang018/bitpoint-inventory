@@ -6,7 +6,11 @@ export function useItemEditGuard(dirty: boolean, protectedOperation: boolean) {
   const returnFocus = useRef<HTMLElement | null>(null);
   const blocker = useBlocker(() => {
     const blocked = !released.current && (dirty || protectedOperation);
-    if (blocked) returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (blocked)
+      returnFocus.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
     return blocked;
   });
 
@@ -21,5 +25,11 @@ export function useItemEditGuard(dirty: boolean, protectedOperation: boolean) {
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [dirty, protectedOperation]);
 
-  return { blocker, returnFocus, release: () => { released.current = true; } };
+  return {
+    blocker,
+    returnFocus,
+    release: () => {
+      released.current = true;
+    },
+  };
 }

@@ -12,7 +12,6 @@
     "typecheck": "tsc --noEmit",
     "test:reset": "node --env-file=.env.test --import tsx src/scripts/reset_test_db.ts",
     "test": "npm run test:reset && node --env-file=.env.test ../node_modules/vitest/vitest.mjs"
-
   },
   "dependencies": {
     "cors": "^2.8.5",

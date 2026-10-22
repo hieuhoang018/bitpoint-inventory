@@ -1,30 +1,35 @@
-import type { IdText, NavigationSection } from '@/shared/model';
-import { isValidId } from '@/shared/utils/idValidator';
-import { matchPath, useParams } from 'react-router';
+import type { IdText, NavigationSection } from "@/shared/model";
+import { isValidId } from "@/shared/utils/idValidator";
+import { matchPath } from "react-router";
 
 /** IDs have passed route validation; a string annotation alone is not validation. */
 export type PageRoute =
-  | { readonly name: 'items' }
-  | { readonly name: 'item-new' }
-  | { readonly name: 'item-detail'; readonly itemId: IdText }
-  | { readonly name: 'item-edit'; readonly itemId: IdText }
-  | { readonly name: 'warehouses' }
-  | { readonly name: 'warehouse-new' }
-  | { readonly name: 'warehouse-detail'; readonly warehouseId: IdText }
-  | { readonly name: 'warehouse-edit'; readonly warehouseId: IdText }
-  | { readonly name: 'shelves' };
+  | { readonly name: "items" }
+  | { readonly name: "item-new" }
+  | { readonly name: "item-detail"; readonly itemId: IdText }
+  | { readonly name: "item-edit"; readonly itemId: IdText }
+  | { readonly name: "warehouses" }
+  | { readonly name: "warehouse-new" }
+  | { readonly name: "warehouse-detail"; readonly warehouseId: IdText }
+  | { readonly name: "warehouse-edit"; readonly warehouseId: IdText }
+  | { readonly name: "shelves" };
 
-export type AppRoute = PageRoute
-  | { readonly name: 'root'; readonly redirectTo: '/items' }
-  | { readonly name: 'invalid-id'; readonly resource: 'item' | 'warehouse'; readonly rawId: string }
-  | { readonly name: 'not-found'; readonly pathname: string };
+export type AppRoute =
+  | PageRoute
+  | { readonly name: "root"; readonly redirectTo: "/items" }
+  | {
+      readonly name: "invalid-id";
+      readonly resource: "item" | "warehouse";
+      readonly rawId: string;
+    }
+  | { readonly name: "not-found"; readonly pathname: string };
 
 export interface RouteContract {
-  readonly name: PageRoute['name'] | 'root';
+  readonly name: PageRoute["name"] | "root";
   readonly path: string;
-  readonly owner: 'app' | 'inventory' | 'warehouses' | 'shelves';
+  readonly owner: "app" | "inventory" | "warehouses" | "shelves";
   readonly section: NavigationSection;
-  readonly presentation: 'page' | 'page-or-overlay' | 'redirect';
+  readonly presentation: "page" | "page-or-overlay" | "redirect";
 }
 
 /**
@@ -33,16 +38,76 @@ export interface RouteContract {
  * useNavigation enables collection History changes without enabling future views.
  */
 export const routeContracts = [
-  { name: 'root', path: '/', owner: 'app', section: 'items', presentation: 'redirect' },
-  { name: 'items', path: '/items', owner: 'inventory', section: 'items', presentation: 'page' },
-  { name: 'item-new', path: '/items/new', owner: 'inventory', section: 'items', presentation: 'page-or-overlay' },
-  { name: 'item-edit', path: '/items/{itemId}/edit', owner: 'inventory', section: 'items', presentation: 'page-or-overlay' },
-  { name: 'item-detail', path: '/items/{itemId}', owner: 'inventory', section: 'items', presentation: 'page-or-overlay' },
-  { name: 'warehouses', path: '/warehouses', owner: 'warehouses', section: 'warehouses', presentation: 'page' },
-  { name: 'warehouse-new', path: '/warehouses/new', owner: 'warehouses', section: 'warehouses', presentation: 'page-or-overlay' },
-  { name: 'warehouse-edit', path: '/warehouses/{warehouseId}/edit', owner: 'warehouses', section: 'warehouses', presentation: 'page-or-overlay' },
-  { name: 'warehouse-detail', path: '/warehouses/{warehouseId}', owner: 'warehouses', section: 'warehouses', presentation: 'page' },
-  { name: 'shelves', path: '/shelves', owner: 'shelves', section: 'shelves', presentation: 'page' },
+  {
+    name: "root",
+    path: "/",
+    owner: "app",
+    section: "items",
+    presentation: "redirect",
+  },
+  {
+    name: "items",
+    path: "/items",
+    owner: "inventory",
+    section: "items",
+    presentation: "page",
+  },
+  {
+    name: "item-new",
+    path: "/items/new",
+    owner: "inventory",
+    section: "items",
+    presentation: "page-or-overlay",
+  },
+  {
+    name: "item-edit",
+    path: "/items/{itemId}/edit",
+    owner: "inventory",
+    section: "items",
+    presentation: "page-or-overlay",
+  },
+  {
+    name: "item-detail",
+    path: "/items/{itemId}",
+    owner: "inventory",
+    section: "items",
+    presentation: "page-or-overlay",
+  },
+  {
+    name: "warehouses",
+    path: "/warehouses",
+    owner: "warehouses",
+    section: "warehouses",
+    presentation: "page",
+  },
+  {
+    name: "warehouse-new",
+    path: "/warehouses/new",
+    owner: "warehouses",
+    section: "warehouses",
+    presentation: "page-or-overlay",
+  },
+  {
+    name: "warehouse-edit",
+    path: "/warehouses/{warehouseId}/edit",
+    owner: "warehouses",
+    section: "warehouses",
+    presentation: "page-or-overlay",
+  },
+  {
+    name: "warehouse-detail",
+    path: "/warehouses/{warehouseId}",
+    owner: "warehouses",
+    section: "warehouses",
+    presentation: "page",
+  },
+  {
+    name: "shelves",
+    path: "/shelves",
+    owner: "shelves",
+    section: "shelves",
+    presentation: "page",
+  },
 ] as const satisfies readonly RouteContract[];
 
 /**
@@ -63,9 +128,7 @@ export function toRouterPath(path: string) {
  * @returns Contract object that matches the given name
  */
 export function getRouteContract(name: RouteContract["name"]) {
-  const contract = routeContracts.find(
-    route => route.name === name
-  );
+  const contract = routeContracts.find((route) => route.name === name);
 
   if (!contract) {
     throw new Error(`Unknown route ${name}`);
@@ -128,7 +191,10 @@ export function hrefForRoute(route: PageRoute): string {
 
 export function matchAppRoute(pathname: string): AppRoute {
   for (const contract of routeContracts) {
-    const match = matchPath({ path: toRouterPath(contract.path), end: true }, pathname);
+    const match = matchPath(
+      { path: toRouterPath(contract.path), end: true },
+      pathname,
+    );
     if (match) {
       if (contract.name === "root") {
         return { name: "root", redirectTo: "/items" };
@@ -140,10 +206,17 @@ export function matchAppRoute(pathname: string): AppRoute {
         }
         return { name: contract.name, itemId: itemId as IdText };
       }
-      if (contract.name === "warehouse-detail" || contract.name === "warehouse-edit") {
+      if (
+        contract.name === "warehouse-detail" ||
+        contract.name === "warehouse-edit"
+      ) {
         const warehouseId = match.params.warehouseId!;
         if (!isValidId(warehouseId)) {
-          return { name: "invalid-id", resource: "warehouse", rawId: warehouseId }
+          return {
+            name: "invalid-id",
+            resource: "warehouse",
+            rawId: warehouseId,
+          };
         }
         return { name: contract.name, warehouseId: warehouseId as IdText };
       }

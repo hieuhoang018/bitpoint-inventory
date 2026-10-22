@@ -32,12 +32,12 @@ Import shared types with `import type` from
 [`frontend/src/shared/model/index.ts`](../../frontend/src/shared/model/index.ts).
 These modules have no React, network, storage, or runtime dependencies.
 
-| Module | Responsibility |
-| --- | --- |
-| [dto.ts](../../frontend/src/shared/model/dto.ts) | Item, location and warehouse read DTOs, collection types, defensive numeric/text alternatives |
-| [views.ts](../../frontend/src/shared/model/views.ts) | Text IDs/coordinates/decimals, normalized nullable fields, complete location arrays, warehouse-name fallback and reported count |
-| [errors.ts](../../frontend/src/shared/model/errors.ts) | Discriminated HTTP/network/timeout/decode failures and safe diagnostic context |
-| [resource.ts](../../frontend/src/shared/model/resource.ts) | Independent read snapshots, active request identity, and separate mutation status |
+| Module                                                     | Responsibility                                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [dto.ts](../../frontend/src/shared/model/dto.ts)           | Item, location and warehouse read DTOs, collection types, defensive numeric/text alternatives                                   |
+| [views.ts](../../frontend/src/shared/model/views.ts)       | Text IDs/coordinates/decimals, normalized nullable fields, complete location arrays, warehouse-name fallback and reported count |
+| [errors.ts](../../frontend/src/shared/model/errors.ts)     | Discriminated HTTP/network/timeout/decode failures and safe diagnostic context                                                  |
+| [resource.ts](../../frontend/src/shared/model/resource.ts) | Independent read snapshots, active request identity, and separate mutation status                                               |
 
 DTO fields and arrays are readonly to prevent consumers from mutating shared
 snapshots. `IdText` and `DecimalText` are ordinary string aliases; neither the
@@ -83,16 +83,16 @@ monotonically increasing generation counter, including after completion, and
 accepts a response only if both active key and generation still match. Controllers
 and AbortControllers remain outside this data-only interface.
 
-| Situation | phase | Snapshot | error | isRefreshing | activeRequest |
-| --- | --- | --- | --- | --- | --- |
-| Not requested | idle | None | null | false | null |
-| Initial load | loading | None | null | false | Current key/generation |
-| Success, including `[]` | ready | Current | null | false | null |
-| Same-key refresh | ready | Retained current-key data | null, or retained refresh failure during retry | true | Current key/new generation |
-| Initial failure | error | None | Failure | false | null |
-| Refresh failure | error | Retained last success (stale) | Failure | false | null |
-| Different-key request | loading | Previous snapshot, if any | null | false | New key/new generation |
-| Different-key failure | error | Previous snapshot, if any | Failure | false | null |
+| Situation               | phase   | Snapshot                      | error                                          | isRefreshing | activeRequest              |
+| ----------------------- | ------- | ----------------------------- | ---------------------------------------------- | ------------ | -------------------------- |
+| Not requested           | idle    | None                          | null                                           | false        | null                       |
+| Initial load            | loading | None                          | null                                           | false        | Current key/generation     |
+| Success, including `[]` | ready   | Current                       | null                                           | false        | null                       |
+| Same-key refresh        | ready   | Retained current-key data     | null, or retained refresh failure during retry | true         | Current key/new generation |
+| Initial failure         | error   | None                          | Failure                                        | false        | null                       |
+| Refresh failure         | error   | Retained last success (stale) | Failure                                        | false        | null                       |
+| Different-key request   | loading | Previous snapshot, if any     | null                                           | false        | New key/new generation     |
+| Different-key failure   | error   | Previous snapshot, if any     | Failure                                        | false        | null                       |
 
 The owning hook knows its requested key. Display current results only if that
 key matches `requestKey`; prior search data must never supply a current result
@@ -138,28 +138,28 @@ it does not assert implementation or backend verification. D1 owns coordination
 and records closure evidence. Backend/deployment roles below are reviewers to be
 assigned, not people who have already agreed.
 
-| ID | Gap / frontend treatment | Status and evidence needed |
-| --- | --- | --- |
-| C01 | One item can have many locations; preserve all | Decision from DB/API; review multi-location fixture |
-| C02 | Quantity is nullable NUMERIC per location; unit belongs to item | Decision; verify null/zero/fraction/negative responses |
-| C03 | Supplier absent from DB/API | Unsupported; omitted from contracts |
-| C04 | Generated warehouse ID is not a business code | Decision; no synthetic `WH-01` identifier |
-| C05 | Barcode is nullable text, not unique | Decision; duplicate/leading-zero fixture proposed |
-| C06 | Serial uniqueness is backend-owned | Open: backend rejection examples; no guessed 409 or field message |
-| C07 | Price currency and per-unit meaning unspecified | Decision: plain Price with no assumed scale/currency |
-| C08 | DB text coordinates conflict with numeric API examples | **Creation blocked**: backend must document coordinate and warehouse-ID wire formats and prove `03`/`3`/text round trips |
-| C09 | Image serving/upload/removal contract incomplete | Open serving dependency; upload/removal deferred. Deployment must supply working returned paths and routing |
-| C10 | Browser storage is not the inventory source of truth | Decision: only list/grid preference persists |
-| C11 | Collection PATCH semantics undocumented | Deferred: existing nicknames, locations and their quantities remain read-only |
-| C12 | Occupied-warehouse deletion behavior unspecified | **Occupied deletion blocked**; backend must enforce referential integrity; empty deletion also needs working endpoint and fresh reads |
-| C13 | No server warehouse/shelf filters, sorting, pagination or shelf API | Decision: derive locally from documented arrays |
-| C14 | Error and mutation bodies unspecified | Open: backend status/body examples, including bodyless success. Acknowledgements must not depend on JSON/ID |
-| C15 | BIGINT/NUMERIC can exceed JavaScript precision | Open: backend encoding examples and lossless round trips. Reject unsafe numeric IDs; preserve decimal strings. No arbitrary-precision write promise |
-| C16 | `itemCount` counting semantics unknown | Open: backend definition/examples; display reported separately from derived distinct counts |
-| C17 | Item foreign keys lack cascading deletion | **Item deletion gated** on backend confirmation of dependent-row cleanup and failure atomicity; one DELETE only |
-| C18 | Existing items may lack locations; POST requires locations | Decision: accept empty reads; require at least one complete location on creation |
-| C19 | Physical shelf dimensions/order unspecified | Optional shelf deferred; no invented capacity or empty positions |
-| C20 | Search matching can change | Open: backend examples for five modes; render returned results without claiming exact/fuzzy matching |
+| ID  | Gap / frontend treatment                                            | Status and evidence needed                                                                                                                          |
+| --- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C01 | One item can have many locations; preserve all                      | Decision from DB/API; review multi-location fixture                                                                                                 |
+| C02 | Quantity is nullable NUMERIC per location; unit belongs to item     | Decision; verify null/zero/fraction/negative responses                                                                                              |
+| C03 | Supplier absent from DB/API                                         | Unsupported; omitted from contracts                                                                                                                 |
+| C04 | Generated warehouse ID is not a business code                       | Decision; no synthetic `WH-01` identifier                                                                                                           |
+| C05 | Barcode is nullable text, not unique                                | Decision; duplicate/leading-zero fixture proposed                                                                                                   |
+| C06 | Serial uniqueness is backend-owned                                  | Open: backend rejection examples; no guessed 409 or field message                                                                                   |
+| C07 | Price currency and per-unit meaning unspecified                     | Decision: plain Price with no assumed scale/currency                                                                                                |
+| C08 | DB text coordinates conflict with numeric API examples              | **Creation blocked**: backend must document coordinate and warehouse-ID wire formats and prove `03`/`3`/text round trips                            |
+| C09 | Image serving/upload/removal contract incomplete                    | Open serving dependency; upload/removal deferred. Deployment must supply working returned paths and routing                                         |
+| C10 | Browser storage is not the inventory source of truth                | Decision: only list/grid preference persists                                                                                                        |
+| C11 | Collection PATCH semantics undocumented                             | Deferred: existing nicknames, locations and their quantities remain read-only                                                                       |
+| C12 | Occupied-warehouse deletion behavior unspecified                    | **Occupied deletion blocked**; backend must enforce referential integrity; empty deletion also needs working endpoint and fresh reads               |
+| C13 | No server warehouse/shelf filters, sorting, pagination or shelf API | Decision: derive locally from documented arrays                                                                                                     |
+| C14 | Error and mutation bodies unspecified                               | Open: backend status/body examples, including bodyless success. Acknowledgements must not depend on JSON/ID                                         |
+| C15 | BIGINT/NUMERIC can exceed JavaScript precision                      | Open: backend encoding examples and lossless round trips. Reject unsafe numeric IDs; preserve decimal strings. No arbitrary-precision write promise |
+| C16 | `itemCount` counting semantics unknown                              | Open: backend definition/examples; display reported separately from derived distinct counts                                                         |
+| C17 | Item foreign keys lack cascading deletion                           | **Item deletion gated** on backend confirmation of dependent-row cleanup and failure atomicity; one DELETE only                                     |
+| C18 | Existing items may lack locations; POST requires locations          | Decision: accept empty reads; require at least one complete location on creation                                                                    |
+| C19 | Physical shelf dimensions/order unspecified                         | Optional shelf deferred; no invented capacity or empty positions                                                                                    |
+| C20 | Search matching can change                                          | Open: backend examples for five modes; render returned results without claiming exact/fuzzy matching                                                |
 
 Additional Sprint 1 dependency: `backend/src/app.ts` currently registers only
 `/api/health`. Complete item/warehouse GET endpoints, collection 200 behavior,

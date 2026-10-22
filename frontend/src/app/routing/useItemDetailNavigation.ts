@@ -2,7 +2,10 @@ import { useRef, useState, type MouseEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { isPlainLeftClick } from "@/shared/lib/isPlainLeftClick";
 import { hrefForRoute, matchAppRoute } from "./routes";
-import { resolveItemDetailOrigin, type ItemDetailOrigin } from "./itemDetailOrigin";
+import {
+  resolveItemDetailOrigin,
+  type ItemDetailOrigin,
+} from "./itemDetailOrigin";
 
 export function useItemDetailNavigation() {
   const location = useLocation();
@@ -10,8 +13,19 @@ export function useItemDetailNavigation() {
   const [session] = useState(() => crypto.randomUUID());
   const knownOrigins = useRef(new Map<string, ItemDetailOrigin>());
   const route = matchAppRoute(location.pathname);
-  const origin = ["item-detail", "item-edit", "item-new", "warehouse-new", "warehouse-edit"].includes(route.name)
-    ? resolveItemDetailOrigin(location.state, session, knownOrigins.current, location.pathname)
+  const origin = [
+    "item-detail",
+    "item-edit",
+    "item-new",
+    "warehouse-new",
+    "warehouse-edit",
+  ].includes(route.name)
+    ? resolveItemDetailOrigin(
+        location.state,
+        session,
+        knownOrigins.current,
+        location.pathname,
+      )
     : null;
 
   function openItem(event: MouseEvent<HTMLAnchorElement>, itemId: string) {
@@ -21,8 +35,12 @@ export function useItemDetailNavigation() {
   }
 
   function openOverlay(event: MouseEvent<HTMLAnchorElement>, path: string) {
-    if (!isPlainLeftClick(event) || event.currentTarget.hasAttribute("download") ||
-        (event.currentTarget.target && event.currentTarget.target !== "_self")) return;
+    if (
+      !isPlainLeftClick(event) ||
+      event.currentTarget.hasAttribute("download") ||
+      (event.currentTarget.target && event.currentTarget.target !== "_self")
+    )
+      return;
     if (route.name !== "items" && route.name !== "warehouses") return;
     const itemPath = path.split("?")[0];
     const captured: ItemDetailOrigin = {
@@ -36,21 +54,28 @@ export function useItemDetailNavigation() {
       returnFocusId: event.currentTarget.id,
     };
     // Keep a private snapshot; state may be forged, restored on reload, or edited.
-    knownOrigins.current.set(captured.token, { ...captured, background: { ...captured.background } });
+    knownOrigins.current.set(captured.token, {
+      ...captured,
+      background: { ...captured.background },
+    });
     event.preventDefault();
     void navigate(path, { state: { itemDetailOrigin: captured } });
   }
 
   function closeItem() {
     if (origin) void navigate(-1);
-    else void navigate(route.name.startsWith("warehouse-") ? "/warehouses" : "/items", { replace: true });
+    else
+      void navigate(
+        route.name.startsWith("warehouse-") ? "/warehouses" : "/items",
+        { replace: true },
+      );
   }
 
   function returnAfterDelete() {
     if (origin) {
       void navigate(origin.url, {
         replace: true,
-        state: origin.background.state
+        state: origin.background.state,
       });
     } else {
       void navigate("/items", { replace: true });
@@ -60,14 +85,16 @@ export function useItemDetailNavigation() {
   function editItem() {
     if (route.name !== "item-detail") return;
     void navigate(hrefForRoute({ name: "item-edit", itemId: route.itemId }), {
-      replace: true, state: origin ? { itemDetailOrigin: origin } : null,
+      replace: true,
+      state: origin ? { itemDetailOrigin: origin } : null,
     });
   }
 
   function returnToDetail() {
     if (route.name !== "item-edit") return;
     void navigate(hrefForRoute({ name: "item-detail", itemId: route.itemId }), {
-      replace: true, state: origin ? { itemDetailOrigin: origin } : null,
+      replace: true,
+      state: origin ? { itemDetailOrigin: origin } : null,
     });
   }
 

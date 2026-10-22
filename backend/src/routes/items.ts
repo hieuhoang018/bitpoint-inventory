@@ -1,5 +1,5 @@
-import { Router, type Request, type Response } from 'express';
-import { pool } from '../database/db.js';
+import { Router, type Request, type Response } from "express";
+import { pool } from "../database/db.js";
 
 const router = Router();
 
@@ -43,24 +43,32 @@ function getItemQuery(searchCondition: string): string {
         ) AS locations
 
       FROM item i
-      ${searchCondition ? `WHERE ${searchCondition}` : ''}
+      ${searchCondition ? `WHERE ${searchCondition}` : ""}
       ORDER BY i.item_id;
     `;
 }
 
-router.get('/', async (req: Request, res: Response) => {
+router.get("/", async (req: Request, res: Response) => {
   // accepted params
-  const searchParameters = ['searchByName', 'searchByNickname', 'searchByBarcode', 'searchBySerialNumber', 'search'];
+  const searchParameters = [
+    "searchByName",
+    "searchByNickname",
+    "searchByBarcode",
+    "searchBySerialNumber",
+    "search",
+  ];
 
   // get the search parameters from the query string
   const providedParameters = searchParameters.filter(
-  parameter => parameter in req.query
+    (parameter) => parameter in req.query,
   );
 
   // too many?
   if (providedParameters.length > 1) {
-    return res.status(400).json(
-      {error: 'More than one search parameter was provided, or the request contains other invalid search data.'});
+    return res.status(400).json({
+      error:
+        "More than one search parameter was provided, or the request contains other invalid search data.",
+    });
   }
 
   let searchValue: string = "";
@@ -72,33 +80,35 @@ router.get('/', async (req: Request, res: Response) => {
 
     // if invalid search term
     // i do not know why the query fails if it is empty, but it does, so we will just not allow it
-    if (typeof searchValue !== 'string' || !searchValue.trim()) {
-      return res.status(400).json(
-        {error: 'More than one search parameter was provided, or the request contains other invalid search data.'});
+    if (typeof searchValue !== "string" || !searchValue.trim()) {
+      return res.status(400).json({
+        error:
+          "More than one search parameter was provided, or the request contains other invalid search data.",
+      });
     }
 
     switch (parameter) {
-      case 'searchByName':
+      case "searchByName":
         searchCondition = `i.name ILIKE $1`;
         break;
 
-      case 'searchByNickname': 
+      case "searchByNickname":
         searchCondition = `EXISTS (
           SELECT 1
           FROM item_nickname n
           WHERE n.item_id = i.item_id AND n.nickname ILIKE $1
         )`;
         break;
-      
-      case 'searchByBarcode':
+
+      case "searchByBarcode":
         searchCondition = `i.barcode ILIKE $1`;
         break;
-      
-      case 'searchBySerialNumber':
+
+      case "searchBySerialNumber":
         searchCondition = `i.serial_number ILIKE $1`;
         break;
-      
-      case 'search':
+
+      case "search":
         searchCondition = `i.name ILIKE $1 OR i.barcode ILIKE $1 OR i.serial_number ILIKE $1 OR EXISTS (
           SELECT 1
           FROM item_nickname n
@@ -123,55 +133,74 @@ router.get('/', async (req: Request, res: Response) => {
     res.json(result.rows);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 
-router.get('/:id', async (req: Request, res: Response) => {
+router.get("/:id", async (req: Request, res: Response) => {
   const id = req.params.id;
 
   // validate id
-  if (!/^[1-9]\d*$/.test(id)) {
-    return res.status(400).json({error: 'The ID is invalid. ID must be integer.'});
+  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+    return res
+      .status(400)
+      .json({ error: "The ID is invalid. ID must be integer." });
   }
 
   try {
-    const result = await pool.query(getItemQuery('i.item_id = $1'), [id]);
+    const result = await pool.query(getItemQuery("i.item_id = $1"), [id]);
 
     if (result.rows.length === 0) {
-      return res.status(404).json({error: 'Item not found.'});
+      return res.status(404).json({ error: "Item not found." });
     }
 
     return res.status(200).json(result.rows[0]);
-
   } catch (error) {
     console.error(error);
     return res.status(500).json({
-      error: 'Internal server error'
+      error: "Internal server error",
     });
   }
 });
 
-router.post('/', async (req: Request, res: Response) => {
-  const { name, barcode, price, serialNumber, unit, photographPath, nicknames = [], images = [], locations } = req.body;
+router.post("/", async (req: Request, res: Response) => {
+  const {
+    name,
+    barcode,
+    price,
+    serialNumber,
+    unit,
+    photographPath,
+    nicknames = [],
+    images = [],
+    locations,
+  } = req.body;
   // TODO: validate the data more closely, for now just check if the required data is there
   // also want to validate optional data if it exists so it doesnt just fail in the query
 
   // check mandatory
-  if (typeof(name) !== 'string' ||
-      !name.trim() ||
-      !Array.isArray(locations) ||
-      locations.length === 0) {
-        return res.status(400).json({ error: 'Request data is invalid or required data is missing.' });
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    !Array.isArray(locations) ||
+    locations.length === 0
+  ) {
+    return res
+      .status(400)
+      .json({ error: "Request data is invalid or required data is missing." });
   }
 
   // check location more closely
   for (const location of locations) {
-    if (typeof(location.warehouseId) !== 'number' ||
-        typeof(location.shelfRow) !== 'string' ||
-        typeof(location.shelfBay) !== 'string' ||
-        typeof(location.shelfLocation) !== 'string') {
-          return res.status(400).json({ error: 'Request data is invalid or required data is missing.' });
+    if (
+      typeof location.warehouseId !== "number" ||
+      typeof location.shelfRow !== "string" ||
+      typeof location.shelfBay !== "string" ||
+      typeof location.shelfLocation !== "string"
+    ) {
+      return res.status(400).json({
+        error: "Request data is invalid or required data is missing.",
+      });
     }
   }
 
@@ -179,7 +208,7 @@ router.post('/', async (req: Request, res: Response) => {
 
   // add the information to the database
   try {
-    await client.query('BEGIN');
+    await client.query("BEGIN");
 
     //create the actual item
     // returns item id to use in storing nikcnames and locations
@@ -188,17 +217,24 @@ router.post('/', async (req: Request, res: Response) => {
       VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING item_id;
     `;
-    const insertItemValues = [name, barcode ?? null, price ?? null, serialNumber ?? null, unit ?? null, photographPath ?? null];
+    const insertItemValues = [
+      name,
+      barcode ?? null,
+      price ?? null,
+      serialNumber ?? null,
+      unit ?? null,
+      photographPath ?? null,
+    ];
     const itemResult = await client.query(insertItemQuery, insertItemValues);
     const itemId = itemResult.rows[0].item_id;
 
     // insert nicknames if any
     for (const nickname of nicknames) {
-            await client.query(
-                `INSERT INTO item_nickname (item_id, nickname)
+      await client.query(
+        `INSERT INTO item_nickname (item_id, nickname)
                  VALUES ($1, $2)`,
-                [itemId, nickname]
-            );
+        [itemId, nickname],
+      );
     }
 
     // insert images if any
@@ -206,7 +242,7 @@ router.post('/', async (req: Request, res: Response) => {
       await client.query(
         `INSERT INTO item_image (item_id, image_path)
          VALUES ($1, $2)`,
-        [itemId, image]
+        [itemId, image],
       );
     }
 
@@ -215,86 +251,78 @@ router.post('/', async (req: Request, res: Response) => {
       await client.query(
         `INSERT INTO item_location (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location, quantity)
          VALUES ($1, $2, $3, $4, $5, $6)`,
-        [itemId, location.warehouseId, location.shelfRow, location.shelfBay, location.shelfLocation, location.quantity ?? null]
+        [
+          itemId,
+          location.warehouseId,
+          location.shelfRow,
+          location.shelfBay,
+          location.shelfLocation,
+          location.quantity ?? null,
+        ],
       );
     }
 
     // everything done
-    await client.query('COMMIT');
-    res.status(201).json({ message: 'The item was succesfully created.'});
-
+    await client.query("COMMIT");
+    res.status(201).json({ message: "The item was succesfully created." });
   } catch (error) {
-    await client.query('ROLLBACK');
+    await client.query("ROLLBACK");
 
     console.error(error);
     // could give more specific in case submitted data is wrong, we do not validate optional data right now
-    res.status(500).json({ error: 'Internal server error' });
-  } 
-
-  finally {
+    res.status(500).json({ error: "Internal server error" });
+  } finally {
     client.release();
   }
-
 });
 
-router.delete('/:id', async (req: Request, res: Response) => {
+router.delete("/:id", async (req: Request, res: Response) => {
   const id = req.params.id;
 
   // do the deletion
   const client = await pool.connect();
   try {
-    await client.query('BEGIN');
+    await client.query("BEGIN");
 
     // check if item exists
     const itemResult = await client.query(
-      'SELECT item_id FROM item WHERE item_id = $1',
-      [id]
+      "SELECT item_id FROM item WHERE item_id = $1",
+      [id],
     );
 
     if (itemResult.rowCount === 0) {
-      await client.query('ROLLBACK');
+      await client.query("ROLLBACK");
 
       return res.status(404).json({
-        error: 'No item exists with the specified ID.'
+        error: "No item exists with the specified ID.",
       });
     }
 
     // delete locations
-    await client.query(
-      'DELETE FROM item_location WHERE item_id = $1',
-      [id]
-    );
+    await client.query("DELETE FROM item_location WHERE item_id = $1", [id]);
 
     // delete nicknames
-    await client.query(
-      'DELETE FROM item_nickname WHERE item_id = $1',
-      [id]
-    );
+    await client.query("DELETE FROM item_nickname WHERE item_id = $1", [id]);
 
     // delete images
-    await client.query(
-      'DELETE FROM item_image WHERE item_id = $1',
-      [id]
-    );
+    await client.query("DELETE FROM item_image WHERE item_id = $1", [id]);
 
     // delete item
-    await client.query(
-      'DELETE FROM item WHERE item_id = $1',
-      [id]
-    );
+    await client.query("DELETE FROM item WHERE item_id = $1", [id]);
 
     // done and ok
-    await client.query('COMMIT');
-    return res.status(204).json({message: 'The item was successfully deleted.'});
-
+    await client.query("COMMIT");
+    return res
+      .status(204)
+      .json({ message: "The item was successfully deleted." });
   } catch (error) {
     // somethign went wrong with query
-    await client.query('ROLLBACK');
+    await client.query("ROLLBACK");
 
     console.error(error);
 
     return res.status(500).json({
-      error: 'Internal server error'
+      error: "Internal server error",
     });
   } finally {
     client.release();

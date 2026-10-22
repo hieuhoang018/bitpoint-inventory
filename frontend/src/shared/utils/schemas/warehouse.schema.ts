@@ -5,8 +5,8 @@ import { requiredTextSchema } from "@/shared/utils/schemas/shared.schema";
  * Schema describing the raw values held by the warehouse form.
  */
 export const warehouseDraftSchema = z.object({
-    name: z.string(),
-    location: z.string()
+  name: z.string(),
+  location: z.string(),
 });
 
 /**
@@ -18,10 +18,12 @@ export type WarehouseDraft = z.input<typeof warehouseDraftSchema>;
  * Schema validating warehouse data when creating a new warehouse.
  * Name and location are required and reject whitespace only values.
  */
-export const warehouseCreateSchema = z.object({
+export const warehouseCreateSchema = z
+  .object({
     name: requiredTextSchema,
-    location: requiredTextSchema
-}).strict();
+    location: requiredTextSchema,
+  })
+  .strict();
 
 /**
  * Type representing the validated warehouse creation payload.
@@ -32,43 +34,45 @@ export type WarehouseCreatePayload = z.output<typeof warehouseCreateSchema>;
 
 /**
  * Schema validating a partial warehouse update (PATCH).
- * 
+ *
  * Each field is optional as PATCH request can update
  * only name or location or both.
- * 
+ *
  * Note: This schema doesn't allow null to clear either field. That is
  * appropriate if both fields are required by the API.
  */
-export const warehousePatchSchema = z.object({
+export const warehousePatchSchema = z
+  .object({
     name: requiredTextSchema.optional(),
-    location: requiredTextSchema.optional()
-}).strict()
+    location: requiredTextSchema.optional(),
+  })
+  .strict()
   .refine(
     (patch) => Object.keys(patch).length > 0,
-    "There are no changes to save."
+    "There are no changes to save.",
   );
 
-  /**
-   * Type representing a validated warehouse PATCH payload.
-   * 
-   * Both fields are optional but any supplied value must be a nonempty
-   * string after trimming.
-   */
+/**
+ * Type representing a validated warehouse PATCH payload.
+ *
+ * Both fields are optional but any supplied value must be a nonempty
+ * string after trimming.
+ */
 export type WarehousePatchPayload = z.output<typeof warehousePatchSchema>;
 
 /**
  * Schema describing the warehouse data received from the API.
  */
 export const warehouseReadSchema = z.object({
-    id: z.union([z.string(), z.number()]),
-    name: z.string(),
-    location: z.string(),
-    itemCount: z.number().optional()
+  id: z.union([z.string(), z.number()]),
+  name: z.string(),
+  location: z.string(),
+  itemCount: z.number().optional(),
 });
 
 /**
  * Type representing a validated warehouse returned by the API.
- * 
+ *
  * Inferred from warehouseReadSchema to keep code typing aligned with
  * accepted server response.
  */
