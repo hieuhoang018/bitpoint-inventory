@@ -1,0 +1,154 @@
+import type { IdText, NavigationSection } from '@/shared/model';
+import { isValidId } from '@/shared/utils/idValidator';
+import { matchPath, useParams } from 'react-router';
+
+/** IDs have passed route validation; a string annotation alone is not validation. */
+export type PageRoute =
+  | { readonly name: 'items' }
+  | { readonly name: 'item-new' }
+  | { readonly name: 'item-detail'; readonly itemId: IdText }
+  | { readonly name: 'item-edit'; readonly itemId: IdText }
+  | { readonly name: 'warehouses' }
+  | { readonly name: 'warehouse-new' }
+  | { readonly name: 'warehouse-detail'; readonly warehouseId: IdText }
+  | { readonly name: 'warehouse-edit'; readonly warehouseId: IdText }
+  | { readonly name: 'shelves' };
+
+export type AppRoute = PageRoute
+  | { readonly name: 'root'; readonly redirectTo: '/items' }
+  | { readonly name: 'invalid-id'; readonly resource: 'item' | 'warehouse'; readonly rawId: string }
+  | { readonly name: 'not-found'; readonly pathname: string };
+
+export interface RouteContract {
+  readonly name: PageRoute['name'] | 'root';
+  readonly path: string;
+  readonly owner: 'app' | 'inventory' | 'warehouses' | 'shelves';
+  readonly section: NavigationSection;
+  readonly presentation: 'page' | 'page-or-overlay' | 'redirect';
+}
+
+/**
+ * Browser route declarations, not a parser or a list of enabled navigation links.
+ * Fixed /new paths precede ID paths. See parseRoute for matching/validation;
+ * useNavigation enables collection History changes without enabling future views.
+ */
+export const routeContracts = [
+  { name: 'root', path: '/', owner: 'app', section: 'items', presentation: 'redirect' },
+  { name: 'items', path: '/items', owner: 'inventory', section: 'items', presentation: 'page' },
+  { name: 'item-new', path: '/items/new', owner: 'inventory', section: 'items', presentation: 'page-or-overlay' },
+  { name: 'item-edit', path: '/items/{itemId}/edit', owner: 'inventory', section: 'items', presentation: 'page-or-overlay' },
+  { name: 'item-detail', path: '/items/{itemId}', owner: 'inventory', section: 'items', presentation: 'page-or-overlay' },
+  { name: 'warehouses', path: '/warehouses', owner: 'warehouses', section: 'warehouses', presentation: 'page' },
+  { name: 'warehouse-new', path: '/warehouses/new', owner: 'warehouses', section: 'warehouses', presentation: 'page-or-overlay' },
+  { name: 'warehouse-edit', path: '/warehouses/{warehouseId}/edit', owner: 'warehouses', section: 'warehouses', presentation: 'page-or-overlay' },
+  { name: 'warehouse-detail', path: '/warehouses/{warehouseId}', owner: 'warehouses', section: 'warehouses', presentation: 'page' },
+  { name: 'shelves', path: '/shelves', owner: 'shelves', section: 'shelves', presentation: 'page' },
+] as const satisfies readonly RouteContract[];
+
+/**
+ * Convert URL path to router path
+ * @param path URL path to be transformed
+ * @returns Path in router format
+ * /warehouses/{warehouseId}/items/{itemId} --> /warehouses/:warehouseId/items/:itemId
+ */
+export function toRouterPath(path: string) {
+  return path
+    .replace("{itemId}", ":itemId")
+    .replace("{warehouseId}", ":warehouseId");
+}
+
+/**
+ * Searches the defined routeContracts by name and returns contract object on match
+ * @param name Name of route contract to be searched for e.g item-new
+ * @returns Contract object that matches the given name
+ */
+export function getRouteContract(name: RouteContract["name"]) {
+  const contract = routeContracts.find(
+    route => route.name === name
+  );
+
+  if (!contract) {
+    throw new Error(`Unknown route ${name}`);
+  }
+
+  return contract;
+}
+
+/**
+ * Exportable routes to get contract easy by the name given here.
+ */
+export const ROUTES = {
+  items: getRouteContract("items"),
+  itemNew: getRouteContract("item-new"),
+  itemEdit: getRouteContract("item-edit"),
+  itemDetail: getRouteContract("item-detail"),
+  warehouses: getRouteContract("warehouses"),
+  warehouseNew: getRouteContract("warehouse-new"),
+  warehouseEdit: getRouteContract("warehouse-edit"),
+  warehouseDetail: getRouteContract("warehouse-detail"),
+  shelves: getRouteContract("shelves"),
+} as const;
+
+/**
+ * Get href for PageRoute
+ * @param route Route that is used for getting href
+ * @returns Href/path for the given page route e.g warehouse-detail
+ * --> `/warehouses/${route.warehouseId}`
+ */
+export function hrefForRoute(route: PageRoute): string {
+  switch (route.name) {
+    case "items":
+      return "/items";
+
+    case "item-new":
+      return "/items/new";
+
+    case "item-detail":
+      return `/items/${route.itemId}`;
+
+    case "item-edit":
+      return `/items/${route.itemId}/edit`;
+
+    case "warehouses":
+      return "/warehouses";
+
+    case "warehouse-new":
+      return "/warehouses/new";
+
+    case "warehouse-detail":
+      return `/warehouses/${route.warehouseId}`;
+
+    case "warehouse-edit":
+      return `/warehouses/${route.warehouseId}/edit`;
+
+    case "shelves":
+      return "/shelves";
+  }
+}
+
+export function matchAppRoute(pathname: string): AppRoute {
+  for (const contract of routeContracts) {
+    const match = matchPath({ path: toRouterPath(contract.path), end: true }, pathname);
+    if (match) {
+      if (contract.name === "root") {
+        return { name: "root", redirectTo: "/items" };
+      }
+      if (contract.name === "item-detail" || contract.name === "item-edit") {
+        const itemId = match.params.itemId!;
+        if (!isValidId(itemId)) {
+          return { name: "invalid-id", resource: "item", rawId: itemId };
+        }
+        return { name: contract.name, itemId: itemId as IdText };
+      }
+      if (contract.name === "warehouse-detail" || contract.name === "warehouse-edit") {
+        const warehouseId = match.params.warehouseId!;
+        if (!isValidId(warehouseId)) {
+          return { name: "invalid-id", resource: "warehouse", rawId: warehouseId }
+        }
+        return { name: contract.name, warehouseId: warehouseId as IdText };
+      }
+      return { name: contract.name } as AppRoute;
+    }
+  }
+  return { name: "not-found", pathname };
+}

@@ -1,0 +1,74 @@
+.warehouse-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.warehouse-card__icon {
+  width: 2rem;
+  height: 2rem;
+  margin-block-end: var(--space-3);
+  color: var(--color-warehouse-badge-text);
+}
+
+.warehouse-card__id {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-field);
+  color: var(--color-warehouse-badge-text);
+  background: var(--color-warehouse-badge-background);
+  font-size: var(--font-size-secondary);
+  font-weight: 600;
+}
+
+.warehouse-card__name {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.warehouse-card__counts {
+  align-self: stretch;
+  margin: var(--space-3) 0;
+}
+
+.warehouse-card__counts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.warehouse-card__counts dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-secondary);
+}
+
+.warehouse-card__counts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.warehouse-card__browse {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  margin-block-start: auto;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-field-border);
+  border-radius: var(--radius-field);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.warehouse-card__browse:hover {
+  text-decoration: underline;
+}
