@@ -19,9 +19,10 @@ interface AppRoutesProps {
     onCancelEdit: () => void;
     onSavedItem: () => void;
     onOpenForm: (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
+    onDelete: () => void;
 }
 
-export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm, onEditItem, onCancelEdit, onSavedItem }: AppRoutesProps) {
+export function AppRoutes({ data, title, description, location, onOpenItem, onCloseItem, onOpenForm, onEditItem, onCancelEdit, onSavedItem, onDelete }: AppRoutesProps) {
     const currentRoute = matchAppRoute(location.pathname);
 
     //This block can be entered if URL path was directly entered and not through UI
@@ -71,14 +72,14 @@ export function AppRoutes({ data, title, description, location, onOpenItem, onCl
             <Route
                 path={toRouterPath(ROUTES.itemEdit.path)}
                 element={currentRoute.name === "item-edit"
-                    ? <ItemEditRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onCancel={onCancelEdit} onSaved={onSavedItem} />
+                    ? <ItemEditRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onCancel={onCancelEdit} onSaved={onSavedItem} onDelete={onDelete}/>
                     : null}
             />
 
             <Route
                 path={toRouterPath(ROUTES.itemDetail.path)}
                 element={currentRoute.name === "item-detail"
-                    ? <ItemDetailRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onEdit={onEditItem} />
+                    ? <ItemDetailRoute itemId={currentRoute.itemId} overlay={false} onClose={onCloseItem} onEdit={onEditItem} onDelete={onDelete}/>
                     : null}
             />
 

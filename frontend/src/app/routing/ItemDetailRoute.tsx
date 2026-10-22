@@ -1,34 +1,45 @@
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useDemoInventory } from "@/demo/useDemoInventory";
-import { ItemDetailsContent } from "@/features/inventory";
-import { ModalDialog } from "@/shared/ui";
+import { ItemDetailScreen } from "@/app/routing/ItemDetailScreen";
 
-export function ItemDetailRoute({ itemId, overlay, onClose, onEdit, feedback }: {
+interface ItemDetailRouteProps {
   readonly itemId: string;
   readonly overlay: boolean;
   readonly onClose: () => void;
   readonly onEdit?: () => void;
+  readonly onDelete: () => void;
   readonly feedback?: ReactNode;
-}) {
-  const { items, warehouses } = useDemoInventory();
+}
+
+/**
+ * Works as a router between a selected item and item details. Fetches
+ * item and warehouse data. Data is then forwards to ItemDetailScreen, 
+ * which forwards them to ItemDetailsContent.
+ * @returns ItemDetailScreen component with the selected item to show
+ * details for.
+ */
+export function ItemDetailRoute({
+  itemId,
+  overlay,
+  onClose,
+  onEdit,
+  onDelete,
+  feedback
+}: ItemDetailRouteProps) {
+  const { items, warehouses, actions } = useDemoInventory();
   const item = items.find((record) => record.id === itemId);
-  const titleId = useId();
-  const content = (
-    <ItemDetailsContent
+
+  return (
+    <ItemDetailScreen
       itemId={itemId}
-      state={item ? { kind: "ready", item } : { kind: "missing" }}
+      item={item}
       warehouses={warehouses}
-      presentation={overlay ? "dialog" : "page"}
-      titleId={titleId}
+      deleteItem={actions.deleteItem}
+      overlay={overlay}
       onClose={onClose}
       onEdit={onEdit}
-      editHref={onEdit ? `/items/${itemId}/edit` : undefined}
+      onDelete={onDelete}
       feedback={feedback}
     />
   );
-  return overlay ? (
-    <ModalDialog open title={item?.name ?? "Item no longer exists"} titleId={titleId} busy={false} closePolicy="allow" onRequestClose={onClose}>
-      {content}
-    </ModalDialog>
-  ) : content;
 }

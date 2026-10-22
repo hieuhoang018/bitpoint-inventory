@@ -46,6 +46,17 @@ export function useItemDetailNavigation() {
     else void navigate(route.name.startsWith("warehouse-") ? "/warehouses" : "/items", { replace: true });
   }
 
+  function returnAfterDelete() {
+    if (origin) {
+      void navigate(origin.url, {
+        replace: true,
+        state: origin.background.state
+      });
+    } else {
+      void navigate("/items", { replace: true });
+    }
+  }
+
   function editItem() {
     if (route.name !== "item-detail") return;
     void navigate(hrefForRoute({ name: "item-edit", itemId: route.itemId }), {
@@ -60,5 +71,15 @@ export function useItemDetailNavigation() {
     });
   }
 
-  return { location, origin, backgroundLocation: origin?.background ?? location, openItem, openForm: openOverlay, closeItem, editItem, returnToDetail };
+  return {
+    location,
+    origin,
+    backgroundLocation: origin?.background ?? location,
+    openItem,
+    openForm: openOverlay,
+    closeItem,
+    editItem,
+    returnToDetail,
+    returnAfterDelete,
+  };
 }

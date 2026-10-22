@@ -25,6 +25,9 @@ export interface ItemDetailsContentProps {
   readonly onDelete?: () => void;
 }
 
+/**
+ * Actual element responsbile for item details content.
+ */
 export function ItemDetailsContent({ itemId, state, warehouses, presentation, titleId, onClose, onEdit, editHref, feedback, onDelete }: ItemDetailsContentProps) {
   const Heading = presentation === "page" ? "h1" : "h2";
   const SectionHeading = presentation === "page" ? "h2" : "h3";
