@@ -1,0 +1,37 @@
+CREATE TABLE warehouse ( 
+    warehouse_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, 
+    name VARCHAR NOT NULL, 
+    location VARCHAR NOT NULL 
+); 
+
+CREATE TABLE item ( 
+    item_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, 
+    name VARCHAR NOT NULL, 
+    barcode VARCHAR, 
+    price NUMERIC, 
+    serial_number VARCHAR UNIQUE, 
+    photograph_path VARCHAR, 
+    unit VARCHAR 
+); 
+
+CREATE TABLE item_location ( 
+    item_id BIGINT NOT NULL REFERENCES item(item_id), 
+    warehouse_id BIGINT NOT NULL REFERENCES warehouse(warehouse_id), 
+    shelf_row VARCHAR NOT NULL, 
+    shelf_bay VARCHAR NOT NULL, 
+    shelf_location VARCHAR NOT NULL, 
+    quantity NUMERIC, 
+    PRIMARY KEY (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location) 
+); 
+
+CREATE TABLE item_nickname ( 
+    item_id BIGINT NOT NULL REFERENCES item(item_id), 
+    nickname VARCHAR NOT NULL, 
+    PRIMARY KEY (item_id, nickname) 
+);
+
+CREATE TABLE item_image (
+    item_id BIGINT NOT NULL REFERENCES item(item_id),
+    image_path VARCHAR NOT NULL,
+    PRIMARY KEY (item_id, image_path)
+);

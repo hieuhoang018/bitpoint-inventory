@@ -6,19 +6,174 @@ React app written in TypeScript, built with Vite.
 
 ```sh
 npm install
-npm run dev 
+npm run dev -w frontend
 ```
 
-During development, requests to `/api/*` are proxied to the backend at
-`http://localhost:3000` (see `vite.config.ts`), so start the backend too.
+Run these commands from the repository root. The current demo is frontend-only;
+the backend can stay stopped. `/` redirects to `/items`, and the sidebar links
+to `/items` and `/warehouses` with working Back/Forward and direct loads.
+The demo label is visible on both pages and fallbacks. Data lives above the route
+switch and resets to the fixtures on reload; no inventory is persisted locally.
+
+Vite retains its `/api` proxy to `http://localhost:3000` for future integration.
+The current app sends no API requests.
 
 ## Structure
 
 ```
-index.html       # HTML entry
+index.html             # app HTML entry
+screens.html           # development screen-preview entry
 src/
-  main.tsx       # mounts React into #root
-  App.tsx        # root component
-  index.css      # global styles
-public/          # static files served as-is
+  main.tsx             # mounts React into #root
+  index.css            # imports design tokens and global styles
+  app/                 # App root, fallback page, page titles, route focus
+    routing/           # React Router routes, query helpers, navigation contracts
+  features/
+    inventory/         # InventoryPage + components/ (summary, table, rows, locations) and lib/
+    warehouses/        # WarehousesPage + components/ (card, icon) and lib/
+  shared/
+    ui/                # one folder per reusable component (tsx, css, types side by side)
+    model/             # DTO, display, error, resource-state and navigation types
+    contracts/         # interfaces for planned components (form fields, dialog)
+    lib/               # small shared helpers (click handling, warehouse lookup)
+    styles/            # design tokens and baseline styles
+  demo/                # typed fixtures, shared state/actions, and screen previews
+tests/                 # focused Node/SSR checks using workspace tooling
+fixtures/api/          # synthetic API contract proposals (backend review pending)
+public/                # static files served as-is
 ```
+
+Import across folders with the `@/` alias (`@/shared/ui`, `@/features/inventory`);
+use relative imports only inside the same feature or component folder. Each
+component imports its own CSS file; class names follow `.block__element`.
+
+### Where new code goes
+
+Place code next to its narrowest owner; promote it only when a second owner needs it.
+
+| Scope                                  | Components                    | Hooks                    | Plain functions        |
+| -------------------------------------- | ----------------------------- | ------------------------ | ---------------------- |
+| One component                          | its folder                    | its folder               | its folder             |
+| One feature                            | `features/<name>/components/` | `features/<name>/hooks/` | `features/<name>/lib/` |
+| Several features, no feature knowledge | `shared/ui/<Name>/`           | `shared/hooks/`          | `shared/lib/`          |
+| Whole app (routing, page focus)        | `app/`                        | `app/` or `app/routing/` | `app/`                 |
+
+- A hook calls React hooks (`useState`, `useEffect`, …); everything else is a plain
+  function in `lib/`, so it can be unit-tested without React.
+- One hook or helper per file, named after its export (`useItemSearch.ts`,
+  `formatQuantity.ts`).
+- Promote to `shared/` only when the code has no item- or warehouse-specific logic.
+- Export from a feature's `index.ts` only what other folders use.
+- API requests and decoding (Sprint 5) go in `features/<name>/api/`, or
+  `shared/api/` for the common HTTP client; data hooks in `hooks/` call them.
+
+## Shared data contracts (S1-01)
+
+Import types from `src/shared/model`. Read DTOs describe the API boundary;
+display models use text IDs/coordinates/decimals and normalized nullable fields.
+These are compile-time contracts; live HTTP decoding and request handling remain
+scheduled for Sprint 5 under the revised 13 October frontend plan.
+
+See the [contract handoff](../docs/frontend/S1-01-contracts.md) for state invariants,
+open API questions, and the [fixture proposal](fixtures/api/README.md). Backend
+fixture agreement and real-service integration are still pending.
+
+From the repository root, validate frontend changes with:
+
+```sh
+npm run typecheck -w frontend
+npm test -w frontend
+npm run build -w frontend
+```
+
+## UI foundation (S1-02)
+
+The demo pages reuse the BitPoint shell, design tokens, semantic landmarks,
+skip link, breadcrumbs, and compact navigation. Unfinished shelf/form
+destinations stay out of the menus. Invalid IDs, unmatched paths, and declared
+but unfinished routes have local fallback pages; no invalid API call is made.
+
+See [S1-02 UI foundation](../docs/frontend/S1-02-ui-foundation.md) for component
+conventions, route ownership and typed field/status/dialog contracts. Route
+declarations are matched by `app/routing/routes.ts`; React Router handles
+client navigation and Back/Forward. Item details now support route-backed dialogs.
+Query filters remain later work. Item editing now protects dirty forms through
+React Router's blocker and a conditional beforeunload listener.
+
+## Inventory and warehouse screens (S1-06)
+
+Both pages accept readonly display data, optional header actions and usable-link
+callbacks, and an optional `StatusPanelProps` presentation. Omit warehouse data
+on inventory or item data on warehouses to show partial availability without
+inventing zero counts. Loading/initial error hide unavailable records; stale
+errors retain provided snapshots and timestamps. Empty data has a distinct state.
+
+Open `/screens.html` on the dev server. Select either screen and ready, empty,
+loading, error, partial, or stale. Retry restores the ready example synchronously;
+it tests presentation and the callback, not actual network recovery. These
+development controls are not part of the normal build entry.
+
+The normal build is now the labeled demo and deliberately includes its typed
+fixtures. Production/API separation remains a Sprint 5 integration task.
+See the [part 2 handoff and evidence](../docs/frontend/S1-06-screens-part-2.md) and
+[original part 1 handoff](../docs/frontend/S1-06-screens-part-1.md).
+
+## Local inventory actions (S2-01)
+
+`DemoInventoryProvider` owns items and warehouses above the router. Route
+containers use `useDemoInventory()` to read current records and access
+`actions.createItem/updateItem/deleteItem/createWarehouse/updateWarehouse/deleteWarehouse`.
+They pass data and callbacks into reusable feature components.
+
+Callbacks are synchronous and accept validated, normalized domain values.
+Creation returns an integer-text ID; edits accept only supported changed fields;
+deletion returns whether a record was removed. Local prerequisite failures throw
+`DemoActionError`. Raw form validation/normalization belongs to S2-03 and the form
+tasks. No HTTP, artificial delays, or browser persistence is involved.
+
+See [S2-01 handoff](../docs/frontend/S2-01-local-actions.md) for input contracts,
+deletion rules, and checks. `npm test -w frontend` includes the action tests.
+With Vite running, `/tests/demo-provider.html` runs browser lifecycle checks for
+batched actions, client navigation, deletion, and reset on remount; it displays
+PASS or FAIL and is excluded from the production entry.
+
+## Item details (S2-02)
+
+Inventory detail links open `/items/:itemId` in a native dialog over the mounted
+collection. Direct/new-tab links and reloads render the same detail content as a
+standalone page. Both read current demo records and show all locations, metadata,
+and photo placeholders. Close/Escape/Back restore the origin URL, scroll and
+initiating link, with a heading fallback when that link is gone.
+
+The app uses `createBrowserRouter`/`RouterProvider`. Origin metadata is accepted
+only for a recorded navigation in the current mounted app session. No custom
+History subscriptions or inventory loaders/actions were added.
+
+Edit opens the scalar form; Delete remains disabled until its confirmation task.
+`/screens.html` includes item-detail ready,
+missing (empty), loading, error and warehouse-lookup-unavailable examples.
+See [S2-02 handoff](../docs/frontend/S2-02-item-details.md) for scope and checks.
+
+## Scalar item editing (S2-05)
+
+`/items/:itemId/edit` uses React Hook Form and Zod for the five supported scalars.
+Details → Edit → Save/Cancel replaces the route and retains a validated dialog
+origin. Direct entry is standalone. Save updates current demo records, announces
+demo feedback, and returns to details. Nicknames, locations, quantities, and
+photographs stay read-only.
+
+Errors appear beside fields and in a focused linked summary. Defaults stay fixed
+until explicit Reload and discard or successful completion. Dirty Cancel, Escape,
+links and Back/Forward use one native discard dialog; Keep editing retains the
+mounted draft. Reload/close protection is best-effort and stores nothing.
+
+`buildItemChanges` keeps demo decimals as text; `buildItemPatch` derives only
+normalized differences and safely converts changed prices for future integration.
+Blank optionals clear to null, zero stays zero, and equivalent decimal formatting
+does not create a change. An untouched precise read price is never rounded.
+
+`/screens.html` includes edit loading, missing, read-error, partial, stale,
+pending, rejected, and uncertain presentations. These are UI previews only.
+With Vite running, `/tests/item-edit.html` runs the form/router lifecycle checks
+and reports PASS or FAIL. The focused schema/diff tests run in `npm test -w frontend`.
+See [S2-05 handoff](../docs/frontend/S2-05-item-editing.md) for evidence and limits.

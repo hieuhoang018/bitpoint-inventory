@@ -1,0 +1,107 @@
+[
+  {
+    "case": "unsafe-numeric-item-id",
+    "decoder": "item",
+    "fieldPath": "$.id",
+    "body": { "id": 9007199254740992, "name": "Unsafe ID", "nicknames": [], "locations": [] }
+  },
+  {
+    "case": "non-integer-text-id",
+    "decoder": "item",
+    "fieldPath": "$.id",
+    "body": { "id": "1.5", "name": "Invalid ID", "nicknames": [], "locations": [] }
+  },
+  {
+    "case": "null-required-name",
+    "decoder": "item",
+    "fieldPath": "$.name",
+    "body": { "id": 1, "name": null, "nicknames": [], "locations": [] }
+  },
+  {
+    "case": "missing-required-locations",
+    "decoder": "item",
+    "fieldPath": "$.locations",
+    "body": { "id": 1, "name": "Missing locations", "nicknames": [] }
+  },
+  {
+    "case": "null-nickname",
+    "decoder": "item",
+    "fieldPath": "$.nicknames[0]",
+    "body": { "id": 1, "name": "Invalid nickname", "nicknames": [null], "locations": [] }
+  },
+  {
+    "case": "null-coordinate",
+    "decoder": "item",
+    "fieldPath": "$.locations[0].shelfBay",
+    "body": {
+      "id": 1, "name": "Invalid coordinate", "nicknames": [],
+      "locations": [{ "warehouseId": 1, "shelfRow": "A", "shelfBay": null, "shelfLocation": "2" }]
+    }
+  },
+  {
+    "case": "unsafe-numeric-warehouse-reference",
+    "decoder": "item",
+    "fieldPath": "$.locations[0].warehouseId",
+    "body": {
+      "id": 1, "name": "Unsafe reference", "nicknames": [],
+      "locations": [{ "warehouseId": 9007199254740992, "shelfRow": "A", "shelfBay": "3", "shelfLocation": "2" }]
+    }
+  },
+  {
+    "case": "invalid-price-text",
+    "decoder": "item",
+    "fieldPath": "$.price",
+    "body": { "id": 1, "name": "Invalid price", "price": "149,90", "nicknames": [], "locations": [] }
+  },
+  {
+    "case": "invalid-quantity-text",
+    "decoder": "item",
+    "fieldPath": "$.locations[0].quantity",
+    "body": {
+      "id": 1, "name": "Invalid quantity", "nicknames": [],
+      "locations": [{ "warehouseId": 1, "shelfRow": "A", "shelfBay": "3", "shelfLocation": "2", "quantity": "NaN" }]
+    }
+  },
+  {
+    "case": "numeric-barcode",
+    "decoder": "item",
+    "fieldPath": "$.barcode",
+    "body": { "id": 1, "name": "Invalid barcode", "barcode": 123, "nicknames": [], "locations": [] }
+  },
+  {
+    "case": "null-member-fails-whole-collection",
+    "decoder": "items",
+    "fieldPath": "$[1]",
+    "body": [{ "id": 1, "name": "Valid preceding item", "nicknames": [], "locations": [] }, null]
+  },
+  {
+    "case": "object-is-not-a-collection",
+    "decoder": "items",
+    "fieldPath": "$",
+    "body": { "items": [] }
+  },
+  {
+    "case": "missing-warehouse-location",
+    "decoder": "warehouse",
+    "fieldPath": "$.location",
+    "body": { "id": 1, "name": "Missing location", "itemCount": 0 }
+  },
+  {
+    "case": "unsafe-reported-count",
+    "decoder": "warehouse",
+    "fieldPath": "$.itemCount",
+    "body": { "id": 1, "name": "Unsafe count", "location": "Helsinki", "itemCount": 9007199254740992 }
+  },
+  {
+    "case": "negative-reported-count",
+    "decoder": "warehouse",
+    "fieldPath": "$.itemCount",
+    "body": { "id": 1, "name": "Invalid count", "location": "Helsinki", "itemCount": -1 }
+  },
+  {
+    "case": "fractional-reported-count",
+    "decoder": "warehouse",
+    "fieldPath": "$.itemCount",
+    "body": { "id": 1, "name": "Invalid count", "location": "Helsinki", "itemCount": 2.5 }
+  }
+]
