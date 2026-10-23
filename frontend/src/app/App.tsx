@@ -55,7 +55,7 @@ function App() {
       {formOpen && <FormRoute key={location.pathname} route={currentRoute} search={location.search} onClose={closeItem}
         onSaved={(message) => { showNotice(message); closeItem(); }} />}
       {origin && currentRoute.name === "item-detail" && <ItemDetailRoute itemId={currentRoute.itemId} overlay onClose={closeItem} onEdit={editItem} feedback={feedback} onDelete={returnAfterDelete ?? (() => {})}/>}
-      {origin && currentRoute.name === "item-edit" && <ItemEditRoute itemId={currentRoute.itemId} overlay onClose={closeItem} onCancel={returnToDetail} onSaved={savedItem} onDelete={returnAfterDelete ?? (() => {})}/>}
+      {origin && currentRoute.name === "item-edit" && <ItemEditRoute itemId={currentRoute.itemId} overlay onClose={closeItem} onCancel={returnToDetail} onSaved={savedItem}/>}
     </AppShell>
   );
 }
