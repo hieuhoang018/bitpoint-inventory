@@ -5,6 +5,11 @@ import { InventoryPage, ItemDetailsContent } from "@/features/inventory";
 import { WarehousesPage } from "@/features/warehouses";
 import { AppShell, type StatusPanelProps } from "@/shared/ui";
 import { ItemEditPreview } from "./ItemEditPreview";
+import {
+  SearchResultsPreview,
+  searchExamples,
+  type SearchExample,
+} from "./SearchResultsPreview";
 
 type Example =
   | "ready"
@@ -16,6 +21,7 @@ type Example =
   | "pending"
   | "rejected"
   | "uncertain";
+type PreviewExample = Example | SearchExample;
 const examples: readonly Example[] = [
   "ready",
   "empty",
@@ -28,11 +34,13 @@ const examples: readonly Example[] = [
 export function ScreenPreview() {
   const { pathname: page } = useLocation();
   const navigate = useNavigate();
-  const [example, setExample] = useState<Example>("ready");
-  const availableExamples: readonly Example[] =
-    page === "/items/123/edit"
-      ? [...examples, "pending", "rejected", "uncertain"]
-      : examples;
+  const [example, setExample] = useState<PreviewExample>("ready");
+  const availableExamples: readonly PreviewExample[] =
+    page === "/search-results"
+      ? searchExamples
+      : page === "/items/123/edit"
+        ? [...examples, "pending", "rejected", "uncertain"]
+        : examples;
   const status: StatusPanelProps | undefined =
     example === "loading"
       ? {
@@ -67,11 +75,13 @@ export function ScreenPreview() {
           label:
             page === "/items"
               ? "All items"
-              : page === "/items/123"
-                ? "Item details"
-                : page === "/items/123/edit"
-                  ? "Edit item"
-                  : "Warehouses",
+              : page === "/search-results"
+                ? "Search results"
+                : page === "/items/123"
+                  ? "Item details"
+                  : page === "/items/123/edit"
+                    ? "Edit item"
+                    : "Warehouses",
         },
       ]}
     >
@@ -82,9 +92,13 @@ export function ScreenPreview() {
           <select
             id="preview-page"
             value={page}
-            onChange={(event) => navigate(event.target.value)}
+            onChange={(event) => {
+              setExample("ready");
+              navigate(event.target.value);
+            }}
           >
             <option value="/items">All items</option>
+            <option value="/search-results">Search results and feedback</option>
             <option value="/warehouses">Warehouses</option>
             <option value="/items/123">Item details</option>
             <option value="/items/123/edit">Edit item</option>
@@ -117,7 +131,12 @@ export function ScreenPreview() {
       <p className="screen-preview__notice text-muted">
         Demo data — changes reset on reload
       </p>
-      {page === "/items" ? (
+      {page === "/search-results" ? (
+        <SearchResultsPreview
+          key={example}
+          example={searchExamples.find((entry) => entry === example) ?? "ready"}
+        />
+      ) : page === "/items" ? (
         <InventoryPage
           items={example === "empty" ? [] : demoItems}
           warehouses={example === "partial" ? undefined : demoWarehouses}
