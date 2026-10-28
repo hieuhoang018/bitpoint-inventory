@@ -333,3 +333,153 @@ test("direct detail routes use current demo data and never trust supplied overla
   assert.match(renderRoute("/items/999"), /Item no longer exists/);
   assert.match(renderRoute("/items/invalid"), /Invalid Item ID/);
 });
+
+const searchPresentation = (changes = {}) => ({
+  query: "00123456789",
+  modeLabel: "Barcode",
+  filters: [],
+  controls: createElement("input", {
+    id: "test-search",
+    "aria-label": "Search inventory",
+    type: "search",
+  }),
+  searchInputId: "test-search",
+  sort: "name-asc",
+  onSortChange() {},
+  onReset() {},
+  onClearSearch() {},
+  onClearFilters() {},
+  ...changes,
+});
+
+test("search results retain global counts while displaying only matching locations and full-detail links", () => {
+  const html = render(InventoryPage, {
+    items: [demoItems[0], demoItems[1]].map((item) => ({
+      ...item,
+      locations: [item.locations[0]],
+    })),
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation(),
+    getItemHref: (id) => `/items/${id}`,
+  });
+  assert.match(html, /<dt>Item records<\/dt><dd>4<\/dd>/);
+  assert.match(html, /2 item records · 2 matching locations/);
+  assert.equal((html.match(/Quantity: /g) ?? []).length, 2);
+  assert.equal((html.match(/role="rowheader"/g) ?? []).length, 2);
+  assert.match(html, /Other locations available \(2\)/);
+  assert.match(
+    html,
+    /id="item-other-locations-link-123"[^>]*href="\/items\/123"/,
+  );
+  assert.doesNotMatch(html, /Row B · Bay rack-west/);
+  assert.match(html, /Barcode: “00123456789”/);
+  assert.match(html, /<label[^>]*for="inventory-sort"/);
+});
+
+test("no-results feedback preserves controls, criteria, zero counts, sort and a recovery action", () => {
+  const html = render(InventoryPage, {
+    items: [],
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation({
+      query: "<missing & barcode>",
+      filters: [{ label: "Shelf bay", value: "03" }],
+      sort: "name-desc",
+    }),
+  });
+  assert.match(html, /No matching items/);
+  assert.match(html, /0 item records · 0 matching locations/);
+  assert.match(html, /&lt;missing &amp; barcode&gt;/);
+  assert.match(html, /Shelf bay: “03”/);
+  assert.match(html, /value="name-desc" selected=""/);
+  assert.match(html, />Clear search and filters<\/button>/);
+  assert.match(html, /id="test-search"/);
+  assert.doesNotMatch(html, /No items yet|<table/);
+});
+
+test("filters-only and warehouse no-results feedback explain scope and provide a scope-preserving reset", () => {
+  const html = render(InventoryPage, {
+    items: [],
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation({
+      query: "",
+      warehouseScope: { id: "1", name: "Main Warehouse" },
+      filters: [{ label: "Shelf row", value: "Z" }],
+      browseAllItemsHref: "/items?sort=name-desc",
+    }),
+  });
+  assert.match(html, /Matching items may exist outside the selected location/);
+  assert.match(html, /Main Warehouse · Warehouse ID 1/);
+  assert.match(html, /Shelf row: “Z”/);
+  assert.match(html, />Clear search and shelf filters<\/button>/);
+  assert.match(html, /href="\/items\?sort=name-desc"[^>]*>Browse all items/);
+  assert.doesNotMatch(html, />Clear search<\/button>|No items yet/);
+});
+
+test("globally empty inventory has create/prerequisite guidance rather than a failed-search explanation", () => {
+  const html = render(InventoryPage, {
+    items: [],
+    allItems: [],
+    warehouses: [],
+    search: searchPresentation(),
+    emptyActions: createElement(
+      "a",
+      { href: "/warehouses/new" },
+      "Create warehouse",
+    ),
+  });
+  assert.match(html, /No items yet/);
+  assert.match(html, /Create a warehouse before adding your first item/);
+  assert.match(html, /href="\/warehouses\/new"/);
+  assert.doesNotMatch(html, /No matching items/);
+});
+
+test("search loading and initial failure keep criteria but suppress old results and false zero counts", () => {
+  for (const status of [
+    { kind: "loading", label: "Searching inventory", variant: "list" },
+    error,
+  ]) {
+    const html = render(InventoryPage, {
+      items: demoItems,
+      allItems: demoItems,
+      warehouses: demoWarehouses,
+      search: searchPresentation(),
+      status,
+    });
+    assert.match(html, /Barcode: “00123456789”/);
+    assert.match(html, /id="test-search"/);
+    assert.match(html, /<dt>Item records<\/dt><dd>4<\/dd>/);
+    assert.doesNotMatch(
+      html,
+      /matching locations|No matching items|No items yet|Cordless Drill|<table/,
+    );
+  }
+});
+
+test("stale search results label old counts, and stale empty snapshots never claim a completed no-match", () => {
+  const status = { ...error, stale: true, fetchedAt: Date.UTC(2026, 9, 28, 8) };
+  const populated = render(InventoryPage, {
+    items: [demoItems[0]],
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation(),
+    status,
+  });
+  assert.match(
+    populated,
+    /Previously loaded: 1 item record · 3 matching locations/,
+  );
+  assert.match(populated, /Showing previously loaded data/);
+  assert.match(populated, /Cordless Drill/);
+  const empty = render(InventoryPage, {
+    items: [],
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation(),
+    status,
+  });
+  assert.match(empty, /Showing previously loaded data/);
+  assert.doesNotMatch(empty, /No matching items|No items yet/);
+});
