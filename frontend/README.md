@@ -177,3 +177,16 @@ pending, rejected, and uncertain presentations. These are UI previews only.
 With Vite running, `/tests/item-edit.html` runs the form/router lifecycle checks
 and reports PASS or FAIL. The focused schema/diff tests run in `npm test -w frontend`.
 See [S2-05 handoff](../docs/frontend/S2-05-item-editing.md) for evidence and limits.
+
+## Local search selector (S3-01)
+
+`selectItemsBySearch(items, { q, searchMode })` is available from
+`@/features/inventory`. It provides pure local substring matching for all, name,
+nickname, barcode and serial modes while retaining source order and full records.
+Blank queries return the complete source. Matching trims query edges, ignores
+case, preserves leading zeros and keeps duplicate barcode matches.
+
+The [S3-01 handoff](../docs/frontend/S3-01-local-search.md) documents the exact demo
+assumptions and selector checks included in `npm test -w frontend`. Search controls,
+screen composition, filtering and sorting remain the subsequent Sprint 3 tasks;
+these demo rules do not define live backend matching.
