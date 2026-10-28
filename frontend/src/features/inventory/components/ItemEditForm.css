@@ -1,0 +1,182 @@
+.item-edit {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--color-panel);
+  overflow-wrap: anywhere;
+}
+.item-edit[hidden],
+.item-edit__confirmation[hidden] {
+  display: none;
+}
+.item-edit--page {
+  max-width: 50rem;
+  margin-inline: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-dialog);
+  overflow: hidden;
+}
+.item-edit--dialog {
+  max-height: calc(100dvh - 3rem);
+}
+.item-edit__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+.item-edit__header h2 {
+  font-size: var(--font-size-heading-narrow);
+}
+.item-edit__form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.item-edit__body {
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-6);
+}
+.item-edit--dialog .item-edit__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.item-edit__fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+.item-edit__fields legend {
+  font-weight: 600;
+  padding: 0 0 var(--space-4);
+}
+.item-edit__field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.item-edit__field:first-of-type,
+.item-edit__field:last-of-type {
+  grid-column: 1 / -1;
+}
+.item-edit__field label {
+  font-weight: 600;
+}
+.item-edit input {
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-shelf-divider);
+  border-radius: var(--radius-field);
+}
+.item-edit input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+.item-edit__field p,
+.item-edit__footer p {
+  font-size: var(--font-size-secondary);
+}
+.item-edit__readonly {
+  display: grid;
+  gap: var(--space-3);
+}
+.item-edit__body h2,
+.item-edit__body h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.item-edit__locations {
+  padding: var(--space-4);
+  background: var(--color-location-background);
+  border-radius: var(--radius-panel);
+}
+.item-edit__readonly ul {
+  margin: 0;
+}
+.item-edit__notice,
+.item-edit__errors {
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+}
+.item-edit__notice {
+  background: var(--color-location-background);
+}
+.item-edit__notice button {
+  margin-top: var(--space-3);
+}
+.item-edit__errors {
+  background: var(--color-error-background);
+  border: 1px solid var(--color-error);
+}
+.item-edit__errors a,
+.item-edit__error {
+  color: var(--color-error);
+}
+.item-edit__footer {
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-secondary);
+  display: grid;
+  gap: var(--space-3);
+}
+.item-edit__actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.item-edit button,
+.item-edit__confirmation button {
+  border: 1px solid var(--color-shelf-divider);
+  border-radius: var(--radius-field);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-panel);
+  color: var(--color-text);
+}
+.item-edit button.item-edit__primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.item-edit button:disabled {
+  background: var(--color-count-badge-background);
+  color: var(--color-text-muted);
+}
+.item-edit__confirmation {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+.item-edit__confirmation .item-edit__danger {
+  color: var(--color-error);
+}
+@media (max-width: 767px) {
+  .item-edit--dialog {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+  .item-edit--dialog .item-edit__form,
+  .item-edit--dialog .item-edit__body {
+    flex: 1;
+  }
+  .item-edit__header,
+  .item-edit__body,
+  .item-edit__footer,
+  .item-edit__confirmation {
+    padding: var(--space-4);
+  }
+  .item-edit__header {
+    flex-wrap: wrap;
+  }
+  .item-edit__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

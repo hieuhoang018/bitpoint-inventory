@@ -1,9 +1,9 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type Request, type Response } from "express";
 
 const router = Router();
 
-router.get('/', (req: Request, res: Response) => {
-  res.json({ status: 'ok' });
+router.get("/", (req: Request, res: Response) => {
+  res.json({ status: "ok" });
 });
 
 export default router;

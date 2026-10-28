@@ -10,7 +10,6 @@ These must be in the file for database connection.
 
 For .env
 
-
     DB_USER=postgres
     DB_HOST=localhost
     DB_NAME=bitpoint
@@ -25,8 +24,8 @@ For .env.test
     DB_PASSWORD=your_password
     DB_PORT=5432
 
-
 ### Note
+
 DB_PASSWORD is the password that belongs to the DB_USER.
 
 postgres is the default superuser. You may change this to be something else.
@@ -52,8 +51,8 @@ postgres is the default superuser. You may change this to be something else.
 ## Execute test data queries from test_data.sql
 
 ### Note
-If the tables have been previously populated and have had data, the ID's may no longer start from ´1´. In this case the ID's need to be reset or the tables recreated before adding new data.
 
+If the tables have been previously populated and have had data, the ID's may no longer start from ´1´. In this case the ID's need to be reset or the tables recreated before adding new data.
 
 # Using test database for unit / integration testing
 

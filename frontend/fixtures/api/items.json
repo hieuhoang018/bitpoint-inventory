@@ -1,0 +1,92 @@
+[
+  {
+    "id": 123,
+    "name": "Cordless Drill",
+    "barcode": "00123456789",
+    "price": 149.9,
+    "serialNumber": "SN123456",
+    "unit": "pieces",
+    "photographPath": "/images/123.jpg",
+    "nicknames": ["Drill", "Power drill"],
+    "locations": [
+      {
+        "warehouseId": 1,
+        "shelfRow": "A",
+        "shelfBay": "03",
+        "shelfLocation": "02",
+        "quantity": 5
+      },
+      {
+        "warehouseId": 1,
+        "shelfRow": "A",
+        "shelfBay": 3,
+        "shelfLocation": 2,
+        "quantity": 0
+      },
+      {
+        "warehouseId": 2,
+        "shelfRow": "B",
+        "shelfBay": "rack-west",
+        "shelfLocation": "BIN-A",
+        "quantity": null
+      }
+    ]
+  },
+  {
+    "id": "124",
+    "name": "Cable reel",
+    "barcode": "00123456789",
+    "price": "0.0001234567890123456789",
+    "serialNumber": null,
+    "unit": "kg",
+    "photographPath": null,
+    "nicknames": ["Cable, copper"],
+    "locations": [
+      {
+        "warehouseId": "1",
+        "shelfRow": "A",
+        "shelfBay": "03",
+        "shelfLocation": "02",
+        "quantity": "2.500"
+      },
+      {
+        "warehouseId": "2",
+        "shelfRow": "B",
+        "shelfBay": "rack-west",
+        "shelfLocation": "BIN-A",
+        "quantity": -1.25
+      }
+    ]
+  },
+  {
+    "id": "9007199254740993",
+    "name": "Service kit",
+    "nicknames": [],
+    "locations": []
+  },
+  {
+    "id": 126,
+    "name": "Fasteners",
+    "barcode": null,
+    "price": 0,
+    "unit": null,
+    "photographPath": "/images/missing.jpg",
+    "nicknames": [],
+    "locations": [
+      {
+        "warehouseId": "999",
+        "shelfRow": "A|B",
+        "shelfBay": "03",
+        "shelfLocation": "bin|left",
+        "quantity": "0"
+      },
+      {
+        "warehouseId": "999",
+        "shelfRow": "A",
+        "shelfBay": "B|03",
+        "shelfLocation": "bin|left"
+      }
+    ],
+    "futureMetadata": "Unknown response fields are ignored"
+  }
+]

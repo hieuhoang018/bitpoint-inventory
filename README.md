@@ -14,11 +14,24 @@
 
 ```sh
 npm install   # installs dependencies for both frontend and backend
-npm run dev   # starts backend (port 3000) and frontend (port 5173) together
+npm run dev -w frontend
 ```
 
-Then open http://localhost:5173. The page shows the backend health status,
-which confirms the two halves are connected.
+Open http://localhost:5173. The current Sprint 1 demo runs without the backend:
+`/` redirects to `/items`, and `/warehouses` shows the warehouse collection.
+The pages share typed in-memory demo data. Reloading restores the fixtures;
+inventory is not saved in browser storage or sent to an API.
 
-You can also run each part on its own with `npm run dev -w backend` or
-`npm run dev -w frontend`. See the README in each folder for details.
+Use `/screens.html` on the development server to review populated, empty,
+loading, error/Retry, partial-data, and stale-data presentations.
+
+```sh
+npm test -w frontend
+npm run typecheck -w frontend
+npm run build -w frontend
+```
+
+For backend development, `npm run dev -w backend` starts the API on port 3000;
+`npm run dev` starts both workspaces together. Live inventory integration remains
+later work. See the [frontend README](frontend/README.md) and the
+[Sprint 1 handoff](docs/frontend/S1-06-screens-part-2.md).
