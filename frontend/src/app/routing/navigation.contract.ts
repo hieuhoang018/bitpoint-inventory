@@ -1,18 +1,15 @@
-import type { IdText, NavigationSection } from "@/shared/model";
+import type { NavigationSection } from "@/shared/model";
+import type { InventorySort, LocationFilters } from "@/features/inventory";
 import type { AppRoute, PageRoute } from "./routes";
 
+export type { InventorySort } from "@/features/inventory";
 export type SearchMode = "all" | "name" | "nickname" | "barcode" | "serial";
 export type InventoryView = "list" | "grid";
-export type InventorySort = "name-asc" | "name-desc";
 
 /** Normalized URL state; controls send intents, the app owns parsing/history. */
-export interface InventoryQuery {
+export interface InventoryQuery extends LocationFilters {
   readonly q: string;
   readonly searchMode: SearchMode;
-  readonly warehouseId: IdText | null;
-  readonly shelfRow: string | null;
-  readonly shelfBay: string | null;
-  readonly shelfLocation: string | null;
   readonly view: InventoryView;
   readonly sort: InventorySort;
 }
