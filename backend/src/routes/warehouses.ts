@@ -3,11 +3,22 @@ import { pool } from "../database/db.js";
 
 const router = Router();
 
+// Selects warehouse and counts the nr. of unique item ID's in that warehouse.
+const WAREHOUSE_SELECT = `
+  SELECT w.warehouse_id::int AS id,
+         w.name,
+         w.location,
+         (SELECT COUNT(DISTINCT il.item_id)::int
+          FROM item_location il
+          WHERE il.warehouse_id = w.warehouse_id) AS "itemCount"
+  FROM warehouse w
+`;
+
 // Gets all warehouses
 router.get("/", async (req: Request, res: Response) => {
   try {
     const result = await pool.query(
-      "SELECT warehouse_id, name, location FROM warehouse ORDER BY warehouse_id",
+      `${WAREHOUSE_SELECT} ORDER BY w.warehouse_id`,
     );
 
     return res.status(200).json(result.rows);
@@ -18,7 +29,6 @@ router.get("/", async (req: Request, res: Response) => {
 });
 
 // get warehouse info by id
-// TODO: currently doesnt return amount of items in warehouse, only returns warehouse info
 router.get("/:id", async (req: Request, res: Response) => {
   const id = req.params.id;
 
@@ -31,11 +41,10 @@ router.get("/:id", async (req: Request, res: Response) => {
 
   try {
     const result = await pool.query(
-      "SELECT warehouse_id, name, location FROM warehouse WHERE warehouse_id = $1",
-      [id],
+      `${WAREHOUSE_SELECT} WHERE w.warehouse_id = $1`, [id],
     );
 
-    if (result.rowCount === 0) {
+    if (result.rows.length === 0) {
       return res
         .status(404)
         .json({ error: "No warehouse exists with this ID." });
@@ -55,7 +64,7 @@ router.patch("/:id", async (req: Request, res: Response) => {
   if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
     return res
       .status(400)
-      .json({ error: "The ID is invalid. ID must be integer." });
+      .json({ error: "The ID is invalid (ID must be an integer), or a required field (name or location) is set to null." });
   }
 
   const { name, location } = req.body ?? {};
@@ -68,13 +77,13 @@ router.patch("/:id", async (req: Request, res: Response) => {
   // a field that is given must be a non-empty string (null is rejected too). Needs testing, not sure if it works as intended.
   // IF fails when name or loc is undefined, ie. not sent?
   if (name !== undefined && (typeof name !== "string" || !name.trim())) {
-    return res.status(400).json({ error: "Invalid name." });
+    return res.status(400).json({ error: "The ID is invalid (ID must be an integer), or a required field (name or location) is set to null." });
   }
   if (
     location !== undefined &&
     (typeof location !== "string" || !location.trim())
   ) {
-    return res.status(400).json({ error: "Invalid location." });
+    return res.status(400).json({ error: "The ID is invalid (ID must be an integer), or a required field (name or location) is set to null." });
   }
 
   try {
@@ -89,11 +98,11 @@ router.patch("/:id", async (req: Request, res: Response) => {
 
     if (result.rowCount === 0) {
       return res
-        .status(404)
+        .status(204)
         .json({ error: "No warehouse exists with the specified ID." });
     }
 
-    res.status(200).json(result.rows[0]);
+    res.status(200).json({ "message": "The warehouse was succesfully updated."});
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Internal server error" });
@@ -126,7 +135,7 @@ router.post("/", async (req: Request, res: Response) => {
     await client.query("COMMIT");
     res.status(201).json({
       message: "Warehouse created.",
-      warehouseId: result.rows[0].warehouse_id,
+      // warehouseId: result.rows[0].warehouse_id,
     });
   } catch (error) {
     await client.query("ROLLBACK");

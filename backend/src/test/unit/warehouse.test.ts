@@ -28,7 +28,7 @@ describe("GET /api/warehouses/1", () => {
 
 describe("GET /api/warehouses/91925345", () => {
   it("returns 404 not found", async () => {
-    const response = await request(app).get("/api/warehouses/1");
+    const response = await request(app).get("/api/warehouses/91925345");
 
     const warehouse = response.body;
 
