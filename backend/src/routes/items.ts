@@ -31,6 +31,7 @@ function getItemQuery(searchCondition: string): string {
         (
             SELECT json_agg(
                 json_build_object(
+                    'id', l.location_id,
                     'warehouseId', l.warehouse_id,
                     'shelfRow', l.shelf_row,
                     'shelfBay', l.shelf_bay,
@@ -279,16 +280,6 @@ router.post("/", async (req: Request, res: Response) => {
 router.patch('/:id', async (req: Request, res: Response) => {
   const { id } = req.params;
 
-  /*  TODO: no way to update locations, nicknames, or images
-
-      How should this be done? Doc is unclear
-
-      Consider something patching location: The request includes a new location.
-      Should the previous location be deleted and this new one added? If the old
-      ones arent deleted, how do we deal with e.g. shelfs changing in a warehouse?
-      Also no way to easily update quantity if that is the case.
-  */
-
   // validate ID
   if (typeof id !== 'string' || !/^[1-9]\d*$/.test(id)) {
     return res.status(400).json({
@@ -296,7 +287,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
     });
   }
 
-  // fields that can be updated
+  // normal fields that can be updated
   // needs to be record because API uses camelCase and database uses snake_case
   const allowedFields: Record<string, string> = {
     name: 'name',
@@ -306,11 +297,51 @@ router.patch('/:id', async (req: Request, res: Response) => {
     unit: 'unit'
   };
 
+  // location fields that can be updated
+  const allowedLocationFields: Record<string, string> = {
+    warehouseId: 'warehouse_id',
+    shelfRow: 'shelf_row',
+    shelfBay: 'shelf_bay',
+    shelfLocation: 'shelf_location',
+    quantity: 'quantity'
+  };
+
+  // check whether to update locations
+  const updateLocations = req.body.locations !== undefined;
+
+  // validate locations
+  if (updateLocations) {
+    const locations = req.body.locations;
+
+    for (const [locationId, locationData] of Object.entries(locations)) {
+
+      // validate location ID
+      if (!/^[1-9]\d*$/.test(locationId) && locationId !== 'new') {
+        return res.status(400).json({ error: 'Bad Request' });
+      }
+
+      for (const [field, value] of Object.entries(locationData as object)) {
+
+        // reject unknown location fields and no values can be null except quantity
+        if (!(field in allowedLocationFields) || (value === null && field !== 'quantity')) {
+          return res.status(400).json({ error: 'Bad Request' });
+        }
+      }
+    }
+  }
+
+
+
   const updates: string[] = [];
   const values: unknown[] = [];
 
   // build query
   for (const [field, value] of Object.entries(req.body)) {
+
+    // nicknames and locations are handled separately
+    if (field === 'nicknames' || field === 'locations') {
+      continue;
+    }
 
     // reject unknown fields
     if (!(field in allowedFields)) {
@@ -333,53 +364,153 @@ router.patch('/:id', async (req: Request, res: Response) => {
     );
   }
 
+  const client = await pool.connect();
+
   try {
-    // nothing to update
-    if (updates.length === 0) {
-      const result = await pool.query(
-        'SELECT item_id FROM item WHERE item_id = $1',
-        [id]
-      );
+    await client.query('BEGIN');
 
-      if (result.rows.length === 0) {
-        return res.status(404).json({
-          error: 'No item exists with the specified ID.'
-        });
-      }
+    // check whether item exists
+    const existingItem = await client.query(
+      'SELECT item_id FROM item WHERE item_id = $1 FOR UPDATE',
+      [id]
+    );
 
-      return res.status(200).json({
-        message: 'The item was successfully updated.'
-      });
-    }
+    if (existingItem.rows.length === 0) {
+      await client.query('ROLLBACK');
 
-    // id is last parameter
-    values.push(id);
-
-    const query = `
-      UPDATE item
-      SET ${updates.join(', ')}
-      WHERE item_id = $${values.length}
-      RETURNING item_id;
-    `;
-
-    const result = await pool.query(query, values);
-
-    if (result.rows.length === 0) {
       return res.status(404).json({
         error: 'No item exists with the specified ID.'
       });
     }
+
+    // update normal item fields if any were provided
+    if (updates.length > 0) {
+      values.push(id);
+
+      const query = `
+        UPDATE item
+        SET ${updates.join(', ')}
+        WHERE item_id = $${values.length};
+      `;
+
+      await client.query(query, values);
+    }
+
+    // replace nicknames if the field was provided
+    if (req.body.nicknames !== undefined) {
+
+      // delete all existing nicknames
+      await client.query(
+        'DELETE FROM item_nickname WHERE item_id = $1',
+        [id]
+      );
+
+      // insert new nicknames
+      for (const nickname of req.body.nicknames) {
+        await client.query(
+          `INSERT INTO item_nickname (item_id, nickname)
+            VALUES ($1, $2)`,
+          [id, nickname]
+        );
+      }
+    }
+
+    // update locations
+    if (updateLocations) {
+
+      for (const [locationId, locationData] of Object.entries(req.body.locations)) {
+        const data = locationData as Record<string, unknown>;
+
+        // catch new locations
+        if (locationId === 'new') {
+          // validate that all required fields are present
+          const requiredFields = ['warehouseId', 'shelfRow', 'shelfBay', 'shelfLocation'];
+          for (const field of requiredFields) {
+            if (!(field in data)) {
+              await client.query('ROLLBACK');
+              return res.status(400).json({
+                error: `Bad request`
+              });
+            }
+          }
+
+          // insert new location
+          const insertQuery = `
+            INSERT INTO item_location (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location, quantity)
+            VALUES ($1, $2, $3, $4, $5, $6)
+          `;
+          await client.query(insertQuery, [id, data.warehouseId,
+            data.shelfRow, data.shelfBay,
+            data.shelfLocation, data.quantity]);
+          
+          // don't add to updates or values since new
+          continue;
+        }
+
+        const locationUpdates: string[] = [];
+        const locationValues: unknown[] = [];
+
+
+        // build update for this location
+        for (const [field, value] of Object.entries(data)) {
+
+          locationValues.push(value);
+
+          locationUpdates.push(
+            `${allowedLocationFields[field]} = $${locationValues.length}`
+          );
+        }
+
+        // check that location belongs to this item
+        const existingLocation = await client.query(
+          `SELECT location_id
+           FROM item_location
+           WHERE location_id = $1 AND item_id = $2`,
+          [locationId, id]
+        );
+
+        if (existingLocation.rows.length === 0) {
+          await client.query('ROLLBACK');
+
+          return res.status(404).json({
+            error: `Location does not exist for this item.`
+          });
+        }
+
+        // update only if fields were provided
+        if (locationUpdates.length > 0) {
+
+          locationValues.push(locationId);
+          locationValues.push(id);
+
+          const locationQuery = `
+            UPDATE item_location
+            SET ${locationUpdates.join(', ')}
+            WHERE location_id = $${locationValues.length - 1}
+              AND item_id = $${locationValues.length};
+          `;
+
+          await client.query(locationQuery, locationValues);
+        }
+      }
+    }
+
+    await client.query('COMMIT');
 
     return res.status(200).json({
       message: 'The item was successfully updated.'
     });
 
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error(error);
 
     return res.status(500).json({
       error: 'Internal server error'
     });
+
+  } finally {
+    client.release();
   }
 });
 

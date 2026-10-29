@@ -15,13 +15,13 @@ CREATE TABLE item (
 ); 
 
 CREATE TABLE item_location ( 
+    location_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     item_id BIGINT NOT NULL REFERENCES item(item_id), 
     warehouse_id BIGINT NOT NULL REFERENCES warehouse(warehouse_id), 
     shelf_row VARCHAR NOT NULL, 
     shelf_bay VARCHAR NOT NULL, 
     shelf_location VARCHAR NOT NULL, 
-    quantity NUMERIC, 
-    PRIMARY KEY (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location) 
+    quantity NUMERIC
 ); 
 
 CREATE TABLE item_nickname ( 
