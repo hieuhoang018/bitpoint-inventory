@@ -277,33 +277,33 @@ router.post("/", async (req: Request, res: Response) => {
   }
 });
 
-router.patch('/:id', async (req: Request, res: Response) => {
+router.patch("/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
 
   // validate ID
-  if (typeof id !== 'string' || !/^[1-9]\d*$/.test(id)) {
+  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
     return res.status(400).json({
-      error: 'The ID is invalid. ID must be integer.'
+      error: "The ID is invalid. ID must be integer.",
     });
   }
 
   // normal fields that can be updated
   // needs to be record because API uses camelCase and database uses snake_case
   const allowedFields: Record<string, string> = {
-    name: 'name',
-    barcode: 'barcode',
-    price: 'price',
-    serialNumber: 'serial_number',
-    unit: 'unit'
+    name: "name",
+    barcode: "barcode",
+    price: "price",
+    serialNumber: "serial_number",
+    unit: "unit",
   };
 
   // location fields that can be updated
   const allowedLocationFields: Record<string, string> = {
-    warehouseId: 'warehouse_id',
-    shelfRow: 'shelf_row',
-    shelfBay: 'shelf_bay',
-    shelfLocation: 'shelf_location',
-    quantity: 'quantity'
+    warehouseId: "warehouse_id",
+    shelfRow: "shelf_row",
+    shelfBay: "shelf_bay",
+    shelfLocation: "shelf_location",
+    quantity: "quantity",
   };
 
   // check whether to update locations
@@ -314,72 +314,68 @@ router.patch('/:id', async (req: Request, res: Response) => {
     const locations = req.body.locations;
 
     for (const [locationId, locationData] of Object.entries(locations)) {
-
       // validate location ID
-      if (!/^[1-9]\d*$/.test(locationId) && locationId !== 'new') {
-        return res.status(400).json({ error: 'Bad Request' });
+      if (!/^[1-9]\d*$/.test(locationId) && locationId !== "new") {
+        return res.status(400).json({ error: "Bad Request" });
       }
 
       for (const [field, value] of Object.entries(locationData as object)) {
-
         // reject unknown location fields and no values can be null except quantity
-        if (!(field in allowedLocationFields) || (value === null && field !== 'quantity')) {
-          return res.status(400).json({ error: 'Bad Request' });
+        if (
+          !(field in allowedLocationFields) ||
+          (value === null && field !== "quantity")
+        ) {
+          return res.status(400).json({ error: "Bad Request" });
         }
       }
     }
   }
-
-
 
   const updates: string[] = [];
   const values: unknown[] = [];
 
   // build query
   for (const [field, value] of Object.entries(req.body)) {
-
     // nicknames and locations are handled separately
-    if (field === 'nicknames' || field === 'locations') {
+    if (field === "nicknames" || field === "locations") {
       continue;
     }
 
     // reject unknown fields
     if (!(field in allowedFields)) {
       return res.status(400).json({
-        error: 'Bad Request'
+        error: "Bad Request",
       });
     }
 
     // name cannot be null
-    if (field === 'name' && value === null) {
+    if (field === "name" && value === null) {
       return res.status(400).json({
-        error: 'Name cannot be null.'
+        error: "Name cannot be null.",
       });
     }
 
     values.push(value);
 
-    updates.push(
-      `${allowedFields[field]} = $${values.length}`
-    );
+    updates.push(`${allowedFields[field]} = $${values.length}`);
   }
 
   const client = await pool.connect();
 
   try {
-    await client.query('BEGIN');
+    await client.query("BEGIN");
 
     // check whether item exists
     const existingItem = await client.query(
-      'SELECT item_id FROM item WHERE item_id = $1 FOR UPDATE',
-      [id]
+      "SELECT item_id FROM item WHERE item_id = $1 FOR UPDATE",
+      [id],
     );
 
     if (existingItem.rows.length === 0) {
-      await client.query('ROLLBACK');
+      await client.query("ROLLBACK");
 
       return res.status(404).json({
-        error: 'No item exists with the specified ID.'
+        error: "No item exists with the specified ID.",
       });
     }
 
@@ -389,7 +385,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
 
       const query = `
         UPDATE item
-        SET ${updates.join(', ')}
+        SET ${updates.join(", ")}
         WHERE item_id = $${values.length};
       `;
 
@@ -398,38 +394,40 @@ router.patch('/:id', async (req: Request, res: Response) => {
 
     // replace nicknames if the field was provided
     if (req.body.nicknames !== undefined) {
-
       // delete all existing nicknames
-      await client.query(
-        'DELETE FROM item_nickname WHERE item_id = $1',
-        [id]
-      );
+      await client.query("DELETE FROM item_nickname WHERE item_id = $1", [id]);
 
       // insert new nicknames
       for (const nickname of req.body.nicknames) {
         await client.query(
           `INSERT INTO item_nickname (item_id, nickname)
             VALUES ($1, $2)`,
-          [id, nickname]
+          [id, nickname],
         );
       }
     }
 
     // update locations
     if (updateLocations) {
-
-      for (const [locationId, locationData] of Object.entries(req.body.locations)) {
+      for (const [locationId, locationData] of Object.entries(
+        req.body.locations,
+      )) {
         const data = locationData as Record<string, unknown>;
 
         // catch new locations
-        if (locationId === 'new') {
+        if (locationId === "new") {
           // validate that all required fields are present
-          const requiredFields = ['warehouseId', 'shelfRow', 'shelfBay', 'shelfLocation'];
+          const requiredFields = [
+            "warehouseId",
+            "shelfRow",
+            "shelfBay",
+            "shelfLocation",
+          ];
           for (const field of requiredFields) {
             if (!(field in data)) {
-              await client.query('ROLLBACK');
+              await client.query("ROLLBACK");
               return res.status(400).json({
-                error: `Bad request`
+                error: `Bad request`,
               });
             }
           }
@@ -439,10 +437,15 @@ router.patch('/:id', async (req: Request, res: Response) => {
             INSERT INTO item_location (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location, quantity)
             VALUES ($1, $2, $3, $4, $5, $6)
           `;
-          await client.query(insertQuery, [id, data.warehouseId,
-            data.shelfRow, data.shelfBay,
-            data.shelfLocation, data.quantity]);
-          
+          await client.query(insertQuery, [
+            id,
+            data.warehouseId,
+            data.shelfRow,
+            data.shelfBay,
+            data.shelfLocation,
+            data.quantity,
+          ]);
+
           // don't add to updates or values since new
           continue;
         }
@@ -450,14 +453,12 @@ router.patch('/:id', async (req: Request, res: Response) => {
         const locationUpdates: string[] = [];
         const locationValues: unknown[] = [];
 
-
         // build update for this location
         for (const [field, value] of Object.entries(data)) {
-
           locationValues.push(value);
 
           locationUpdates.push(
-            `${allowedLocationFields[field]} = $${locationValues.length}`
+            `${allowedLocationFields[field]} = $${locationValues.length}`,
           );
         }
 
@@ -466,26 +467,25 @@ router.patch('/:id', async (req: Request, res: Response) => {
           `SELECT location_id
            FROM item_location
            WHERE location_id = $1 AND item_id = $2`,
-          [locationId, id]
+          [locationId, id],
         );
 
         if (existingLocation.rows.length === 0) {
-          await client.query('ROLLBACK');
+          await client.query("ROLLBACK");
 
           return res.status(404).json({
-            error: `Location does not exist for this item.`
+            error: `Location does not exist for this item.`,
           });
         }
 
         // update only if fields were provided
         if (locationUpdates.length > 0) {
-
           locationValues.push(locationId);
           locationValues.push(id);
 
           const locationQuery = `
             UPDATE item_location
-            SET ${locationUpdates.join(', ')}
+            SET ${locationUpdates.join(", ")}
             WHERE location_id = $${locationValues.length - 1}
               AND item_id = $${locationValues.length};
           `;
@@ -495,20 +495,18 @@ router.patch('/:id', async (req: Request, res: Response) => {
       }
     }
 
-    await client.query('COMMIT');
+    await client.query("COMMIT");
 
     return res.status(200).json({
-      message: 'The item was successfully updated.'
+      message: "The item was successfully updated.",
     });
-
   } catch (error) {
-    await client.query('ROLLBACK');
+    await client.query("ROLLBACK");
     console.error(error);
 
     return res.status(500).json({
-      error: 'Internal server error'
+      error: "Internal server error",
     });
-
   } finally {
     client.release();
   }

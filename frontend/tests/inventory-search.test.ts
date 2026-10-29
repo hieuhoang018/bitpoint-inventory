@@ -64,7 +64,10 @@ test("field modes stay isolated and all mode searches the union including serial
 test("blank queries return the complete collection in every mode, including locationless items", () => {
   for (const searchMode of modes) {
     for (const q of ["", " \t\r\n "]) {
-      assert.equal(selectItemsBySearch(demoItems, { q, searchMode }), demoItems);
+      assert.equal(
+        selectItemsBySearch(demoItems, { q, searchMode }),
+        demoItems,
+      );
     }
     assert.deepEqual(searchIds("unmatched query", searchMode), []);
     assert.deepEqual(searchIds("drill", searchMode, []), []);
@@ -187,9 +190,14 @@ test("Unicode lowercase matching preserves accents and does not normalize Unicod
 });
 
 test("selection preserves input order, references and exact record values without mutation", () => {
-  const items = freeze(structuredClone([demoItems[1], demoItems[0], demoItems[3]]));
+  const items = freeze(
+    structuredClone([demoItems[1], demoItems[0], demoItems[3]]),
+  );
   const before = structuredClone(items);
-  const query = freeze({ q: "  00123456789  ", searchMode: "barcode" as const });
+  const query = freeze({
+    q: "  00123456789  ",
+    searchMode: "barcode" as const,
+  });
   const result = selectItemsBySearch(items, query);
   assert.deepEqual(
     result.map((item) => item.id),
