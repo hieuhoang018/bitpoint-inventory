@@ -3,6 +3,13 @@ import path from "path";
 
 const imagesFolderPath = process.env.IMAGES_FOLDER_PATH;
 
+/**
+ * 
+ * @param imageId Integer ID of image
+ * @param imageName Image name as a string
+ * @param image Buffer of the actual image
+ * @returns True for successful image save, false for a non-successful image save.
+ */
 export default async function saveImage(imageId: number, imageName: string, image: Buffer): Promise<boolean> {
     
     if (!imagesFolderPath) {
