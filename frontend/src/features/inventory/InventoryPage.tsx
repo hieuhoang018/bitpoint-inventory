@@ -8,6 +8,8 @@ import {
 } from "@/shared/ui";
 import { InventorySummary } from "./components/InventorySummary";
 import { InventoryTable } from "./components/InventoryTable";
+import { SearchControl } from "@/shared/ui/SearchControl/SearchControl";
+import { useInventorySearch } from "./hooks/useInventorySearch";
 import "./InventoryPage.css";
 
 export interface InventoryPageProps {
@@ -34,6 +36,16 @@ export function InventoryPage({
 }: InventoryPageProps) {
   const showItems = showsCollection(status);
   const countAvailable = showItems || status?.kind === "empty";
+
+  const {
+    keyword,
+    mode,
+    setKeyword,
+    setMode,
+    handleCommit,
+    handleClear
+  } = useInventorySearch();
+
   return (
     <>
       <PageHeader
@@ -45,6 +57,16 @@ export function InventoryPage({
       <InventorySummary
         itemCount={countAvailable ? items.length : null}
         warehouseCount={warehouses === undefined ? null : warehouses.length}
+      />
+      <SearchControl
+        keyword={keyword}
+        mode={mode}
+        busy={false}
+        disabled={false}
+        onChange={setKeyword}
+        onModeChange={setMode}
+        onCommit={handleCommit}
+        onClear={handleClear}
       />
       <section aria-labelledby="inventory-results-heading">
         <div className="inventory-page__result-header">
