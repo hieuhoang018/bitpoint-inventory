@@ -1,29 +1,20 @@
-import type { MouseEvent, ReactNode } from "react";
-import type { ItemView, WarehouseView } from "@/shared/model";
-import {
-  PageHeader,
-  StatusPanel,
-  showsCollection,
-  type StatusPanelProps,
-} from "@/shared/ui";
+import type { ReactNode } from "react";
+import { PageHeader, showsCollection } from "@/shared/ui";
 import { InventorySummary } from "./components/InventorySummary";
+<<<<<<< HEAD
 import { InventoryTable } from "./components/InventoryTable";
 import { SearchControl } from "@/shared/ui/SearchControl/SearchControl";
 import { useInventorySearch } from "./hooks/useInventorySearch";
 import "./InventoryPage.css";
+=======
+import {
+  InventoryResults,
+  type InventoryResultsProps,
+} from "./components/InventoryResults";
+>>>>>>> frontend-phase-1
 
-export interface InventoryPageProps {
-  readonly items: readonly ItemView[];
-  /** Omit when warehouse metadata is unavailable; location IDs remain visible. */
-  readonly warehouses?: readonly WarehouseView[];
-  readonly status?: StatusPanelProps;
+export interface InventoryPageProps extends InventoryResultsProps {
   readonly actions?: ReactNode;
-  /** Supply only when the parent can render item details at the returned URL. */
-  readonly getItemHref?: (id: string) => string | undefined;
-  readonly onOpenItem?: (
-    event: MouseEvent<HTMLAnchorElement>,
-    itemId: string,
-  ) => void;
 }
 
 export function InventoryPage({
@@ -31,6 +22,9 @@ export function InventoryPage({
   warehouses,
   status,
   actions,
+  allItems,
+  search,
+  emptyActions = actions,
   getItemHref,
   onOpenItem,
 }: InventoryPageProps) {
@@ -55,9 +49,10 @@ export function InventoryPage({
         actions={actions}
       />
       <InventorySummary
-        itemCount={countAvailable ? items.length : null}
+        itemCount={allItems?.length ?? (countAvailable ? items.length : null)}
         warehouseCount={warehouses === undefined ? null : warehouses.length}
       />
+<<<<<<< HEAD
       <SearchControl
         keyword={keyword}
         mode={mode}
@@ -104,6 +99,18 @@ export function InventoryPage({
           />
         )}
       </section>
+=======
+      <InventoryResults
+        items={items}
+        allItems={allItems}
+        warehouses={warehouses}
+        status={status}
+        search={search}
+        emptyActions={emptyActions}
+        getItemHref={getItemHref}
+        onOpenItem={onOpenItem}
+      />
+>>>>>>> frontend-phase-1
     </>
   );
 }
