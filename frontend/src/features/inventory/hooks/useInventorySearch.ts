@@ -1,24 +1,53 @@
 import { useState } from "react";
-import type { SearchMode } from "@/shared/ui/SearchControl/SearchControl";
+import { useInventoryQueryState } from "./useInventoryQueryState";
 
 export function useInventorySearch() {
-    const [keyword, setKeyword] = useState("");
-    const [mode, setMode] = useState<SearchMode>("contains");
+    const { q, searchMode, update } = useInventoryQueryState();
+    const [query, setQuery] = useState(q);
+    const [keyword, setKeyword] = useState(q);
+    const [warehouseId, setWarehouseId] = useState("");
+    const [shelfRow, setShelfRow] = useState("");
 
     const handleCommit = () => {
-        console.log("Search", keyword, mode);
-        handleClear();
-    }
+        setQuery(keyword);
+
+        update({
+            q: keyword,
+            searchMode,
+        });
+    };
 
     const handleClear = () => {
         setKeyword("");
+        setQuery("");
+
+        update({
+            q: ""
+        });
     };
+
+    const updateKeyword = (value: string) => {
+        setKeyword(value);
+
+        /** 
+        update({
+            q: value
+        });*/
+    };
+
+    console.log(warehouseId);
+    console.log(shelfRow);
 
     return {
         keyword,
-        mode,
-        setKeyword,
-        setMode,
+        query,
+        mode: searchMode,
+        warehouseId,
+        shelfRow,
+        setKeyword: updateKeyword,
+        setWarehouseId,
+        setShelfRow,
+        setMode: (mode: typeof searchMode) => update({ searchMode: mode}),
         handleCommit,
         handleClear
     };
