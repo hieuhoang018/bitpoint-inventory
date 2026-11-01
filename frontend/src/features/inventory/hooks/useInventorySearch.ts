@@ -51,7 +51,11 @@ export function useInventorySearch() {
         sort,
         setKeyword: updateKeyword,
         setWarehouseId: (warehouseId: string | null) =>
-            update({ warehouseId }),
+            update({
+                warehouseId,
+                shelfRow: null
+                }
+            ),
         setShelfRow: (shelfRow: string | null) =>
             update({ shelfRow }),
         setSort: (sort: "name-asc" | "name-desc") =>
