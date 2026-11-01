@@ -9,6 +9,10 @@ import {
 } from "./components/InventoryResults";
 import { InventorySearchPresentation } from "./components/InventoryResults.types";
 import { selectItemsBySearch } from "./lib/selectItemsBySearch";
+import { sortInventoryItems } from "./lib/sortInventoryItems";
+import { selectItemsByLocationFilters } from "./lib/selectItemsByLocationFilters";
+import { buildFilterOptions } from "./lib/buildFilterOptions";
+import { LocationFilters } from "./model";
 
 export interface InventoryPageProps extends InventoryResultsProps {
   readonly actions?: ReactNode;
@@ -34,14 +38,28 @@ export function InventoryPage({
     mode,
     warehouseId,
     shelfRow,
+    sort,
     setKeyword,
     setMode,
     setWarehouseId,
+    setShelfRow,
+    setSort,
     handleCommit,
     handleClear
   } = useInventorySearch();
 
-  const [sort, setSort] = useState<"name-asc" | "name-desc">("name-asc");
+  const filters: LocationFilters = {
+    warehouseId,
+    shelfRow,
+    shelfBay: null,
+    shelfLocation: null
+  };
+
+  const filterOptions = buildFilterOptions(
+    items,
+    warehouses ?? [],
+    filters
+  );
 
   const searchPresentation: InventorySearchPresentation = {
     query,
@@ -50,7 +68,8 @@ export function InventoryPage({
     controls: (
       <SearchControl
         warehouses={warehouses}
-        warehouseId={warehouseId}
+        shelfRows={filterOptions.shelfRow}
+        warehouseId={filters.warehouseId}
         shelfRow={shelfRow}
         keyword={keyword}
         mode={mode}
@@ -59,6 +78,7 @@ export function InventoryPage({
         onChange={setKeyword}
         onModeChange={setMode}
         onWarehouseChange={setWarehouseId}
+        onShelfRowChange={setShelfRow}
         onCommit={handleCommit}
         onClear={handleClear}
       />
@@ -70,10 +90,28 @@ export function InventoryPage({
     onClearSearch: handleClear
   };
 
-  const visibleItems = selectItemsBySearch(allItems ?? items, {
-    q: query,
-    searchMode: mode
-  });
+  const searchedItems = selectItemsBySearch(
+    allItems ?? items,
+    {
+      q: query,
+      searchMode: mode
+    }
+  );
+
+  const filteredItems = selectItemsByLocationFilters(
+    searchedItems,
+    {
+      warehouseId: warehouseId === "" ? null : warehouseId,
+      shelfRow: shelfRow === "" ? null : shelfRow,
+      shelfBay: null,
+      shelfLocation: null
+    }
+  );
+
+  const sortedItems = sortInventoryItems(
+    filteredItems,
+    sort
+  );
 
   return (
     <>
@@ -88,7 +126,7 @@ export function InventoryPage({
         warehouseCount={warehouses === undefined ? null : warehouses.length}
       />
       <InventoryResults
-        items={visibleItems}
+        items={sortedItems}
         allItems={allItems}
         warehouses={warehouses}
         status={status}
