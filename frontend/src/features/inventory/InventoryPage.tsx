@@ -68,7 +68,11 @@ export function InventoryPage({
     controls: (
       <SearchControl
         warehouses={warehouses}
-        shelfRows={filterOptions.shelfRow}
+        shelfRows={
+          warehouseId === null
+            ? []
+            : filterOptions.shelfRow
+        }
         warehouseId={filters.warehouseId}
         shelfRow={shelfRow}
         keyword={keyword}
