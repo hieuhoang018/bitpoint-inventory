@@ -1,5 +1,13 @@
 import { useSearchParams } from "react-router";
 import type { SearchMode } from "@/app/routing/navigation.contract";
+import {
+    SearchModeSchema,
+    SortSchema,
+    WarehouseIdSchema,
+    ShelfRowSchema
+} from "@/shared/utils/schemas/search-filter.schema";
+import { useEffect } from "react";
+import { buildInventorySearchParams } from "./buildInventorySearchParams";
 
 export interface InventoryQueryState {
     readonly q: string;
@@ -20,53 +28,53 @@ export function useInventoryQueryState(): InventoryQueryState & {
     const [searchParams, setSearchParams] = useSearchParams();
 
     const q = searchParams.get("q") ?? "";
-    const warehouseId = searchParams.get("warehouseId");
-    const shelfRow = searchParams.get("shelfRow");
 
-    const sort: InventoryQueryState["sort"] = searchParams.
-        get("sort") === "name-desc"
-            ? "name-desc"
-            : "name-asc";
-    const searchMode = (searchParams.get("searchMode")
-        ?? "all") as SearchMode;
+    const warehouseIdRes = WarehouseIdSchema.safeParse(searchParams.get("warehouseId"));
+    const warehouseId = warehouseIdRes.success ? warehouseIdRes.data : null;
 
+    const shelfRowRes = ShelfRowSchema.safeParse(searchParams.get("shelfRow"));
+    const shelfRow = shelfRowRes.success ? shelfRowRes.data : null;
+    
+    const searchMode: SearchMode = SearchModeSchema.parse(
+        searchParams.get("searchMode")
+    );
+
+    const sort: InventoryQueryState["sort"] = SortSchema.parse(
+        searchParams.get("sort")
+    );
+
+    useEffect(() => {
+        const normalized = buildInventorySearchParams({
+            q,
+            warehouseId,
+            shelfRow,
+            searchMode,
+            sort
+        });
+
+        if (normalized.toString() !== searchParams.toString()) {
+            setSearchParams(normalized, { replace: true });
+        }
+    
+    }, [q, warehouseId, shelfRow, searchMode, sort, searchParams, setSearchParams]);
+   
     const update = (
         patch: Partial<InventoryQueryState>,
         replace = true,
     ) => {
-        const next = new URLSearchParams(searchParams);
+        const nextState: InventoryQueryState = {
+            q,
+            warehouseId,
+            shelfRow,
+            searchMode,
+            sort,
+            ...patch
+        };
 
-        if (patch.q !== undefined) {
-            patch.q === ""
-                ? next.delete("q")
-                : next.set("q", patch.q)
-        }
-
-        if (patch.searchMode !== undefined) {
-            patch.searchMode === "all"
-                ? next.delete("searchMode")
-                : next.set("searchMode", patch.searchMode);
-        }
-
-        if (patch.warehouseId !== undefined) {
-            patch.warehouseId === null
-                ? next.delete("warehouseId")
-                : next.set("warehouseId", patch.warehouseId);
-        }
-
-        if (patch.shelfRow !== undefined) {
-            patch.shelfRow === null
-                ? next.delete("shelfRow")
-                : next.set("shelfRow", patch.shelfRow);
-        }
-
-        if (patch.sort !== undefined) {
-            patch.sort === "name-asc"
-                ? next.delete("sort")
-                : next.set("sort", patch.sort);
-        }
-
-        setSearchParams(next, { replace });
+        setSearchParams(
+            buildInventorySearchParams(nextState), 
+            { replace }
+        );
     };
 
     return {
