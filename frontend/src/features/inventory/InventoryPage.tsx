@@ -21,12 +21,6 @@ export function InventoryPage({
   const showItems = showsCollection(status);
   const countAvailable = showItems || status?.kind === "empty";
 
-  console.log(warehouses);
-  console.log(showItems);
-  console.log(countAvailable);
-  console.log("items", items.length);
-  console.log("allItems", allItems?.length);
-
   return (
     <>
       <PageHeader

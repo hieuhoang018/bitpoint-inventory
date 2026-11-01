@@ -1,11 +1,8 @@
-import { useState, type ReactNode } from "react";
-import { PageHeader, showsCollection } from "@/shared/ui";
-import { InventorySummary } from "./components/InventorySummary";
+import { type ReactNode } from "react";
+import { showsCollection } from "@/shared/ui";
 import { SearchControl } from "@/shared/ui/SearchControl/SearchControl";
 import { useInventorySearch } from "./hooks/useInventorySearch";
-import {
-  InventoryResults,
-  type InventoryResultsProps,
+import { type InventoryResultsProps,
 } from "./components/InventoryResults";
 import { InventorySearchPresentation } from "./components/InventoryResults.types";
 import { selectItemsBySearch } from "./lib/selectItemsBySearch";
@@ -24,15 +21,10 @@ export function InventoryPageContainer({
   warehouses,
   status,
   actions,
-  allItems,
-  search,
   emptyActions = actions,
   getItemHref,
   onOpenItem,
 }: InventoryPageContainerProps) {
-  const showItems = showsCollection(status);
-  const countAvailable = showItems || status?.kind === "empty";
-
   const {
     keyword,
     query,
