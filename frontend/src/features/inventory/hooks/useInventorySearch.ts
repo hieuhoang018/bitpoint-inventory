@@ -1,38 +1,45 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useInventoryQueryState } from "./useInventoryQueryState";
 
 export function useInventorySearch() {
-    const { q, searchMode, update } = useInventoryQueryState();
-    const [query, setQuery] = useState(q);
+    const {
+        q,
+        searchMode,
+        warehouseId,
+        shelfRow,
+        sort,
+        update
+    } = useInventoryQueryState();
+    
     const [keyword, setKeyword] = useState(q);
-    const [warehouseId, setWarehouseId] = useState("");
-    const [shelfRow, setShelfRow] = useState("");
+    
+    useEffect(() => {
+        setKeyword(q);
+    }, [q]);
 
     const handleCommit = () => {
-        setQuery(keyword);
-
-        update({
-            q: keyword,
-            searchMode,
-        });
+        update(
+            {
+                q: keyword,
+                searchMode,
+            },
+            false
+        );
     };
 
     const handleClear = () => {
         setKeyword("");
-        setQuery("");
 
-        update({
-            q: ""
-        });
+        update(
+            {
+                q: ""
+            },
+            false
+        );
     };
 
     const updateKeyword = (value: string) => {
         setKeyword(value);
-
-        /** 
-        update({
-            q: value
-        });*/
     };
 
     console.log(warehouseId);
@@ -40,14 +47,25 @@ export function useInventorySearch() {
 
     return {
         keyword,
-        query,
+        query: q,
         mode: searchMode,
         warehouseId,
         shelfRow,
+        sort,
         setKeyword: updateKeyword,
-        setWarehouseId,
-        setShelfRow,
-        setMode: (mode: typeof searchMode) => update({ searchMode: mode}),
+        setWarehouseId: (warehouseId: string | null) =>
+            update({ warehouseId }),
+        setShelfRow: (shelfRow: string | null) =>
+            update({ shelfRow }),
+        setSort: (sort: "name-asc" | "name-desc") =>
+            update({ sort }),
+        setMode: (mode: typeof searchMode) =>
+            update({
+                q,
+                searchMode: mode
+                },
+                false
+            ),
         handleCommit,
         handleClear
     };
