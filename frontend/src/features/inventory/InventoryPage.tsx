@@ -44,8 +44,10 @@ export function InventoryPage({
     setWarehouseId,
     setShelfRow,
     setSort,
+    handleClear,
+    handleClearInput,
     handleCommit,
-    handleClear
+    handleClearFilters
   } = useInventorySearch();
 
   const filters: LocationFilters = {
@@ -61,10 +63,19 @@ export function InventoryPage({
     filters
   );
 
+  const activeFilters = [
+    ...(warehouseId
+      ? [{ label: "Warehouse", value: warehouseId }]
+      : []),
+    ...(shelfRow
+      ? [{ label: "Shelf row", value: shelfRow }]
+      : [])
+  ];
+
   const searchPresentation: InventorySearchPresentation = {
     query,
     modeLabel: mode,
-    filters: [],
+    filters: activeFilters,
     controls: (
       <SearchControl
         warehouses={warehouses}
@@ -85,13 +96,15 @@ export function InventoryPage({
         onShelfRowChange={setShelfRow}
         onCommit={handleCommit}
         onClear={handleClear}
+        onClearInput={handleClearInput}
       />
     ),
     searchInputId: "search-input",
     sort,
     onSortChange: setSort,
     onReset: handleClear,
-    onClearSearch: handleClear
+    onClearSearch: handleClear,
+    onClearFilters: handleClearFilters
   };
 
   const searchedItems = selectItemsBySearch(

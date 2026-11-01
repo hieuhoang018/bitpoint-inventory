@@ -27,12 +27,37 @@ export function useInventorySearch() {
         );
     };
 
+    const handleClearInput = () => {
+        setKeyword("");
+    }
+
+    const handleClearSearch = () => {
+        setKeyword("");
+
+        update(
+            {
+                q: ""
+            },
+            false
+        );
+    };
+
     const handleClear = () => {
         setKeyword("");
 
         update(
             {
                 q: ""
+            },
+            false
+        );
+    };
+
+    const handleClearFilters = () => {
+        update(
+            {
+                warehouseId: null,
+                shelfRow: null
             },
             false
         );
@@ -68,6 +93,9 @@ export function useInventorySearch() {
                 false
             ),
         handleCommit,
+        handleClearInput,
+        handleClearSearch,
+        handleClearFilters,
         handleClear
     };
 }

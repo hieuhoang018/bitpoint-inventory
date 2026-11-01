@@ -19,6 +19,7 @@ export interface SearchControlProps {
     readonly onShelfRowChange: (shelfRow: string | null) => void;
     readonly onCommit: () => void; // Search clicked or entered
     readonly onClear: () => void; // Clear search and search criteria
+    readonly onClearInput: () => void; // Clear search input only
 }
 
 export function SearchControl({
@@ -35,7 +36,8 @@ export function SearchControl({
     onWarehouseChange,
     onShelfRowChange,
     onCommit,
-    onClear
+    onClear,
+    onClearInput
 }: SearchControlProps) {
     const isDisabled = disabled || busy;
 
@@ -64,8 +66,8 @@ export function SearchControl({
                     />
                     <button
                         type="button"
-                        aria-label="Clear search"
-                        onClick={onClear}
+                        aria-label="Clear input"
+                        onClick={onClearInput}
                         disabled={isDisabled}
                     >
                         x

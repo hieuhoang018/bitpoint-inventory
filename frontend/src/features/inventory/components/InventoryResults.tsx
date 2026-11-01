@@ -128,6 +128,14 @@ export function InventoryResults({
                   Clear filters
                 </button>
               )}
+              {(hasQuery && hasFilters) && (
+                <button
+                  type="button"
+                  onClick={() => reset(search.onReset)}
+                >
+                  Clear search and filters
+                </button>
+              )}
             </div>
           )}
         </div>
