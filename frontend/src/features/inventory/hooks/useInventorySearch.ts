@@ -42,9 +42,6 @@ export function useInventorySearch() {
         setKeyword(value);
     };
 
-    console.log(warehouseId);
-    console.log(shelfRow);
-
     return {
         keyword,
         query: q,
