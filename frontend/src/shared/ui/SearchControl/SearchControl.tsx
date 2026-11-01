@@ -1,8 +1,11 @@
 import { SearchMode } from "@/app/routing/navigation.contract";
+import { FilterOption } from "@/features/inventory";
 import { WarehouseView } from "@/shared/model";
 
 export interface SearchControlProps {
     readonly warehouses?: readonly WarehouseView[];
+    readonly shelfRows?: readonly FilterOption[];
+
     readonly warehouseId: string | null;
     readonly shelfRow: string | null;
     readonly keyword: string;
@@ -20,6 +23,7 @@ export interface SearchControlProps {
 
 export function SearchControl({
     warehouses,
+    shelfRows,
     warehouseId,
     shelfRow,
     keyword,
@@ -102,7 +106,12 @@ export function SearchControl({
                         }
                     >
                         <option value="">All shelf rows</option>
-                        <option value="A">Shelf A (hardcoded example)</option>
+                        
+                        {shelfRows?.map((row) => (
+                            <option key={row.value} value={row.value} disabled={row.unavailable}>
+                                {row.label}
+                            </option>
+                        ))}
                     </select>
                 </div>
             </div>
