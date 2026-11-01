@@ -3,8 +3,8 @@ import { WarehouseView } from "@/shared/model";
 
 export interface SearchControlProps {
     readonly warehouses?: readonly WarehouseView[];
-    readonly warehouseId: string;
-    readonly shelfRow: string;
+    readonly warehouseId: string | null;
+    readonly shelfRow: string | null;
     readonly keyword: string;
     readonly mode: SearchMode;
     readonly busy?: boolean;
@@ -12,7 +12,8 @@ export interface SearchControlProps {
 
     readonly onChange: (value: string) => void; // Keyword change
     readonly onModeChange: (mode: SearchMode) => void; // SearchMode
-    readonly onWarehouseChange: (warehouseId: string) => void;
+    readonly onWarehouseChange: (warehouseId: string | null) => void;
+    readonly onShelfRowChange: (shelfRow: string | null) => void;
     readonly onCommit: () => void; // Search clicked or entered
     readonly onClear: () => void; // Clear search and search criteria
 }
@@ -28,6 +29,7 @@ export function SearchControl({
     onChange,
     onModeChange,
     onWarehouseChange,
+    onShelfRowChange,
     onCommit,
     onClear
 }: SearchControlProps) {
@@ -64,28 +66,24 @@ export function SearchControl({
                     >
                         x
                     </button>
-                    <select>
-                        <option>
-                            Search by all properties
-                        </option>
-                        <option>
-                            Search by name
-                        </option>
-                        <option>
-                            Search by nickname
-                        </option>
-                        <option>
-                            Search by serial number
-                        </option>
-                        <option>
-                            Search by barcode
-                        </option>
+                    <select
+                        value={mode}
+                        onChange={(e) => onModeChange(e.target.value as SearchMode)}
+                    >
+                        <option value="all">Search by all properties</option>
+                        <option value="name">Search by name</option>
+                        <option value="nickname">Search by nickname</option>
+                        <option value="serial">Search by serial number</option>
+                        <option value="barcode">Search by barcode</option>
                     </select>
                 </div>
                 <div id="search-component-top">
                     <select
-                        value={warehouseId}
-                        onChange={(e) => onWarehouseChange(e.target.value)}
+                        value={warehouseId ?? ""}
+                        onChange={(e) => 
+                            onWarehouseChange(
+                                e.target.value === "" ? null : e.target.value
+                            )}
                     >
                         <option value ="">All warehouses</option>
                         
@@ -96,14 +94,15 @@ export function SearchControl({
                         ))}
                     </select>
                     <select
-                        value={shelfRow}
+                        value={shelfRow ?? ""}
+                        onChange={(e) =>
+                            onShelfRowChange(
+                                e.target.value === "" ? null : e.target.value
+                            )
+                        }
                     >
                         <option value="">All shelf rows</option>
-                        {warehouses?.map((warehouse) => (
-                            <option value="1">
-                                Shelf row 1
-                            </option>
-                        ))}
+                        <option value="A">Shelf A (hardcoded example)</option>
                     </select>
                 </div>
             </div>
