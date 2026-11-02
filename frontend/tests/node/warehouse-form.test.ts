@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { warehouseCreateSchema } from "../src/shared/utils/schemas/warehouse.schema.ts";
-import { buildWarehousePatch } from "../src/shared/lib/patch.ts";
+import { warehouseCreateSchema } from "../../src/shared/utils/schemas/warehouse.schema.ts";
+import { buildWarehousePatch } from "../../src/shared/lib/patch.ts";
 
 test("warehouse forms require both descriptions, allow duplicate names and patch changed fields only", () => {
   assert.deepEqual(

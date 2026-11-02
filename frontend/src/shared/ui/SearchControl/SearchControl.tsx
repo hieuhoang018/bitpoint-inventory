@@ -45,7 +45,8 @@ export function SearchControl({
         <>
             <div id="search-component-div">
                 <div id="search-component-top">
-                    <button 
+                    <button
+                        aria-label="Search"
                         type="button"
                         onClick={onCommit}
                         disabled={isDisabled}
@@ -53,6 +54,7 @@ export function SearchControl({
                         ⌕
                     </button>
                     <input
+                        aria-label="Search text input"
                         id="search-input"
                         type="text"
                         value={keyword}
@@ -83,7 +85,7 @@ export function SearchControl({
                         <option value="barcode">Search by barcode</option>
                     </select>
                 </div>
-                <div id="search-component-top">
+                <div id="search-component-bot">
                     <select
                         value={warehouseId ?? ""}
                         onChange={(e) => 

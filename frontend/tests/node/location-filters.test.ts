@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ItemView } from "../src/shared/model/views.ts";
+import type { ItemView } from "../../src/shared/model/views.ts";
 import type {
   FilterOption,
   LocationFilters,
-} from "../src/features/inventory/model.ts";
-import { selectMatchingLocations } from "../src/features/inventory/lib/selectMatchingLocations.ts";
-import { buildFilterOptions } from "../src/features/inventory/lib/buildFilterOptions.ts";
-import { sortInventoryItems } from "../src/features/inventory/lib/sortInventoryItems.ts";
-import { parseInventoryQuery } from "../src/app/routing/inventoryQuery.ts";
+} from "../../src/features/inventory/model.ts";
+import { selectMatchingLocations } from "../../src/features/inventory/lib/selectMatchingLocations.ts";
+import { buildFilterOptions } from "../../src/features/inventory/lib/buildFilterOptions.ts";
+import { sortInventoryItems } from "../../src/features/inventory/lib/sortInventoryItems.ts";
+import { parseInventoryQuery } from "../../src/app/routing/inventoryQuery.ts";
 import {
   filterItems,
   filterWarehouses,
   largeWarehouseId,
-} from "./fixtures/location-filter-fixtures.ts";
+} from "../fixtures/location-filter-fixtures.ts";
 
 const noFilters: LocationFilters = Object.freeze({
   warehouseId: null,

@@ -17,7 +17,7 @@ let DemoInventoryProvider;
 
 before(async () => {
   server = await createServer({
-    root: fileURLToPath(new URL("../", import.meta.url)),
+    root: fileURLToPath(new URL("../../", import.meta.url)),
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     logLevel: "error",
   });
