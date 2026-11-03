@@ -110,34 +110,6 @@ export function InventoryResults({
         <div className="inventory-results__search panel">
           {search.controls}
           <p className="inventory-results__criteria text-muted">{criteria}</p>
-          {(hasQuery || hasFilters) && (
-            <div className="inventory-results__actions">
-              {hasQuery && search.onClearSearch && (
-                <button
-                  type="button"
-                  onClick={() => reset(search.onClearSearch!)}
-                >
-                  Clear search
-                </button>
-              )}
-              {hasFilters && search.onClearFilters && (
-                <button
-                  type="button"
-                  onClick={() => reset(search.onClearFilters!)}
-                >
-                  Clear filters
-                </button>
-              )}
-              {(hasQuery && hasFilters) && (
-                <button
-                  type="button"
-                  onClick={() => reset(search.onReset)}
-                >
-                  Clear search and filters
-                </button>
-              )}
-            </div>
-          )}
         </div>
       )}
       <section

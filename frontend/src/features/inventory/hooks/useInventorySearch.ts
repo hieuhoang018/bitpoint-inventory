@@ -42,20 +42,26 @@ export function useInventorySearch() {
         );
     };
 
-    const handleClear = () => {
-        setKeyword("");
-
+    const handleClearFilters = () => {
         update(
             {
-                q: ""
+                searchMode: "all",
+                sort: "name-asc",
+                warehouseId: null,
+                shelfRow: null
             },
             false
         );
     };
 
-    const handleClearFilters = () => {
+    const handleClearAll = () => {
+        setKeyword("");
+
         update(
             {
+                q: "",
+                searchMode: "all",
+                sort: "name-asc",
                 warehouseId: null,
                 shelfRow: null
             },
@@ -96,6 +102,6 @@ export function useInventorySearch() {
         handleClearInput,
         handleClearSearch,
         handleClearFilters,
-        handleClear
+        handleClearAll
     };
 }

@@ -9,7 +9,10 @@ export interface SearchControlProps {
     readonly warehouseId: string | null;
     readonly shelfRow: string | null;
     readonly keyword: string;
+    readonly query: string;
     readonly mode: SearchMode;
+    readonly sort: "name-asc" | "name-desc";
+
     readonly busy?: boolean;
     readonly disabled?: boolean;
 
@@ -18,8 +21,11 @@ export interface SearchControlProps {
     readonly onWarehouseChange: (warehouseId: string | null) => void;
     readonly onShelfRowChange: (shelfRow: string | null) => void;
     readonly onCommit: () => void; // Search clicked or entered
-    readonly onClear: () => void; // Clear search and search criteria
-    readonly onClearInput: () => void; // Clear search input only
+    
+    readonly onClearInput: () => void; // Clear search input field only (not concrete search)
+    readonly onClearFilters:() => void; // Clear warehouse related filters and sort
+    readonly onClearSearch: () => void; // Clear search input and warehouse related filters and sort
+    readonly onClearAll: () => void; // Clear search input and warehouse related filters and sort
 }
 
 export function SearchControl({
@@ -28,7 +34,9 @@ export function SearchControl({
     warehouseId,
     shelfRow,
     keyword,
+    query,
     mode,
+    sort,
     busy = false,
     disabled = false,
     onChange,
@@ -36,10 +44,18 @@ export function SearchControl({
     onWarehouseChange,
     onShelfRowChange,
     onCommit,
-    onClear,
-    onClearInput
+    onClearInput,
+    onClearFilters,
+    onClearSearch,
+    onClearAll
 }: SearchControlProps) {
     const isDisabled = disabled || busy;
+    const hasSearch = query.trim() !== "";
+    const hasFilters = 
+        warehouseId !== null ||
+        shelfRow !== null ||
+        sort !== "name-asc" ||
+        mode !== "all";
 
     return (
         <>
@@ -85,7 +101,7 @@ export function SearchControl({
                         <option value="barcode">Search by barcode</option>
                     </select>
                 </div>
-                <div id="search-component-bot">
+                <div id="search-component-mid">
                     <select
                         value={warehouseId ?? ""}
                         onChange={(e) => 
@@ -117,6 +133,37 @@ export function SearchControl({
                             </option>
                         ))}
                     </select>
+                </div>
+                <div id="search-component-bot">
+                    <div>
+                        <label htmlFor="search-sort-clears">Adjust search parameters:</label>
+                    </div>
+                    <div id="search-sort-clears">
+                        {(hasSearch && hasFilters) && (
+                            <button
+                                type="button"
+                                onClick={() => onClearAll()}
+                            >
+                                Clear search and filters
+                            </button>
+                        )}
+                        {hasSearch && (
+                            <button
+                                type="button"
+                                onClick={() => onClearSearch()}
+                            >
+                                Clear search
+                            </button>
+                        )}
+                        {hasFilters && (
+                            <button
+                                type="button"
+                                onClick={() => onClearFilters()}
+                            >
+                                Clear filters
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
         </>

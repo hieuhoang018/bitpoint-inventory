@@ -1,5 +1,4 @@
 import { type ReactNode } from "react";
-import { showsCollection } from "@/shared/ui";
 import { SearchControl } from "@/shared/ui/SearchControl/SearchControl";
 import { useInventorySearch } from "./hooks/useInventorySearch";
 import { type InventoryResultsProps,
@@ -37,10 +36,11 @@ export function InventoryPageContainer({
     setWarehouseId,
     setShelfRow,
     setSort,
-    handleClear,
     handleClearInput,
-    handleCommit,
-    handleClearFilters
+    handleClearSearch,
+    handleClearFilters,
+    handleClearAll,
+    handleCommit
   } = useInventorySearch();
 
   const filters: LocationFilters = {
@@ -79,8 +79,10 @@ export function InventoryPageContainer({
         }
         warehouseId={filters.warehouseId}
         shelfRow={shelfRow}
+        query={query}
         keyword={keyword}
         mode={mode}
+        sort={sort}
         busy={false}
         disabled={false}
         onChange={setKeyword}
@@ -88,16 +90,17 @@ export function InventoryPageContainer({
         onWarehouseChange={setWarehouseId}
         onShelfRowChange={setShelfRow}
         onCommit={handleCommit}
-        onClear={handleClear}
         onClearInput={handleClearInput}
+        onClearFilters={handleClearFilters}
+        onClearSearch={handleClearSearch}
+        onClearAll={handleClearAll}
       />
     ),
     searchInputId: "search-input",
     sort,
     onSortChange: setSort,
-    onReset: handleClear,
-    onClearSearch: handleClear,
-    onClearFilters: handleClearFilters
+    onClearFilters: handleClearFilters,
+    onReset: handleClearAll
   };
 
   const searchedItems = selectItemsBySearch(
