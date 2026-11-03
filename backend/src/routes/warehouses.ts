@@ -51,7 +51,10 @@ router.get("/:id", async (req: Request, res: Response) => {
     }
 
     return res.status(200).json(result.rows[0]);
-  } catch (error) {
+  } catch (error: any) {
+    if (error.code === "22003") {
+    return res.status(400).json({ error: "The ID is invalid. ID is too big." });
+  }
     console.error(error);
     return res.status(500).json({ error: "Internal server error" });
   }
@@ -74,8 +77,7 @@ router.patch("/:id", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Nothing to update." });
   }
 
-  // a field that is given must be a non-empty string (null is rejected too). Needs testing, not sure if it works as intended.
-  // IF fails when name or loc is undefined, ie. not sent?
+  // a field that is given must be a non-empty string (null is rejected too).
   if (name !== undefined && (typeof name !== "string" || !name.trim())) {
     return res.status(400).json({ error: "The ID is invalid (ID must be an integer), or a required field (name or location) is set to null." });
   }
@@ -111,10 +113,9 @@ router.patch("/:id", async (req: Request, res: Response) => {
 
 // create a new warehouse
 router.post("/", async (req: Request, res: Response) => {
-  const { name, location } = req.body;
-
-  // check mandatory info (both name and loc)
-  if (typeof name !== "string" || typeof location !== "string") {
+  const { name, location } = req.body ?? {};
+  // check mandatory info (both name and loc aswell as non-empty strings)
+  if (typeof name !== "string" || !name.trim() || typeof location !== "string" || !location.trim()) {
     return res
       .status(400)
       .json({ error: "Required data is missing or invalid." });
@@ -147,11 +148,12 @@ router.post("/", async (req: Request, res: Response) => {
   }
 });
 
-// TODO: Should warehouse delete regardless of existing inventory, or only allow deletion if there
-// are no references to this particular warehouse in the db?
+
 router.delete("/:id", async (req: Request, res: Response) => {
   const id = req.params.id;
-
+  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+  return res.status(400).json({ error: "The ID is invalid. ID must be an integer." });
+}
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -177,14 +179,19 @@ router.delete("/:id", async (req: Request, res: Response) => {
     return res
       .status(204)
       .json({ message: "The item was successfully deleted." });
-  } catch (error) {
-    await client.query("ROLLBACK");
 
-    console.error(error);
+      // Check if the DB has references to the warehouse, as POSTGRES doenst allow deletion if
+      // it has references.
+  } catch (error: any) {
+    try { await client.query("ROLLBACK"); } catch (e) { console.error(e); }
 
-    return res.status(500).json({
-      error: "Internal server error",
+    if (error.code === "23503") {
+    return res.status(409).json({
+      error: "The warehouse cannot be deleted because it still has items stored in it.",
     });
+  }
+  console.error(error);
+  return res.status(500).json({ error: "Internal server error" });
   } finally {
     client.release();
   }
