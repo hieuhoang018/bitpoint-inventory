@@ -5,27 +5,25 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const fixturePath = fileURLToPath(
-    new URL("../fixtures/test.webp", import.meta.url)
-)
+  new URL("../fixtures/test.webp", import.meta.url),
+);
 
 describe("GET /api/images/1/test.webp", () => {
-    it("returns the requested image", async () => {
-        const response = await request(app)
-            .get("/api/images/1/test.webp");
+  it("returns the requested image", async () => {
+    const response = await request(app).get("/api/images/1/test.webp");
 
-        const expectedImage = await readFile(fixturePath);
+    const expectedImage = await readFile(fixturePath);
 
-        expect(response.status).toBe(200);
-        expect(response.headers["content-type"]).toContain("image/webp");
-        expect(response.body).toEqual(expectedImage);
-    });
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("image/webp");
+    expect(response.body).toEqual(expectedImage);
+  });
 });
 
 describe("GET /api/images/999999/no-image.webp", () => {
-    it("returns 404 not found", async () => {
-        const response = await request(app)
-            .get("/api/images/999999/no-image.webp");
+  it("returns 404 not found", async () => {
+    const response = await request(app).get("/api/images/999999/no-image.webp");
 
-        expect(response.status).toBe(404);
-    });
+    expect(response.status).toBe(404);
+  });
 });

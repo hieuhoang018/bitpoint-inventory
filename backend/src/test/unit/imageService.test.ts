@@ -1,72 +1,76 @@
 import { describe, it, expect, afterAll } from "vitest";
 import { readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
-import { saveImage, deleteImage, cleanupImageDirectory } from "../../services/imageService.js";
+import {
+  saveImage,
+  deleteImage,
+  cleanupImageDirectory,
+} from "../../services/imageService.js";
 import { fileURLToPath } from "node:url";
 
 const fixturePath = fileURLToPath(
-    new URL("../fixtures/test.webp", import.meta.url)
-)
+  new URL("../fixtures/test.webp", import.meta.url),
+);
 
 const imagesFolderPath = process.env.IMAGES_FOLDER_PATH;
 
 describe("saveImage", () => {
-    afterAll(async () => {
-        await rm(path.join(imagesFolderPath!, "999"), {
-            recursive: true,
-            force: true // Force to ignore the deletion if directory does not exist anymore.
-        });
+  afterAll(async () => {
+    await rm(path.join(imagesFolderPath!, "999"), {
+      recursive: true,
+      force: true, // Force to ignore the deletion if directory does not exist anymore.
     });
-    
-    it("saves an image to the filesystem", async () => {
-        const image = await readFile(fixturePath);
+  });
 
-        const saved = await saveImage(999, "unit-test.webp", image);
+  it("saves an image to the filesystem", async () => {
+    const image = await readFile(fixturePath);
 
-        expect(saved).toBe(true);
+    const saved = await saveImage(999, "unit-test.webp", image);
 
-        const savedPath = path.join(imagesFolderPath!, "999", "unit-test.webp");
-        const savedImage = await readFile(savedPath);
+    expect(saved).toBe(true);
 
-        expect(savedImage.equals(image)).toBe(true);
-    });
+    const savedPath = path.join(imagesFolderPath!, "999", "unit-test.webp");
+    const savedImage = await readFile(savedPath);
 
-    it("does not delete a directory containing images", async () => {
-        const image = await readFile(fixturePath);
+    expect(savedImage.equals(image)).toBe(true);
+  });
 
-        await saveImage(999, "unit-test.webp", image);
-        await cleanupImageDirectory(999);
+  it("does not delete a directory containing images", async () => {
+    const image = await readFile(fixturePath);
 
-        const savedPath = path.join(imagesFolderPath!, "999", "unit-test.webp");
+    await saveImage(999, "unit-test.webp", image);
+    await cleanupImageDirectory(999);
 
-        // Expect image to still exist
-        const savedImage = await readFile(savedPath);
-        expect(savedImage.equals(image)).toBe(true);
-    });
+    const savedPath = path.join(imagesFolderPath!, "999", "unit-test.webp");
 
-    it("deletes an image from the filesystem", async () => {
-        const deleted = await deleteImage(999, "unit-test.webp");
+    // Expect image to still exist
+    const savedImage = await readFile(savedPath);
+    expect(savedImage.equals(image)).toBe(true);
+  });
 
-        expect(deleted).toBe(true);
+  it("deletes an image from the filesystem", async () => {
+    const deleted = await deleteImage(999, "unit-test.webp");
 
-        const savedPath = path.join(imagesFolderPath!, "999", "unit-test.webp");
+    expect(deleted).toBe(true);
 
-        // Expect file to not exist anymore
-        await expect(readFile(savedPath)).rejects.toThrow();
-    });
+    const savedPath = path.join(imagesFolderPath!, "999", "unit-test.webp");
 
-    it("deletes an empty image directory", async () => {
-        const imageDirectory = path.join(imagesFolderPath!, "999");
+    // Expect file to not exist anymore
+    await expect(readFile(savedPath)).rejects.toThrow();
+  });
 
-        await cleanupImageDirectory(999);
+  it("deletes an empty image directory", async () => {
+    const imageDirectory = path.join(imagesFolderPath!, "999");
 
-        // Expect directory to no longer exist
-        await expect(readdir(imageDirectory)).rejects.toThrow();
-    });
+    await cleanupImageDirectory(999);
 
-    it("returns false when the image does not exist", async () => {
-        const deleted = await deleteImage(999, "nonexistent.webp");
+    // Expect directory to no longer exist
+    await expect(readdir(imageDirectory)).rejects.toThrow();
+  });
 
-        expect(deleted).toBe(false);
-    });
+  it("returns false when the image does not exist", async () => {
+    const deleted = await deleteImage(999, "nonexistent.webp");
+
+    expect(deleted).toBe(false);
+  });
 });
