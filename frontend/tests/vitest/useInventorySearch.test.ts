@@ -115,6 +115,8 @@ describe("useInventorySearch", () => {
         {
           warehouseId: null,
           shelfRow: null,
+          searchMode: "all",
+          sort: "name-asc",
         },
         false,
       ],

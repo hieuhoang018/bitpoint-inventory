@@ -50,7 +50,7 @@ export function SearchControl({
     onClearAll
 }: SearchControlProps) {
     const isDisabled = disabled || busy;
-    const hasSearch = query.trim() !== "";
+    const hasSearch = query?.trim() !== "";
     const hasFilters = 
         warehouseId !== null ||
         shelfRow !== null ||
@@ -102,7 +102,11 @@ export function SearchControl({
                     </select>
                 </div>
                 <div id="search-component-mid">
-                    <select
+                    <div id="search-mid-sort-label">
+                        <label htmlFor="search-mid-sort">Sort by:</label>
+                    </div>
+                    <div id="search-mid-sort">
+                        <select
                         value={warehouseId ?? ""}
                         onChange={(e) => 
                             onWarehouseChange(
@@ -119,6 +123,7 @@ export function SearchControl({
                     </select>
                     <select
                         value={shelfRow ?? ""}
+                        disabled={warehouseId === null}
                         onChange={(e) =>
                             onShelfRowChange(
                                 e.target.value === "" ? null : e.target.value
@@ -133,38 +138,41 @@ export function SearchControl({
                             </option>
                         ))}
                     </select>
-                </div>
-                <div id="search-component-bot">
-                    <div>
-                        <label htmlFor="search-sort-clears">Adjust search parameters:</label>
-                    </div>
-                    <div id="search-sort-clears">
-                        {(hasSearch && hasFilters) && (
-                            <button
-                                type="button"
-                                onClick={() => onClearAll()}
-                            >
-                                Clear search and filters
-                            </button>
-                        )}
-                        {hasSearch && (
-                            <button
-                                type="button"
-                                onClick={() => onClearSearch()}
-                            >
-                                Clear search
-                            </button>
-                        )}
-                        {hasFilters && (
-                            <button
-                                type="button"
-                                onClick={() => onClearFilters()}
-                            >
-                                Clear filters
-                            </button>
-                        )}
                     </div>
                 </div>
+                {(hasSearch || hasFilters) && (
+                <div id="search-component-bot">                    
+                        <div> 
+                            <label htmlFor="search-sort-clears">Clear search parameters:</label>
+                        </div>
+                        <div id="search-sort-clears">
+                            {(hasSearch && hasFilters) && (
+                                <button
+                                    type="button"
+                                    onClick={() => onClearAll()}
+                                >
+                                    Clear search and filters
+                                </button>
+                            )}
+                            {hasSearch && (
+                                <button
+                                    type="button"
+                                    onClick={() => onClearSearch()}
+                                >
+                                    Clear search
+                                </button>
+                            )}
+                            {hasFilters && (
+                                <button
+                                    type="button"
+                                    onClick={() => onClearFilters()}
+                                >
+                                    Clear filters
+                                </button>
+                            )}
+                        </div>
+                </div>
+                )}
             </div>
         </>
     );

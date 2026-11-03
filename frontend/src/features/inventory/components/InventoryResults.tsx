@@ -45,19 +45,17 @@ export function InventoryResults({
   );
   const hasQuery = Boolean(search?.query.trim());
   const hasFilters = Boolean(search?.filters.length);
-  const scope = search?.warehouseScope;
-  const filtered = hasQuery || hasFilters || Boolean(scope);
+  const filtered = hasQuery || hasFilters;
   const globallyEmpty = allItems
     ? allItems.length === 0
     : !filtered && items.length === 0;
   const criteria = search
     ? [
         hasQuery ? `${search.modeLabel}: “${search.query}”` : "All items",
-        ...(scope
-          ? [`${scope.name ?? "Warehouse"} · Warehouse ID ${scope.id}`]
-          : []),
-        ...search.filters.map((filter) => `${filter.label}: “${filter.value}”`),
-      ].join(" · ")
+        ...search.filters.map(
+          (filter) => `${filter.label}: ${filter.value}`
+        ),
+      ].join(", ")
     : "All items";
   const counts = `${items.length} item record${items.length === 1 ? "" : "s"} · ${locationCount} matching location${locationCount === 1 ? "" : "s"}`;
   const announcement = useResultAnnouncement(
@@ -109,7 +107,7 @@ export function InventoryResults({
       {search && (
         <div className="inventory-results__search panel">
           {search.controls}
-          <p className="inventory-results__criteria text-muted">{criteria}</p>
+          <p className="inventory-results__criteria text-muted">Search with parameters {criteria}:</p>
         </div>
       )}
       <section
@@ -194,15 +192,8 @@ export function InventoryResults({
                 search && (
                   <>
                     <button type="button" onClick={() => reset(search.onReset)}>
-                      {scope
-                        ? "Clear search and shelf filters"
-                        : "Clear search and filters"}
+                      Show all items by clearing search and filters
                     </button>
-                    {scope && search.browseAllItemsHref && (
-                      <Link to={search.browseAllItemsHref}>
-                        Browse all items
-                      </Link>
-                    )}
                   </>
                 )
               }

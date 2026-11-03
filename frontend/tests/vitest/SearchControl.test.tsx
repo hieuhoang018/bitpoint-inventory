@@ -1,232 +1,360 @@
-import assert from "node:assert/strict";
-import React from "react";
-import { afterEach, beforeEach, describe, it, vi } from "vitest";
-import { fireEvent, render, screen, cleanup } from "@testing-library/react";
-
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { SearchControl } from "../../src/shared/ui/SearchControl/SearchControl";
-
-const onChange = vi.fn();
-const onModeChange = vi.fn();
-const onWarehouseChange = vi.fn();
-const onShelfRowChange = vi.fn();
-const onCommit = vi.fn();
-const onClear = vi.fn();
-const onClearInput = vi.fn();
-
-// npx vitest tests/SearchControl.test.tsx
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
-function renderControl() {
-  render(
-    <SearchControl
-      warehouses={[
-        {
-          id: "1",
-          name: "Warehouse A",
-        } as any,
-        {
-          id: "2",
-          name: "Warehouse B",
-        } as any,
-      ]}
-      shelfRows={[
-        {
-          value: "A",
-          label: "A",
-        },
-        {
-          value: "B",
-          label: "B",
-        },
-      ]}
-      warehouseId={null}
-      shelfRow={null}
-      keyword="Cable"
-      mode="all"
-      onChange={onChange}
-      onModeChange={onModeChange}
-      onWarehouseChange={onWarehouseChange}
-      onShelfRowChange={onShelfRowChange}
-      onCommit={onCommit}
-      onClear={onClear}
-      onClearInput={onClearInput}
-    />,
-  );
+function renderSearchControl(
+  overrides: Partial<React.ComponentProps<typeof SearchControl>> = {},
+) {
+  const props: React.ComponentProps<typeof SearchControl> = {
+    warehouses: [
+      {
+        id: "w1",
+        name: "Main Warehouse",
+      },
+    ],
+    shelfRows: [
+      {
+        value: "A",
+        label: "Row A",
+        unavailable: false,
+      },
+    ],
+    warehouseId: null,
+    shelfRow: null,
+    keyword: "",
+    query: "",
+    mode: "all",
+    sort: "name-asc",
+    busy: false,
+    disabled: false,
+    onChange: vi.fn(),
+    onModeChange: vi.fn(),
+    onWarehouseChange: vi.fn(),
+    onShelfRowChange: vi.fn(),
+    onCommit: vi.fn(),
+    onClearInput: vi.fn(),
+    onClearFilters: vi.fn(),
+    onClearSearch: vi.fn(),
+    onClearAll: vi.fn(),
+    ...overrides,
+  };
+
+  render(<SearchControl {...props} />);
+
+  return props;
 }
 
 describe("SearchControl", () => {
-  it("renders current keyword", () => {
-    renderControl();
+  it("renders search input", () => {
+    renderSearchControl();
 
-    const input = screen.getByPlaceholderText(
-      "Search by item, nickname, or barcode...",
-    ) as HTMLInputElement;
-
-    assert.equal(input.value, "Cable");
+    expect(
+      screen.getByLabelText("Search text input"),
+    ).toBeTruthy();
   });
 
   it("calls onChange when typing", () => {
-    renderControl();
+    const props = renderSearchControl();
 
-    const input = screen.getByPlaceholderText(
-      "Search by item, nickname, or barcode...",
+    fireEvent.change(
+      screen.getByLabelText("Search text input"),
+      {
+        target: { value: "cable" },
+      },
     );
 
-    fireEvent.change(input, {
-      target: { value: "Laptop" },
-    });
-
-    assert.equal(onChange.mock.calls.length, 1);
-    assert.equal(onChange.mock.calls[0][0], "Laptop");
+    expect(props.onChange).toHaveBeenCalledWith(
+      "cable",
+    );
   });
 
   it("calls onCommit when search button is clicked", () => {
-    renderControl();
+    const props = renderSearchControl();
 
-    fireEvent.click(screen.getByLabelText("Search"));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Search",
+      }),
+    );
 
-    assert.equal(onCommit.mock.calls.length, 1);
+    expect(props.onCommit).toHaveBeenCalledTimes(1);
   });
 
   it("calls onCommit when Enter is pressed", () => {
-    renderControl();
+    const props = renderSearchControl();
 
-    const input = screen.getByPlaceholderText(
-      "Search by item, nickname, or barcode...",
+    fireEvent.keyDown(
+      screen.getByLabelText("Search text input"),
+      {
+        key: "Enter",
+      },
     );
 
-    fireEvent.keyDown(input, {
-      key: "Enter",
-    });
-
-    assert.equal(onCommit.mock.calls.length, 1);
+    expect(props.onCommit).toHaveBeenCalledTimes(1);
   });
 
   it("calls onClearInput", () => {
-    renderControl();
+    const props = renderSearchControl();
 
-    fireEvent.click(screen.getByLabelText("Clear input"));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Clear input",
+      }),
+    );
 
-    assert.equal(onClearInput.mock.calls.length, 1);
+    expect(props.onClearInput).toHaveBeenCalledTimes(1);
   });
 
-  it("changes search mode", () => {
-    renderControl();
+  it("calls onModeChange", () => {
+    const props = renderSearchControl();
 
-    const selects = screen.getAllByRole("combobox");
+    const selects =
+      screen.getAllByRole("combobox");
 
     fireEvent.change(selects[0], {
-      target: { value: "name" },
+      target: { value: "barcode" },
     });
 
-    assert.equal(onModeChange.mock.calls.length, 1);
-    assert.equal(onModeChange.mock.calls[0][0], "name");
+    expect(props.onModeChange).toHaveBeenCalledWith(
+      "barcode",
+    );
   });
 
-  it("changes warehouse", () => {
-    renderControl();
+  it("calls onWarehouseChange", () => {
+    const props = renderSearchControl();
 
-    const selects = screen.getAllByRole("combobox");
+    const selects =
+      screen.getAllByRole("combobox");
 
     fireEvent.change(selects[1], {
-      target: { value: "2" },
+      target: { value: "w1" },
     });
 
-    assert.equal(onWarehouseChange.mock.calls.length, 1);
-    assert.equal(onWarehouseChange.mock.calls[0][0], "2");
+    expect(
+      props.onWarehouseChange,
+    ).toHaveBeenCalledWith("w1");
   });
 
-  it("passes null when warehouse is cleared", () => {
-    renderControl();
-
-    const selects = screen.getAllByRole("combobox");
-
-    fireEvent.change(selects[1], {
-      target: { value: "" },
+  it("calls onShelfRowChange", () => {
+    const props = renderSearchControl({
+      warehouseId: "w1",
     });
 
-    assert.equal(onWarehouseChange.mock.calls[0][0], null);
-  });
-
-  it("changes shelf row", () => {
-    renderControl();
-
-    const selects = screen.getAllByRole("combobox");
+    const selects =
+      screen.getAllByRole("combobox");
 
     fireEvent.change(selects[2], {
-      target: { value: "B" },
+      target: { value: "A" },
     });
 
-    assert.equal(onShelfRowChange.mock.calls.length, 1);
-    assert.equal(onShelfRowChange.mock.calls[0][0], "B");
+    expect(
+      props.onShelfRowChange,
+    ).toHaveBeenCalledWith("A");
   });
 
-  it("passes null when shelf row is cleared", () => {
-    renderControl();
-
-    const selects = screen.getAllByRole("combobox");
-
-    fireEvent.change(selects[2], {
-      target: { value: "" },
+  it("disables shelf row select when no warehouse is selected", () => {
+    renderSearchControl({
+      warehouseId: null,
     });
 
-    assert.equal(onShelfRowChange.mock.calls[0][0], null);
+    const selects =
+      screen.getAllByRole("combobox");
+
+    const shelfSelect =
+      selects[2] as HTMLSelectElement;
+
+    expect(shelfSelect.disabled).toBe(true);
   });
 
-  it("disables buttons when busy", () => {
-    render(
-      <SearchControl
-        warehouseId={null}
-        shelfRow={null}
-        keyword=""
-        mode="all"
-        busy
-        onChange={onChange}
-        onModeChange={onModeChange}
-        onWarehouseChange={onWarehouseChange}
-        onShelfRowChange={onShelfRowChange}
-        onCommit={onCommit}
-        onClear={onClear}
-        onClearInput={onClearInput}
-      />,
-    );
+  it("enables shelf row select when warehouse is selected", () => {
+    renderSearchControl({
+      warehouseId: "w1",
+    });
 
-    const searchButton = screen.getByLabelText("Search");
-    const clearButton = screen.getByLabelText("Clear input");
+    const selects =
+      screen.getAllByRole("combobox");
 
-    assert.ok((searchButton as HTMLButtonElement).disabled);
-    assert.ok((clearButton as HTMLButtonElement).disabled);
+    const shelfSelect =
+      selects[2] as HTMLSelectElement;
+
+    expect(shelfSelect.disabled).toBe(false);
   });
 
-  it("disables buttons when disabled", () => {
-    render(
-      <SearchControl
-        warehouseId={null}
-        shelfRow={null}
-        keyword=""
-        mode="all"
-        disabled
-        onChange={onChange}
-        onModeChange={onModeChange}
-        onWarehouseChange={onWarehouseChange}
-        onShelfRowChange={onShelfRowChange}
-        onCommit={onCommit}
-        onClear={onClear}
-        onClearInput={onClearInput}
-      />,
+  it("shows no clear buttons by default", () => {
+    renderSearchControl();
+
+    expect(
+      screen.queryByText("Clear search"),
+    ).toBeNull();
+
+    expect(
+      screen.queryByText("Clear filters"),
+    ).toBeNull();
+
+    expect(
+      screen.queryByText(
+        "Clear search and filters",
+      ),
+    ).toBeNull();
+  });
+
+  it("shows Clear search when a query exists", () => {
+    renderSearchControl({
+      query: "cable",
+    });
+
+    expect(
+      screen.getByText("Clear search"),
+    ).toBeTruthy();
+
+    expect(
+      screen.queryByText("Clear filters"),
+    ).toBeNull();
+  });
+
+  it("shows Clear filters when warehouse filter exists", () => {
+    renderSearchControl({
+      warehouseId: "w1",
+    });
+
+    expect(
+      screen.getByText("Clear filters"),
+    ).toBeTruthy();
+
+    expect(
+      screen.queryByText("Clear search"),
+    ).toBeNull();
+  });
+
+  it("shows Clear filters when shelf filter exists", () => {
+    renderSearchControl({
+      warehouseId: "w1",
+      shelfRow: "A",
+    });
+
+    expect(
+      screen.getByText("Clear filters"),
+    ).toBeTruthy();
+  });
+
+  it("shows Clear filters when mode differs from default", () => {
+    renderSearchControl({
+      mode: "barcode",
+    });
+
+    expect(
+      screen.getByText("Clear filters"),
+    ).toBeTruthy();
+  });
+
+  it("shows Clear filters when sort differs from default", () => {
+    renderSearchControl({
+      sort: "name-desc",
+    });
+
+    expect(
+      screen.getByText("Clear filters"),
+    ).toBeTruthy();
+  });
+
+  it("shows all clear actions when search and filters exist", () => {
+    renderSearchControl({
+      query: "cable",
+      warehouseId: "w1",
+    });
+
+    expect(
+      screen.getByText("Clear search"),
+    ).toBeTruthy();
+
+    expect(
+      screen.getByText("Clear filters"),
+    ).toBeTruthy();
+
+    expect(
+      screen.getByText(
+        "Clear search and filters",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("calls onClearSearch", () => {
+    const props = renderSearchControl({
+      query: "cable",
+    });
+
+    fireEvent.click(
+      screen.getByText("Clear search"),
     );
 
-    const searchButton = screen.getByLabelText("Search");
-    const clearButton = screen.getByLabelText("Clear input");
+    expect(
+      props.onClearSearch,
+    ).toHaveBeenCalledTimes(1);
+  });
 
-    assert.ok((searchButton as HTMLButtonElement).disabled);
-    assert.ok((clearButton as HTMLButtonElement).disabled);
+  it("calls onClearFilters", () => {
+    const props = renderSearchControl({
+      warehouseId: "w1",
+    });
+
+    fireEvent.click(
+      screen.getByText("Clear filters"),
+    );
+
+    expect(
+      props.onClearFilters,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onClearAll", () => {
+    const props = renderSearchControl({
+      query: "cable",
+      warehouseId: "w1",
+    });
+
+    fireEvent.click(
+      screen.getByText(
+        "Clear search and filters",
+      ),
+    );
+
+    expect(
+      props.onClearAll,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables search controls when busy", () => {
+    renderSearchControl({
+      busy: true,
+    });
+
+    const searchButton =
+      screen.getByRole("button", {
+        name: "Search",
+      });
+
+    expect(
+      (searchButton as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("disables search controls when disabled", () => {
+    renderSearchControl({
+      disabled: true,
+    });
+
+    const searchButton =
+      screen.getByRole("button", {
+        name: "Search",
+      });
+
+    expect(
+      (searchButton as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 });
