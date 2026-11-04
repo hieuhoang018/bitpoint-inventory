@@ -227,7 +227,7 @@ router.post("/", async (req: Request, res: Response) => {
 
   if (!Array.isArray(nicknames) || !Array.isArray(images)) {
     return res.status(400).json({
-      error: "Nicknames and images must be arrays.",
+      error: "Nicknames and image paths must be arrays.",
     });
   }
 
