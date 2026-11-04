@@ -25,7 +25,7 @@ describe("selectItemsByLocationFilters", () => {
         id: "1",
         locations: [{ id: "loc1" }],
       },
-    ] as any;
+    ];
 
     const result = selectItemsByLocationFilters(
       items,
@@ -52,7 +52,7 @@ describe("selectItemsByLocationFilters", () => {
         id: "1",
         locations,
       },
-    ] as any;
+    ];
 
     const filters = {
       warehouseId: "1",
@@ -62,7 +62,7 @@ describe("selectItemsByLocationFilters", () => {
     };
 
     mockSelectMatchingLocations.mockReturnValue(
-      locations as any,
+      locations
     );
 
     selectItemsByLocationFilters(
@@ -92,7 +92,7 @@ describe("selectItemsByLocationFilters", () => {
     ];
 
     mockSelectMatchingLocations.mockReturnValue(
-      matchedLocations as any,
+      matchedLocations
     );
 
     const result =
@@ -105,7 +105,7 @@ describe("selectItemsByLocationFilters", () => {
               { id: "loc2" },
             ],
           },
-        ] as any,
+        ],
         {
           warehouseId: "1",
           shelfRow: null,
@@ -130,7 +130,7 @@ describe("selectItemsByLocationFilters", () => {
             id: "1",
             locations: [{ id: "loc1" }],
           },
-        ] as any,
+        ],
         {
           warehouseId: "1",
           shelfRow: null,
@@ -144,7 +144,7 @@ describe("selectItemsByLocationFilters", () => {
 
   it("keeps only items that have matching locations", () => {
     mockSelectMatchingLocations
-      .mockReturnValueOnce([{ id: "loc1" }] as any)
+      .mockReturnValueOnce([{ id: "loc1" }])
       .mockReturnValueOnce([]);
 
     const result =
@@ -158,7 +158,7 @@ describe("selectItemsByLocationFilters", () => {
             id: "2",
             locations: [{ id: "loc2" }],
           },
-        ] as any,
+        ],
         {
           warehouseId: "1",
           shelfRow: null,
