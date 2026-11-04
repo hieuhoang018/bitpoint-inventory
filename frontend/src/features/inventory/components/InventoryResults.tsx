@@ -1,5 +1,4 @@
 import { useEffect, type MouseEvent, type ReactNode } from "react";
-import { Link } from "react-router";
 import type { ItemView, WarehouseView } from "@/shared/model";
 import {
   StatusPanel,

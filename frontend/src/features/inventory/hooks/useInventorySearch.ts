@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useInventoryQueryState } from "./useInventoryQueryState";
 
 export function useInventorySearch() {
@@ -12,10 +12,13 @@ export function useInventorySearch() {
     } = useInventoryQueryState();
     
     const [keyword, setKeyword] = useState(q);
+    const [syncedQ, setSyncedQ] = useState(q);
     
-    useEffect(() => {
+    // Sync the keyword/input when URL's q changes (back/forward, clear, ...)
+    if (q !== syncedQ) {
         setKeyword(q);
-    }, [q]);
+        setSyncedQ(q);
+    }
 
     const handleCommit = () => {
         update(
