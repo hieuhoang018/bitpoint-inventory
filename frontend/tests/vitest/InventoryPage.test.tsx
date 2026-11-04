@@ -3,14 +3,41 @@ import React from "react";
 import { beforeEach, describe, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 
-import { InventoryPage } from "../../src/features/inventory/InventoryPage";
+import { InventoryPage, type InventoryPageProps } from "../../src/features/inventory/InventoryPage";
+import type { InventoryResultsProps } from "../../src/features/inventory/components/InventoryResults";
 
-let pageHeaderProps: any;
-let summaryProps: any;
-let resultsProps: any;
+type SummaryProps = { 
+  itemCount: number | null;
+  warehouseCount: number | null;
+}
+
+type MockPageHeaderProps = {
+  title: string;
+  description: string;
+  actions?: React.ReactNode;
+}
+
+let summaryProps: SummaryProps | undefined;
+let pageHeaderProps: MockPageHeaderProps | undefined;
+let resultsProps: InventoryResultsProps | undefined;
+
+const successStatus: NonNullable<InventoryPageProps["status"]> = {
+  kind: "success"
+};
+
+const search: NonNullable<InventoryPageProps["search"]> = {
+  query: "",
+  modeLabel: "all",
+  filters: [],
+  controls: null,
+  searchInputId: "search",
+  sort: "name-asc",
+  onSortChange: () => {},
+  onReset: () => {},
+};
 
 vi.mock("../../src/shared/ui", () => ({
-  PageHeader: (props: any) => {
+  PageHeader: (props: MockPageHeaderProps) => {
     pageHeaderProps = props;
     return <div>PageHeader</div>;
   },
@@ -20,7 +47,7 @@ vi.mock("../../src/shared/ui", () => ({
 vi.mock(
   "../../src/features/inventory/components/InventorySummary",
   () => ({
-    InventorySummary: (props: any) => {
+    InventorySummary: (props: SummaryProps) => {
       summaryProps = props;
       return <div>InventorySummary</div>;
     },
@@ -30,7 +57,7 @@ vi.mock(
 vi.mock(
   "../../src/features/inventory/components/InventoryResults",
   () => ({
-    InventoryResults: (props: any) => {
+    InventoryResults: (props: InventoryResultsProps) => {
       resultsProps = props;
       return <div>InventoryResults</div>;
     },
@@ -50,32 +77,33 @@ describe("InventoryPage", () => {
         items={[]}
         allItems={[]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
-    assert.equal(pageHeaderProps.title, "All items");
-    assert.equal(
-      pageHeaderProps.description,
-      "Find what you need and every recorded storage location.",
+    assert.equal(pageHeaderProps!.title, "All items");
+    assert.equal(pageHeaderProps!.description,
+      "Find what you need and every recorded storage location."
     );
   });
 
   it("uses allItems count when available", () => {
     render(
       <InventoryPage
-        items={[{ id: "1" }] as any}
+        items={[{ id: "1" }] as InventoryResultsProps["items"]}
         allItems={[
           { id: "1" },
           { id: "2" },
           { id: "3" },
-        ] as any}
+        ] as InventoryResultsProps["items"]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
-    assert.equal(summaryProps.itemCount, 3);
+
+
+    assert.equal(summaryProps!.itemCount, 3);
   });
 
   it("passes warehouse count", () => {
@@ -86,12 +114,12 @@ describe("InventoryPage", () => {
         warehouses={[
           { id: "1" },
           { id: "2" },
-        ] as any}
-        status={{ kind: "success" } as any}
+        ] as NonNullable<InventoryPageProps["warehouses"]>}
+        status={successStatus}
       />,
     );
 
-    assert.equal(summaryProps.warehouseCount, 2);
+    assert.equal(summaryProps!.warehouseCount, 2);
   });
 
   it("passes null warehouse count when warehouses are undefined", () => {
@@ -100,11 +128,11 @@ describe("InventoryPage", () => {
         items={[]}
         allItems={[]}
         warehouses={undefined}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
-    assert.equal(summaryProps.warehouseCount, null);
+    assert.equal(summaryProps!.warehouseCount, null);
   });
 
   it("passes InventoryResults props through", () => {
@@ -112,26 +140,20 @@ describe("InventoryPage", () => {
     const allItems = [{ id: "1" }, { id: "2" }];
     const warehouses = [{ id: "w1" }];
 
-    const search = {
-      query: "",
-      modeLabel: "all",
-      filters: [],
-    };
-
     render(
       <InventoryPage
-        items={items as any}
-        allItems={allItems as any}
-        warehouses={warehouses as any}
-        status={{ kind: "success" } as any}
-        search={search as any}
+        items={items}
+        allItems={allItems}
+        warehouses={warehouses}
+        status={successStatus}
+        search={search}
       />,
     );
 
-    assert.strictEqual(resultsProps.items, items);
-    assert.strictEqual(resultsProps.allItems, allItems);
-    assert.strictEqual(resultsProps.warehouses, warehouses);
-    assert.strictEqual(resultsProps.search, search);
+    assert.strictEqual(resultsProps!.items, items);
+    assert.strictEqual(resultsProps!.allItems, allItems);
+    assert.strictEqual(resultsProps!.warehouses, warehouses);
+    assert.strictEqual(resultsProps!.search, search);
   });
 
   it("passes actions to PageHeader", () => {
@@ -142,13 +164,13 @@ describe("InventoryPage", () => {
         items={[]}
         allItems={[]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
         actions={actions}
       />,
     );
 
     assert.strictEqual(
-      pageHeaderProps.actions,
+      pageHeaderProps!.actions,
       actions,
     );
   });
@@ -161,13 +183,13 @@ describe("InventoryPage", () => {
         items={[]}
         allItems={[]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
         actions={actions}
       />,
     );
 
     assert.strictEqual(
-      resultsProps.emptyActions,
+      resultsProps!.emptyActions,
       actions,
     );
   });
@@ -181,14 +203,14 @@ describe("InventoryPage", () => {
         items={[]}
         allItems={[]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
         actions={actions}
         emptyActions={emptyActions}
       />,
     );
 
     assert.strictEqual(
-      resultsProps.emptyActions,
+      resultsProps!.emptyActions,
       emptyActions,
     );
   });
