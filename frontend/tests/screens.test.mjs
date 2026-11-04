@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
@@ -296,42 +296,61 @@ test("unsupported photograph paths produce placeholders without image requests",
   );
 });
 
-test("direct detail routes use current demo data and never trust supplied overlay origins", () => {
-  const renderRoute = (pathname) =>
-    renderToStaticMarkup(
-      createElement(
-        MemoryRouter,
-        {
-          initialEntries: [
-            {
-              pathname,
-              state: {
-                itemDetailOrigin: {
-                  session: "forged",
-                  token: "forged",
-                  url: "https://other.example",
-                },
+test("direct item details and forms render over collections without trusting supplied origins", () => {
+  const renderRoute = (pathname) => {
+    const router = createMemoryRouter(
+      [{ path: "*", element: createElement(App) }],
+      {
+        initialEntries: [
+          {
+            pathname,
+            state: {
+              itemDetailOrigin: {
+                session: "forged",
+                token: "forged",
+                url: "https://other.example",
+                background: { pathname: "/warehouses" },
               },
             },
-          ],
-        },
-        createElement(
-          DemoInventoryProvider,
-          {
-            initialData: {
-              items: [{ ...demoItems[0], name: "Current name" }],
-              warehouses: demoWarehouses,
-            },
           },
-          createElement(App),
-        ),
+        ],
+      },
+    );
+    const html = renderToStaticMarkup(
+      createElement(
+        DemoInventoryProvider,
+        {
+          initialData: {
+            items: [{ ...demoItems[0], name: "Current name" }],
+            warehouses: demoWarehouses,
+          },
+        },
+        createElement(RouterProvider, { router }),
       ),
     );
+    router.dispose();
+    return html;
+  };
   const html = renderRoute("/items/123");
   assert.match(html, /Current name/);
-  assert.doesNotMatch(html, /<dialog|inventory-table|Cordless Drill/);
-  assert.match(renderRoute("/items/999"), /Item no longer exists/);
+  assert.match(html, /<dialog[^>]*aria-label="Current name"/);
+  assert.doesNotMatch(html, /Cordless Drill|https:\/\/other\.example/);
+  for (const [pathname, title, collection] of [
+    ["/items/123", "Current name", "All items"],
+    ["/items/123/edit", "Edit item", "All items"],
+    ["/items/new", "Add item", "All items"],
+    ["/items/999", "Item no longer exists", "All items"],
+    ["/items/999/edit", "Item not found for editing", "All items"],
+    ["/warehouses/new", "Add warehouse", "Warehouses"],
+    ["/warehouses/1/edit", "Edit warehouse", "Warehouses"],
+  ]) {
+    const routeHtml = renderRoute(pathname);
+    assert.equal((routeHtml.match(/<dialog/g) ?? []).length, 1, pathname);
+    assert.match(routeHtml, new RegExp(`<dialog[^>]*aria-label="${title}"`));
+    assert.match(routeHtml, new RegExp(`<h1[^>]*>${collection}</h1>`));
+  }
   assert.match(renderRoute("/items/invalid"), /Invalid Item ID/);
+  assert.doesNotMatch(renderRoute("/items/invalid/edit"), /<dialog/);
 });
 
 const searchPresentation = (changes = {}) => ({

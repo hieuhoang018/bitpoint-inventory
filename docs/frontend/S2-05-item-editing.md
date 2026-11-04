@@ -7,6 +7,9 @@ frontend-design.md v1.1, especially §§6.3, 8.9, 8.11 and 11.1–11.5/11.9.
 
 - Edit name, barcode, price, serial number and quantity unit from details or a
   direct `/items/:itemId/edit` URL. Native modified-click/new-tab edit links work.
+  Every entry opens a modal over inventory, including reloads. Cancel and Save
+  replace editing with the detail modal; Close returns to the captured origin or
+  `/items` when there is no origin. Missing items also show modal recovery.
 - React Hook Form owns raw inputs with fixed defaults. Zod reports field errors
   without changing typed text. Invalid submissions focus the ordered summary;
   each link focuses its field, and failed fields revalidate on change.
@@ -26,8 +29,8 @@ frontend-design.md v1.1, especially §§6.3, 8.9, 8.11 and 11.1–11.5/11.9.
   keeps inputs and a persistent error. A synchronous lock prevents repeated writes.
 - Dirty Cancel/Escape, links and browser Back/Forward use `useBlocker`; Keep calls
   reset and Discard calls proceed. Confirmation replaces the active dialog's
-  content while keeping the form owner mounted. Direct forms open one confirmation
-  dialog. Keep receives initial focus; the prior control regains it on dismissal.
+  content while keeping the form owner mounted, including direct-entry forms.
+  Keep receives initial focus; the prior control regains it on dismissal.
 - The beforeunload listener is installed only while dirty or protected and removed
   after completion/unmount. It cannot guarantee recovery or prevent forced reload.
 
@@ -58,7 +61,7 @@ and [React Hook Form resolver API](https://github.com/react-hook-form/resolvers)
   no-op Save, linked errors, null/zero values, single-dialog discard, Back/Forward,
   origin query/focus restoration, cleanup, missing/invalid records, failure,
   stale reload and same-tick duplicate submits.
-- Browser checks of actual History Back/Keep/Discard/Forward and standalone errors.
+- Browser checks of actual History Back/Keep/Discard/Forward and modal errors.
 - Inspected 1280 × 900 and 320 × 740 dialog layouts. At 320 px the document has no
   horizontal overflow, form contents scroll, and Close/Cancel/Save are 44 px tall.
 

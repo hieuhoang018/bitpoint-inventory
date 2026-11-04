@@ -219,9 +219,32 @@ async function run() {
     await router.navigate("/items/123/edit");
   });
   check(
-    openDialogs() === 0 && input("name").value === "Updated drill",
-    "direct edit is standalone and reads current demo state",
+    openDialogs() === 1 &&
+      input("name").value === "Updated drill" &&
+      !!host.querySelector("table"),
+    "direct edit opens over inventory and reads current demo state",
   );
+  check(
+    host.querySelector("dialog[open]")?.contains(document.activeElement) === true,
+    "direct edit keeps focus in the modal",
+  );
+  await click("Cancel");
+  check(
+    router.state.location.pathname === "/items/123" && openDialogs() === 1,
+    "direct edit cancel replaces the form with a detail modal",
+  );
+  await click("Edit item");
+  await fill("name", "Saved from direct edit");
+  await click("Save changes");
+  check(
+    router.state.location.pathname === "/items/123" &&
+      openDialogs() === 1 &&
+      host
+        .querySelector("dialog[open]")
+        ?.textContent?.includes("Item changes saved in demo.") === true,
+    "direct edit save returns to a detail modal with visible feedback",
+  );
+  await click("Edit item");
   await fill("barcode", "000999");
   await act(async () => {
     await router.navigate(-1);
@@ -265,9 +288,16 @@ async function run() {
     await router.navigate("/items/999/edit");
   });
   check(
-    host.textContent?.includes("Item no longer exists") === true &&
-      !host.querySelector("form"),
-    "missing edit items show recovery without a form",
+    host
+      .querySelector("dialog[open]")
+      ?.textContent?.includes("Item not found for editing") === true &&
+      !host.querySelector("dialog form"),
+    "missing edit items show modal recovery without an edit form",
+  );
+  await click("Back to all items");
+  check(
+    router.state.location.pathname === "/items" && openDialogs() === 0,
+    "missing direct edits close to the inventory collection",
   );
 
   await act(async () => {

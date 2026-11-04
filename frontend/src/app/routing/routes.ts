@@ -29,7 +29,7 @@ export interface RouteContract {
   readonly path: string;
   readonly owner: "app" | "inventory" | "warehouses" | "shelves";
   readonly section: NavigationSection;
-  readonly presentation: "page" | "page-or-overlay" | "redirect";
+  readonly presentation: "page" | "overlay" | "redirect";
 }
 
 /**
@@ -57,21 +57,21 @@ export const routeContracts = [
     path: "/items/new",
     owner: "inventory",
     section: "items",
-    presentation: "page-or-overlay",
+    presentation: "overlay",
   },
   {
     name: "item-edit",
     path: "/items/{itemId}/edit",
     owner: "inventory",
     section: "items",
-    presentation: "page-or-overlay",
+    presentation: "overlay",
   },
   {
     name: "item-detail",
     path: "/items/{itemId}",
     owner: "inventory",
     section: "items",
-    presentation: "page-or-overlay",
+    presentation: "overlay",
   },
   {
     name: "warehouses",
@@ -85,14 +85,14 @@ export const routeContracts = [
     path: "/warehouses/new",
     owner: "warehouses",
     section: "warehouses",
-    presentation: "page-or-overlay",
+    presentation: "overlay",
   },
   {
     name: "warehouse-edit",
     path: "/warehouses/{warehouseId}/edit",
     owner: "warehouses",
     section: "warehouses",
-    presentation: "page-or-overlay",
+    presentation: "overlay",
   },
   {
     name: "warehouse-detail",

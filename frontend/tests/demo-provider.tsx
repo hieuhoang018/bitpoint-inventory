@@ -301,40 +301,48 @@ async function run() {
       "Fresh mount restores fixtures",
     );
     check(
-      !host.querySelector("dialog") && !host.querySelector("table"),
-      "Reloaded history state renders a standalone detail with no fictitious background",
+      host.querySelectorAll("dialog[open]").length === 1 &&
+        !!host.querySelector("table"),
+      "Reloaded history state opens details over the inventory collection",
+    );
+    dialog = host.querySelector<HTMLDialogElement>("dialog[open]")!;
+    check(
+      dialog.querySelector("h2")?.textContent === "Cordless Drill" &&
+        document.activeElement?.id === dialog.getAttribute("aria-labelledby"),
+      "Reloaded detail focuses its modal heading",
     );
     check(
-      host.querySelector("h1")?.textContent === "Cordless Drill",
-      "Standalone detail receives the same complete content",
+      dialog.textContent!.includes("Secondary Warehouse"),
+      "Reloaded details retain every warehouse location",
     );
-    check(
-      host.textContent!.includes("Secondary Warehouse"),
-      "Standalone details retain every warehouse location",
-    );
-    const photo = host.querySelector<HTMLImageElement>(".item-photograph img");
+    const photo = dialog.querySelector<HTMLImageElement>(".item-photograph img");
     if (photo)
       await act(async () => {
         photo.dispatchEvent(new Event("error"));
       });
     check(
-      !!host.querySelector('.item-photograph [role="img"]') &&
-        host.textContent!.includes("All storage locations"),
+      !!dialog.querySelector('.item-photograph [role="img"]') &&
+        dialog.textContent!.includes("All storage locations"),
       "Broken photographs fall back locally without hiding metadata",
     );
     await act(async () => {
-      host.querySelector<HTMLAnchorElement>(".item-details__header a")!.click();
+      dialog
+        .querySelector<HTMLButtonElement>(".item-details__header button")!
+        .click();
     });
     check(
-      pathname === "/items",
-      "Standalone backlink returns to the deterministic collection",
+      pathname === "/items" &&
+        !host.querySelector("dialog") &&
+        document.activeElement === host.querySelector("h1"),
+      "Reloaded modal closes to the collection and focuses its heading",
     );
     await act(async () => {
       await navigate("/items/99999");
     });
     check(
-      host.querySelector("h1")?.textContent === "Item no longer exists",
-      "Missing direct item IDs show explicit recovery",
+      host.querySelector("dialog[open] h2")?.textContent ===
+        "Item no longer exists",
+      "Missing direct item IDs show modal recovery",
     );
     await act(async () => {
       await navigate("/items/not-an-id");

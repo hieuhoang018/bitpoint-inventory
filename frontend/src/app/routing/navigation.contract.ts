@@ -49,7 +49,7 @@ export interface NavigationState {
   readonly url: string;
   /** Null for a direct entry without trusted app history metadata. */
   readonly historyIndex: number | null;
-  /** Null on direct loads: render a standalone page, never a fictitious modal. */
+  /** Null on direct loads: modals use their collection as the background and close destination. */
   readonly overlayOrigin: OverlayOrigin | null;
 }
 
