@@ -8,6 +8,7 @@ export const itemsData = [
     unit: "pcs",
     manufacturer: "Dell",
     deviceType: "Computer",
+    description: null,
     images: ["dell-latitude-5540.jpg"],
     nicknames: ["Laptop", "Dell Laptop"],
     locations: [
@@ -57,6 +58,8 @@ export const itemsData = [
     serialNumber: null,
     unit: "meters",
     manufacturer: "Belden",
+    deviceType: null,
+    description: null,
     images: ["cat6-cable.jpg"],
     nicknames: ["Network Cable", "LAN Cable"],
     locations: [

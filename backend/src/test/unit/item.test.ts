@@ -253,6 +253,8 @@ describe("POST /api/items - multiple locations", () => {
       price: 1299.9,
       serialNumber: "LTP-T14-002",
       unit: "pcs",
+      manufacturer: "Lenovo",
+      deviceType: "Laptop",
       nicknames: ["ThinkPad", "T14"],
       locations: [
         {
