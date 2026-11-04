@@ -69,7 +69,7 @@ describe("GET /api/items/1", () => {
 
 describe("GET /api/items/999999", () => {
   it("returns 404 not found", async () => {
-    const response = await request(app).get("/api/items/124");
+    const response = await request(app).get("/api/items/999999");
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({
@@ -97,6 +97,8 @@ describe("POST /api/items - valid item", () => {
       price: 1299.9,
       serialNumber: "LTP-T14-001",
       unit: "pcs",
+      manufacturer: "Lenovo",
+      deviceType: "Laptop",
       nicknames: ["ThinkPad", "T14"],
       locations: [
         {
