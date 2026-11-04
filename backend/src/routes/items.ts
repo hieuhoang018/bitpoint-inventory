@@ -15,6 +15,9 @@ function getItemQuery(searchCondition: string): string {
         i.price,
         i.serial_number AS "serialNumber",
         i.unit,
+        i.manufacturer,
+        i.device_type as "deviceType",
+        i.description,
 
         (
             SELECT json_agg(n.nickname)
@@ -171,7 +174,9 @@ router.post("/", async (req: Request, res: Response) => {
     price,
     serialNumber,
     unit,
-    photographPath,
+    manufacturer,
+    deviceType,
+    description,
     nicknames = [],
     images = [],
     locations,
@@ -180,29 +185,51 @@ router.post("/", async (req: Request, res: Response) => {
   // also want to validate optional data if it exists so it doesnt just fail in the query
 
   // check mandatory
-  if (
-    typeof name !== "string" ||
-    !name.trim() ||
-    !Array.isArray(locations) ||
-    locations.length === 0
-  ) {
-    return res
-      .status(400)
-      .json({ error: "Request data is invalid or required data is missing." });
+  if (typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({ error: "Name data is invalid or missing." });
   }
 
-  // check location more closely
-  for (const location of locations) {
-    if (
-      typeof location.warehouseId !== "number" ||
-      typeof location.shelfRow !== "string" ||
-      typeof location.shelfBay !== "string" ||
-      typeof location.shelfLocation !== "string"
-    ) {
+  // Check locations only if provided
+  if (locations !== undefined) {
+    if (!Array.isArray(locations)) {
       return res.status(400).json({
-        error: "Request data is invalid or required data is missing.",
+        error: "Locations must be an array.",
       });
     }
+
+    for (const location of locations) {
+      if (
+        typeof location.warehouseId !== "number" ||
+        typeof location.shelfRow !== "string" ||
+        typeof location.shelfBay !== "string" ||
+        typeof location.shelfLocation !== "string"
+      ) {
+        return res.status(400).json({
+          error:
+            "Location data is invalid. ID must be a number and shelf* fields must be strings.",
+        });
+      }
+    }
+  }
+
+  // Serial number requires manufacturer and device type
+  if (
+    serialNumber != null &&
+    (typeof manufacturer !== "string" ||
+      !manufacturer.trim() ||
+      typeof deviceType !== "string" ||
+      !deviceType.trim())
+  ) {
+    return res.status(400).json({
+      error:
+        "Manufacturer and device type are required when a serial number is provided.",
+    });
+  }
+
+  if (!Array.isArray(nicknames) || !Array.isArray(images)) {
+    return res.status(400).json({
+      error: "Nicknames and image paths must be arrays.",
+    });
   }
 
   const client = await pool.connect();
@@ -214,8 +241,8 @@ router.post("/", async (req: Request, res: Response) => {
     //create the actual item
     // returns item id to use in storing nikcnames and locations
     const insertItemQuery = `
-      INSERT INTO item (name, barcode, price, serial_number, unit, photograph_path)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO item (name, barcode, price, serial_number, unit, manufacturer, device_type, description)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING item_id;
     `;
     const insertItemValues = [
@@ -224,7 +251,9 @@ router.post("/", async (req: Request, res: Response) => {
       price ?? null,
       serialNumber ?? null,
       unit ?? null,
-      photographPath ?? null,
+      manufacturer ?? null,
+      deviceType ?? null,
+      description ?? null,
     ];
     const itemResult = await client.query(insertItemQuery, insertItemValues);
     const itemId = itemResult.rows[0].item_id;
@@ -248,10 +277,10 @@ router.post("/", async (req: Request, res: Response) => {
     }
 
     // insert locations
-    for (const location of locations) {
+    for (const location of locations ?? []) {
       await client.query(
         `INSERT INTO item_location (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location, quantity)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
+        VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           itemId,
           location.warehouseId,

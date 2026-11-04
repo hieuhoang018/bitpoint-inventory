@@ -6,7 +6,10 @@ export const itemsData = [
     price: "1199.00",
     serialNumber: "DL-5540-001",
     unit: "pcs",
-    images: ["/images/dell-latitude-5540.jpg"],
+    manufacturer: "Dell",
+    deviceType: "Computer",
+    description: null,
+    images: ["dell-latitude-5540.jpg"],
     nicknames: ["Laptop", "Dell Laptop"],
     locations: [
       {
@@ -32,7 +35,10 @@ export const itemsData = [
     price: "89.90",
     serialNumber: "LM3S-001",
     unit: "pcs",
-    images: ["/images/logitech-mx-master-3s.jpg"],
+    manufacturer: "Logitech",
+    deviceType: "Mouse",
+    description: "Computer mouse",
+    images: ["logitech-mx-master-3s.jpg"],
     nicknames: ["MX Master", "Mouse"],
     locations: [
       {
@@ -51,7 +57,10 @@ export const itemsData = [
     price: "8.50",
     serialNumber: null,
     unit: "meters",
-    images: ["/images/cat6-cable.jpg"],
+    manufacturer: "Belden",
+    deviceType: null,
+    description: null,
+    images: ["cat6-cable.jpg"],
     nicknames: ["Network Cable", "LAN Cable"],
     locations: [
       {
@@ -70,7 +79,10 @@ export const itemsData = [
     price: "179.90",
     serialNumber: "SSD-990PRO-001",
     unit: "pcs",
-    images: ["/images/samsung-990-pro.jpg"],
+    manufacturer: "Samsung",
+    deviceType: "Hard drive",
+    description: "2TB hard drive",
+    images: ["samsung-990-pro.jpg"],
     nicknames: ["NVMe", "SSD"],
     locations: [
       {
