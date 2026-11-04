@@ -10,7 +10,10 @@ INSERT INTO item (
     barcode,
     price,
     serial_number,
-    unit
+    unit,
+    manufacturer,
+    device_type,
+    description
 )
 VALUES
 (
@@ -18,36 +21,48 @@ VALUES
     '5901234567890',
     1199.00,
     'DL-5540-001',
-    'pcs'
+    'pcs',
+    'Dell',
+    'Computer',
+    NULL
 ),
 (
     'Logitech MX Master 3S',
     '5901234567891',
     89.90,
     'LM3S-001',
-    'pcs'
+    'pcs',
+    'Logitech',
+    'Mouse',
+    'Computer mouse'
 ),
 (
     'Cat6 Ethernet Cable',
     '5901234567892',
     8.50,
     NULL,
-    'meters'
+    'meters',
+    'Belden',
+    NULL,
+    NULL
 ),
 (
     'Samsung 990 PRO 2TB',
     '5901234567893',
     179.90,
     'SSD-990PRO-001',
-    'pcs'
+    'pcs',
+    'Samsung',
+    'Hard drive',
+    '2TB hard drive'
 );
 
 INSERT INTO item_image (item_id, image_path)
 VALUES
-(1, '/images/dell-latitude-5540.jpg'),
-(2, '/images/logitech-mx-master-3s.jpg'),
-(3, '/images/cat6-cable.jpg'),
-(4, '/images/samsung-990-pro.jpg');
+(1, 'dell-latitude-5540.jpg'),
+(2, 'logitech-mx-master-3s.jpg'),
+(3, 'cat6-cable.jpg'),
+(4, 'samsung-990-pro.jpg');
 
 INSERT INTO item_location (
     item_id,
