@@ -1,6 +1,7 @@
 import { SearchMode } from "@/app/routing/navigation.contract";
 import { FilterOption } from "@/features/inventory";
 import { WarehouseView } from "@/shared/model";
+import "./SearchControl.css";
 
 /**
  * Props for the SearchControl component
@@ -87,6 +88,7 @@ export function SearchControl({
     onClearAll
 }: SearchControlProps) {
     const isDisabled = disabled || busy;
+    const shelfRowDisabled = isDisabled || warehouseId == null;
     const hasSearch = query?.trim() !== "";
     const hasFilters = 
         warehouseId !== null ||
@@ -160,7 +162,8 @@ export function SearchControl({
                     </select>
                     <select
                         value={shelfRow ?? ""}
-                        disabled={warehouseId === null}
+                        disabled={shelfRowDisabled}
+                        className={shelfRowDisabled ? "search-select-disabled": "select"}
                         onChange={(e) =>
                             onShelfRowChange(
                                 e.target.value === "" ? null : e.target.value

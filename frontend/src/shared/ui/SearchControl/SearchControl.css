@@ -1,0 +1,6 @@
+.search-select-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: #f3f4f6;
+    color: #6b7280;
+}
