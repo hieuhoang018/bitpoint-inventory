@@ -11,10 +11,31 @@ import { buildFilterOptions } from "./lib/buildFilterOptions";
 import { LocationFilters } from "./model";
 import { InventoryPage } from "./InventoryPage";
 
+/**
+ * Props for the InventoryPageContainer component.
+ * 
+ * Extends InventoryResultsProps with an optional actions element that
+ * can be displayed alongside the InventoryPage.
+ */
 export interface InventoryPageContainerProps extends InventoryResultsProps {
+  /** Optional actions to display alongside the InventoryPage. */
   readonly actions?: ReactNode;
 }
 
+/**
+ * Container component for the InventoryPage.
+ * 
+ * Manages inventory search state, builds location filter options,
+ * applies search and location filters, sorts the resulting items
+ * and passes the processed data to the InventoryPage presentation
+ * component.
+ * 
+ * This component separates inventory data processing and search state
+ * management from the presentation layer.
+ * 
+ * @param props - Inventory data, search related properties and callbacks.
+ * @returns The inventory page with search controls and processed inventory items.
+ */
 export function InventoryPageContainer({
   items,
   warehouses,
@@ -24,6 +45,14 @@ export function InventoryPageContainer({
   getItemHref,
   onOpenItem,
 }: InventoryPageContainerProps) {
+
+  /**
+   * Search state and handlers provided by the inventory search hook.
+   * 
+   * Includes the current search keyword, committed query, search mode
+   * location filters, sorting, and handlers for updating or clearing
+   * search parameters.
+   */
   const {
     keyword,
     query,
@@ -43,6 +72,12 @@ export function InventoryPageContainer({
     handleCommit
   } = useInventorySearch();
 
+  /**
+   * Current selected location filters.
+   * 
+   * Only warehouse and shelf row filters are supported by this container.
+   * Shelf bay and self location filters are currently unset.
+   */
   const filters: LocationFilters = {
     warehouseId,
     shelfRow,
@@ -50,12 +85,24 @@ export function InventoryPageContainer({
     shelfLocation: null
   };
 
+  /**
+   * Available filter options derived from the inventory items,
+   * warehouses and currently selected location filters.
+   * 
+   * Defaults to any empty warehouse list when warehouses are
+   * undefined.
+   */
   const filterOptions = buildFilterOptions(
     items,
     warehouses ?? [],
     filters
   );
 
+  /**
+   * Active location filters formatted for the inventory search presentation.
+   * 
+   * Includes only filters with a selected value.
+   */
   const activeFilters = [
     ...(warehouseId
       ? [{ label: "Warehouse", value: warehouseId }]
@@ -65,6 +112,12 @@ export function InventoryPageContainer({
       : [])
   ];
 
+  /**
+   * Search presentation configuration passed to the InventoryPage component.
+   * 
+   * Contains the current search query, active filters, search controls,
+   * sorting configuration, and callbacks for clearing or updating filters.
+   */
   const searchPresentation: InventorySearchPresentation = {
     query,
     modeLabel: mode,
@@ -103,6 +156,8 @@ export function InventoryPageContainer({
     onReset: handleClearAll
   };
 
+  /** Inventory items matching the committed search query and selected
+   * search mode. */
   const searchedItems = selectItemsBySearch(
     items,
     {
@@ -111,6 +166,12 @@ export function InventoryPageContainer({
     }
   );
 
+  /**
+   * Search results further filtered by the selected warehouse and shelf
+   * row.
+   * 
+   * Empty string filter values are normalized to null so they are treated
+   * as inactive filters. */
   const filteredItems = selectItemsByLocationFilters(
     searchedItems,
     {
@@ -121,6 +182,9 @@ export function InventoryPageContainer({
     }
   );
 
+  /**
+   * Filtered inventory items sorted according to the current sorting
+   * preference. */
   const sortedItems = sortInventoryItems(
     filteredItems,
     sort
