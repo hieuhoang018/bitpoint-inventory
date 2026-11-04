@@ -15,6 +15,9 @@ function getItemQuery(searchCondition: string): string {
         i.price,
         i.serial_number AS "serialNumber",
         i.unit,
+        i.manufacturer,
+        i.device_type as "deviceType",
+        i.description,
 
         (
             SELECT json_agg(n.nickname)
