@@ -3,10 +3,26 @@ import { PageHeader, showsCollection } from "@/shared/ui";
 import { InventorySummary } from "./components/InventorySummary";
 import { InventoryResults, type InventoryResultsProps } from "./components/InventoryResults";
 
+/** Props for the InventoryPage component.
+ * 
+ * Extends InventoryResultsProps with an optional action element
+ * displayed in the page header. */
 export interface InventoryPageProps extends InventoryResultsProps {
   readonly actions?: ReactNode;
 }
 
+/**
+ * Renders the InventoryPage.
+ * 
+ * Combines the page header, inventory summary and inventory results
+ * into a single page.
+ * 
+ * Displays the total number of inventory items and warehouses when
+ * the corresponding data is available.
+ * @param props - Inventory data, search configuration and item interaction
+ * handlers.
+ * @returns The rendered inventory page.
+ */
 export function InventoryPage({
   items,
   allItems,
