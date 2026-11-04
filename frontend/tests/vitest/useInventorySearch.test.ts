@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import React from "react";
 import { describe, it, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 

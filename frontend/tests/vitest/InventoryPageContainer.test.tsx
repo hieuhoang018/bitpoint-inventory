@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import React from "react";
 import { beforeEach, describe, it, vi } from "vitest";
 import { render } from "@testing-library/react";
-
 import { InventoryPageContainer } from "../../src/features/inventory/InventoryPageContainer";
-
+import { type InventoryPageProps } from "../../src/features/inventory/InventoryPage";
 import { useInventorySearch } from "../../src/features/inventory/hooks/useInventorySearch";
 import { buildFilterOptions } from "../../src/features/inventory/lib/buildFilterOptions";
 import { selectItemsBySearch } from "../../src/features/inventory/lib/selectItemsBySearch";
@@ -19,10 +18,16 @@ vi.mock("../../src/features/inventory/lib/selectItemsBySearch");
 vi.mock("../../src/features/inventory/lib/selectItemsByLocationFilters");
 vi.mock("../../src/features/inventory/lib/sortInventoryItems");
 
-let inventoryPageProps: any;
+let inventoryPageProps: InventoryPageProps | undefined;
+
+const successStatus: NonNullable<InventoryPageProps["status"]> = {
+  kind: "success"
+};
+
+type FilterOptions = ReturnType<typeof buildFilterOptions>;
 
 vi.mock("../../src/features/inventory/InventoryPage", () => ({
-  InventoryPage: (props: any) => {
+  InventoryPage: (props: InventoryPageProps) => {
     inventoryPageProps = props;
     return <div>InventoryPage</div>;
   },
@@ -55,6 +60,7 @@ const defaultSearchState = {
   handleClearSearch: vi.fn(),
   handleCommit: vi.fn(),
   handleClearFilters: vi.fn(),
+  handleClearAll: vi.fn()
 };
 
 beforeEach(() => {
@@ -65,8 +71,11 @@ beforeEach(() => {
   mockUseInventorySearch.mockReturnValue(defaultSearchState);
 
   mockBuildFilterOptions.mockReturnValue({
+    warehouseId: [],
     shelfRow: [],
-  } as any);
+    shelfBay: [],
+    shelfLocation: []
+  });
 
   mockSelectItemsBySearch.mockImplementation(
     (items) => items,
@@ -88,19 +97,19 @@ describe("InventoryPageContainer", () => {
     ];
 
     mockSortInventoryItems.mockReturnValue(
-      sortedItems as any,
+      sortedItems
     );
 
     render(
       <InventoryPageContainer
         items={[]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
     assert.deepEqual(
-      inventoryPageProps.items,
+      inventoryPageProps!.items,
       sortedItems,
     );
   });
@@ -115,12 +124,12 @@ describe("InventoryPageContainer", () => {
       <InventoryPageContainer
         items={[]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
     assert.deepEqual(
-      inventoryPageProps.search.filters,
+      inventoryPageProps!.search!.filters,
       [
         {
           label: "Warehouse",
@@ -141,12 +150,12 @@ describe("InventoryPageContainer", () => {
       <InventoryPageContainer
         items={[]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
     assert.deepEqual(
-      inventoryPageProps.search.filters,
+      inventoryPageProps!.search!.filters,
       [
         {
           label: "Warehouse",
@@ -162,23 +171,27 @@ describe("InventoryPageContainer", () => {
 
   it("hides shelf rows when no warehouse is selected", () => {
     mockBuildFilterOptions.mockReturnValue({
+      warehouseId: [],
       shelfRow: [
         {
           value: "A",
           label: "A",
+          unavailable: false
         },
       ],
-    } as any);
+      shelfBay: [],
+      shelfLocation: [],
+    } as FilterOptions);
 
     render(
       <InventoryPageContainer
         items={[]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
-    const controls = inventoryPageProps.search.controls;
+    const controls = inventoryPageProps!.search!.controls;
 
     const controlRender = render(controls);
 
@@ -202,27 +215,32 @@ describe("InventoryPageContainer", () => {
     });
 
     mockBuildFilterOptions.mockReturnValue({
+      warehouseId: [],
       shelfRow: [
         {
           value: "A",
           label: "A",
+          unavailable: false
         },
         {
           value: "B",
           label: "B",
+          unavailable: false
         },
       ],
-    } as any);
+      shelfBay: [],
+      shelfLocation: []
+    } as FilterOptions);
 
     render(
       <InventoryPageContainer
         items={[]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
-    const controls = inventoryPageProps.search.controls;
+    const controls = inventoryPageProps!.search!.controls;
 
     const controlRender = render(controls);
 
@@ -242,9 +260,9 @@ describe("InventoryPageContainer", () => {
   it("calls search, filter and sort pipeline", () => {
     render(
       <InventoryPageContainer
-        items={[{ id: "1" }] as any}
+        items={[{ id: "1" }]}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
@@ -272,14 +290,14 @@ describe("InventoryPageContainer", () => {
 
     render(
       <InventoryPageContainer
-        items={items as any}
+        items={items}
         warehouses={[]}
-        status={{ kind: "success" } as any}
+        status={successStatus}
       />,
     );
 
     assert.deepEqual(
-      inventoryPageProps.allItems,
+      inventoryPageProps!.allItems,
       items,
     );
   });
