@@ -8,8 +8,8 @@ were not interpreted as additional implementation requests.
 ## Content and ownership
 
 `ItemDetailRoute` selects the requested item from the current demo provider.
-The reusable `ItemDetailsContent` accepts records/state/callbacks and is used
-unchanged by both the standalone page and native dialog. It shows the exact item
+The reusable `ItemDetailsContent` accepts records/state/callbacks. Item routes
+always render it in a native dialog over the inventory. It shows the exact item
 ID, main name, every nickname, all storage locations, barcode, serial number,
 price and quantity unit. It makes no supplier, currency or item-wide quantity
 assumptions. Decimal text and coordinate labels remain exact; null quantities
@@ -46,8 +46,9 @@ or deletes records without confirmation.
   token. An in-memory registry retains the authoritative captured data.
 - Origins are accepted only for a known token/session and the matching item path.
   Values supplied in history state cannot override the stored URL or focus target.
-  New tabs, direct entry and reloads have no matching session registry and render
-  standalone, with a deterministic native backlink to `/items`.
+  New tabs, direct entry and reloads have no matching session registry. They still
+  open a modal over `/items`, with Close returning to `/items` using replacement
+  navigation. Untrusted history state never supplies the background or close URL.
 - Opening an overlay preserves the mounted collection, its query/hash and scroll.
   One native dialog uses `showModal`, focuses its heading, locks background scroll,
   and uses the native cancel event for Escape. There is no additional Escape
@@ -71,12 +72,12 @@ Automated checks:
 - `npm run typecheck -w frontend` and `npm run build -w frontend`.
 - `npm test -w frontend`: 32 Node/SSR checks, including origin trust, complete
   detail metadata/locations, exact values, missing/unknown records, loading/error
-  states, unsupported photo paths and standalone rendering with forged state.
+  states, unsupported photo paths and direct-entry modals with forged state.
 - `/tests/demo-provider.html`: 36 browser assertions with the Data-mode memory
   router and React StrictMode. These cover current-state updates, one dialog,
   initial focus, preserved background DOM, non-overlapping content, Close/Back/
   Forward/Escape, query/hash/scroll/focus return, missing-link fallback, remount
-  reset, standalone recovery, photo failure and invalid IDs.
+  reset, direct-entry modal recovery, photo failure and invalid IDs.
 
 Additional browser inspection confirmed real Ctrl-click/new-tab entry, real
 reload from an overlay, native Escape, keyboard access to the scrolling region,

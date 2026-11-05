@@ -27,21 +27,25 @@ function App() {
 
   const currentRoute = matchAppRoute(location.pathname);
   const formOpen = isFormRoute(currentRoute);
-  // Preserve the collection-backed create/warehouse modals; direct item edits stay standalone.
+  const isItem =
+    currentRoute.name === "item-detail" || currentRoute.name === "item-edit";
+  const modalOpen = formOpen || isItem;
+  // Direct entries use a collection background without inventing a history origin.
   const pageLocation =
-    formOpen && !origin
+    modalOpen && !origin
       ? {
           ...location,
-          pathname: currentRoute.name === "item-new" ? "/items" : "/warehouses",
+          pathname: currentRoute.name.startsWith("item-")
+            ? "/items"
+            : "/warehouses",
           search: "",
           hash: "",
+          state: null,
         }
       : backgroundLocation;
   const { title, description } = getPageMeta(
     matchAppRoute(pageLocation.pathname),
   );
-  const isItem =
-    currentRoute.name === "item-detail" || currentRoute.name === "item-edit";
   const item = isItem
     ? data.items.find((record) => record.id === currentRoute.itemId)
     : null;
@@ -75,36 +79,23 @@ function App() {
     location,
     formOpen ? getPageMeta(currentRoute).title : pageTitle,
     origin,
-    formOpen,
+    modalOpen,
   );
 
   return (
     <AppShell
-      currentPath={
-        formOpen
-          ? pageLocation.pathname
-          : origin
-            ? backgroundLocation.pathname
-            : isItem
-              ? "/items"
-              : location.pathname
-      }
+      currentPath={pageLocation.pathname}
       breadcrumbs={[{ label: "Workspace" }, { label: title }]}
     >
       <p className="demo-notice">Demo data — changes reset on reload</p>
-      {!origin && feedback}
+      {!modalOpen && feedback}
       <AppRoutes
         data={data}
         title={title}
         description={description}
         location={pageLocation}
         onOpenItem={openItem}
-        onCloseItem={closeItem}
-        onDelete={returnAfterDelete ?? (() => {})}
         onOpenForm={openForm}
-        onEditItem={editItem ?? (() => {})}
-        onCancelEdit={returnToDetail ?? (() => {})}
-        onSavedItem={savedItem}
       />
       {formOpen && (
         <FormRoute
@@ -118,20 +109,18 @@ function App() {
           }}
         />
       )}
-      {origin && currentRoute.name === "item-detail" && (
+      {currentRoute.name === "item-detail" && (
         <ItemDetailRoute
           itemId={currentRoute.itemId}
-          overlay
           onClose={closeItem}
           onEdit={editItem}
           feedback={feedback}
           onDelete={returnAfterDelete ?? (() => {})}
         />
       )}
-      {origin && currentRoute.name === "item-edit" && (
+      {currentRoute.name === "item-edit" && (
         <ItemEditRoute
           itemId={currentRoute.itemId}
-          overlay
           onClose={closeItem}
           onCancel={returnToDetail}
           onSaved={savedItem}

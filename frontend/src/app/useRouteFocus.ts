@@ -2,12 +2,12 @@ import { useEffect, useRef } from "react";
 import type { Location } from "react-router";
 import type { ItemDetailOrigin } from "./routing/itemDetailOrigin";
 
-/** Keep modal focus intact and restore the origin; standalone entries focus their heading. */
+/** Keep modal focus intact and restore the origin; pages focus their heading. */
 export function useRouteFocus(
   location: Location,
   pageTitle: string,
   origin: ItemDetailOrigin | null,
-  formOpen = false,
+  modalOpen = false,
 ) {
   const previousOrigin = useRef<ItemDetailOrigin | null>(null);
   useEffect(() => {
@@ -16,7 +16,7 @@ export function useRouteFocus(
   useEffect(() => {
     const previous = previousOrigin.current;
     previousOrigin.current = origin;
-    if (origin || formOpen) return; // Native dialog owns its focus; leave the background in place.
+    if (origin || modalOpen) return; // Native dialog owns its focus; leave the background in place.
     if (
       previous &&
       location.key === previous.background.key &&
@@ -39,6 +39,6 @@ export function useRouteFocus(
     location.search,
     location.hash,
     origin,
-    formOpen,
+    modalOpen,
   ]);
 }

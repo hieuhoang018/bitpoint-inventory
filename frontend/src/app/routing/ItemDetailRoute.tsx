@@ -4,7 +4,6 @@ import { ItemDetailScreen } from "@/app/routing/ItemDetailScreen";
 
 interface ItemDetailRouteProps {
   readonly itemId: string;
-  readonly overlay: boolean;
   readonly onClose: () => void;
   readonly onEdit?: () => void;
   readonly onDelete: () => void;
@@ -20,7 +19,6 @@ interface ItemDetailRouteProps {
  */
 export function ItemDetailRoute({
   itemId,
-  overlay,
   onClose,
   onEdit,
   onDelete,
@@ -35,7 +33,7 @@ export function ItemDetailRoute({
       item={item}
       warehouses={warehouses}
       deleteItem={actions.deleteItem}
-      overlay={overlay}
+      overlay
       onClose={onClose}
       onEdit={onEdit}
       onDelete={onDelete}
