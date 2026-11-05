@@ -18,7 +18,7 @@ let DemoInventoryProvider;
 before(async () => {
   server = await createServer({
     root: fileURLToPath(new URL("../../", import.meta.url)),
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    server: { middlewareMode: true, ws: false, watch: null },
     logLevel: "error",
   });
   ({ InventoryPage } = await server.ssrLoadModule(
@@ -41,6 +41,20 @@ before(async () => {
 
 after(async () => {
   await server?.close();
+});
+
+test("development transforms the browser entry and React modules with Fast Refresh enabled", async () => {
+  // A production build and SSR skip the refresh wrapper. Exercise the same
+  // client transform that Vite invokes when a browser requests these modules.
+  for (const url of [
+    "/src/main.tsx",
+    "/src/app/App.tsx",
+    "/src/features/inventory/InventoryPageContainer.tsx",
+  ]) {
+    const result = await server.transformRequest(url);
+    assert.ok(result?.code, `No development JavaScript returned for ${url}`);
+    assert.match(result.code, /\/@react-refresh|jsxDEV/);
+  }
 });
 
 const render = (Page, props) =>
@@ -412,7 +426,7 @@ test("no-results feedback preserves controls, criteria, zero counts, sort and a 
   assert.match(html, /&lt;missing &amp; barcode&gt;/);
   assert.match(html, /Shelf bay: 03/);
   assert.match(html, /value="name-desc" selected=""/);
-  assert.match(html, />Show all items by clearing search and filters<\/button>/);
+  assert.match(html, />Clear search and filters<\/button>/);
   assert.match(html, /id="test-search"/);
   assert.doesNotMatch(html, /No items yet|<table/);
 });
@@ -424,12 +438,12 @@ test("filters-only and warehouse no-results feedback explain scope and provide a
     warehouses: demoWarehouses,
     search: searchPresentation({
       query: "",
-      filters: [{ label: "Shelf row", value: "Z" }]
+      filters: [{ label: "Shelf row", value: "Z" }],
     }),
   });
   assert.match(html, /Matching items may exist outside the selected location/);
   assert.match(html, /Shelf row: Z/);
-  assert.match(html, />Show all items by clearing search and filters<\/button>/);
+  assert.match(html, />Clear search and filters<\/button>/);
   assert.doesNotMatch(html, /No items yet/);
 });
 

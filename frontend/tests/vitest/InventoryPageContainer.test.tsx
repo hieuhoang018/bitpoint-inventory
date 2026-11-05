@@ -1,304 +1,155 @@
-import assert from "node:assert/strict";
-import React from "react";
-import { beforeEach, describe, it, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { InventoryPageContainer } from "../../src/features/inventory/InventoryPageContainer";
-import { type InventoryPageProps } from "../../src/features/inventory/InventoryPage";
-import { useInventorySearch } from "../../src/features/inventory/hooks/useInventorySearch";
-import { buildFilterOptions } from "../../src/features/inventory/lib/buildFilterOptions";
-import { selectItemsBySearch } from "../../src/features/inventory/lib/selectItemsBySearch";
-import { selectItemsByLocationFilters } from "../../src/features/inventory/lib/selectItemsByLocationFilters";
-import { sortInventoryItems } from "../../src/features/inventory/lib/sortInventoryItems";
+import { demoItems, demoWarehouses } from "../../src/demo/fixtures";
+import type { ItemView } from "../../src/shared/model";
 
-//  npx vitest tests/InventoryPageContainer.test.tsx
-
-vi.mock("../../src/features/inventory/hooks/useInventorySearch");
-vi.mock("../../src/features/inventory/lib/buildFilterOptions");
-vi.mock("../../src/features/inventory/lib/selectItemsBySearch");
-vi.mock("../../src/features/inventory/lib/selectItemsByLocationFilters");
-vi.mock("../../src/features/inventory/lib/sortInventoryItems");
-
-let inventoryPageProps: InventoryPageProps | undefined;
-
-const successStatus: NonNullable<InventoryPageProps["status"]> = {
-  kind: "success"
-};
-
-type FilterOptions = ReturnType<typeof buildFilterOptions>;
-
-vi.mock("../../src/features/inventory/InventoryPage", () => ({
-  InventoryPage: (props: InventoryPageProps) => {
-    inventoryPageProps = props;
-    return <div>InventoryPage</div>;
-  },
-}));
-
-const mockUseInventorySearch = vi.mocked(useInventorySearch);
-const mockBuildFilterOptions = vi.mocked(buildFilterOptions);
-const mockSelectItemsBySearch = vi.mocked(selectItemsBySearch);
-const mockSelectItemsByLocationFilters = vi.mocked(
-  selectItemsByLocationFilters,
-);
-const mockSortInventoryItems = vi.mocked(sortInventoryItems);
-
-const defaultSearchState = {
-  keyword: "",
-  query: "",
-  mode: "all" as const,
-  warehouseId: null,
-  shelfRow: null,
-  sort: "name-asc" as const,
-
-  setKeyword: vi.fn(),
-  setMode: vi.fn(),
-  setWarehouseId: vi.fn(),
-  setShelfRow: vi.fn(),
-  setSort: vi.fn(),
-
-  handleClear: vi.fn(),
-  handleClearInput: vi.fn(),
-  handleClearSearch: vi.fn(),
-  handleCommit: vi.fn(),
-  handleClearFilters: vi.fn(),
-  handleClearAll: vi.fn()
-};
-
-beforeEach(() => {
-  vi.clearAllMocks();
-
-  inventoryPageProps = undefined;
-
-  mockUseInventorySearch.mockReturnValue(defaultSearchState);
-
-  mockBuildFilterOptions.mockReturnValue({
-    warehouseId: [],
-    shelfRow: [],
-    shelfBay: [],
-    shelfLocation: []
-  });
-
-  mockSelectItemsBySearch.mockImplementation(
-    (items) => items,
-  );
-
-  mockSelectItemsByLocationFilters.mockImplementation(
-    (items) => items,
-  );
-
-  mockSortInventoryItems.mockImplementation(
-    (items) => items,
-  );
-});
-
-describe("InventoryPageContainer", () => {
-  it("passes sorted items to InventoryPage", () => {
-    const sortedItems = [
-      { id: "sorted-item" },
-    ];
-
-    mockSortInventoryItems.mockReturnValue(
-      sortedItems
-    );
-
-    render(
-      <InventoryPageContainer
-        items={[]}
-        warehouses={[]}
-        status={successStatus}
-      />,
-    );
-
-    assert.deepEqual(
-      inventoryPageProps!.items,
-      sortedItems,
-    );
-  });
-
-  it("creates active warehouse filter", () => {
-    mockUseInventorySearch.mockReturnValue({
-      ...defaultSearchState,
-      warehouseId: "1",
-    });
-
-    render(
-      <InventoryPageContainer
-        items={[]}
-        warehouses={[]}
-        status={successStatus}
-      />,
-    );
-
-    assert.deepEqual(
-      inventoryPageProps!.search!.filters,
-      [
-        {
-          label: "Warehouse",
-          value: "1",
-        },
-      ],
-    );
-  });
-
-  it("creates active warehouse and shelf row filters", () => {
-    mockUseInventorySearch.mockReturnValue({
-      ...defaultSearchState,
-      warehouseId: "1",
-      shelfRow: "A",
-    });
-
-    render(
-      <InventoryPageContainer
-        items={[]}
-        warehouses={[]}
-        status={successStatus}
-      />,
-    );
-
-    assert.deepEqual(
-      inventoryPageProps!.search!.filters,
-      [
-        {
-          label: "Warehouse",
-          value: "1",
-        },
-        {
-          label: "Shelf row",
-          value: "A",
-        },
-      ],
-    );
-  });
-
-  it("hides shelf rows when no warehouse is selected", () => {
-    mockBuildFilterOptions.mockReturnValue({
-      warehouseId: [],
-      shelfRow: [
-        {
-          value: "A",
-          label: "A",
-          unavailable: false
-        },
-      ],
-      shelfBay: [],
-      shelfLocation: [],
-    } as FilterOptions);
-
-    render(
-      <InventoryPageContainer
-        items={[]}
-        warehouses={[]}
-        status={successStatus}
-      />,
-    );
-
-    const controls = inventoryPageProps!.search!.controls;
-
-    const controlRender = render(controls);
-
-    const selects =
-      controlRender.container.querySelectorAll(
-        "select",
-      );
-
-    const shelfRowSelect = selects[2];
-
-    assert.equal(
-      shelfRowSelect.children.length,
-      1,
-    );
-  });
-
-  it("shows shelf rows when warehouse is selected", () => {
-    mockUseInventorySearch.mockReturnValue({
-      ...defaultSearchState,
-      warehouseId: "1",
-    });
-
-    mockBuildFilterOptions.mockReturnValue({
-      warehouseId: [],
-      shelfRow: [
-        {
-          value: "A",
-          label: "A",
-          unavailable: false
-        },
-        {
-          value: "B",
-          label: "B",
-          unavailable: false
-        },
-      ],
-      shelfBay: [],
-      shelfLocation: []
-    } as FilterOptions);
-
-    render(
-      <InventoryPageContainer
-        items={[]}
-        warehouses={[]}
-        status={successStatus}
-      />,
-    );
-
-    const controls = inventoryPageProps!.search!.controls;
-
-    const controlRender = render(controls);
-
-    const selects =
-      controlRender.container.querySelectorAll(
-        "select",
-      );
-
-    const shelfRowSelect = selects[2];
-
-    assert.equal(
-      shelfRowSelect.children.length,
-      3,
-    );
-  });
-
-  it("calls search, filter and sort pipeline", () => {
-    render(
-      <InventoryPageContainer
-        items={[{ id: "1" }]}
-        warehouses={[]}
-        status={successStatus}
-      />,
-    );
-
-    assert.equal(
-      mockSelectItemsBySearch.mock.calls.length,
-      1,
-    );
-
-    assert.equal(
-      mockSelectItemsByLocationFilters.mock.calls.length,
-      1,
-    );
-
-    assert.equal(
-      mockSortInventoryItems.mock.calls.length,
-      1,
-    );
-  });
-
-  it("passes all items to InventoryPage", () => {
-    const items = [
-      { id: "1" },
-      { id: "2" },
-    ];
-
-    render(
+afterEach(cleanup);
+function view(entry: string, items: readonly ItemView[] = demoItems) {
+  return (
+    <MemoryRouter initialEntries={[entry]}>
       <InventoryPageContainer
         items={items}
-        warehouses={[]}
-        status={successStatus}
-      />,
-    );
+        warehouses={demoWarehouses}
+        getItemHref={(id) => `/items/${id}`}
+      />
+    </MemoryRouter>
+  );
+}
+const select = (label: string, value: string | null) =>
+  fireEvent.change(screen.getByLabelText(label), {
+    target: { value: value === null ? "" : `value:${value}` },
+  });
 
-    assert.deepEqual(
-      inventoryPageProps!.allItems,
-      items,
+describe("connected inventory filters", () => {
+  it("projects matching locations once per item and excludes cross-location false matches", () => {
+    render(
+      view("/items?warehouseId=1&shelfRow=A&shelfBay=03&shelfLocation=02"),
     );
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(table.textContent).toContain("2.500 kg");
+    expect(table.textContent).not.toContain("rack-west");
+    expect(
+      screen.getByRole("link", {
+        name: "View all locations for Cordless Drill",
+      }),
+    ).toBeTruthy();
+    select("Warehouse", "2");
+    expect(
+      (screen.getByLabelText("Shelf row") as HTMLSelectElement).value,
+    ).toBe("");
+    expect(table.textContent).toContain("rack-west");
+  });
+
+  it("unknown selections produce zero results without deleting parent options", () => {
+    render(
+      view(
+        "/items?warehouseId=1&shelfRow=B&shelfBay=03&shelfLocation=02&q=no-such-item",
+      ),
+    );
+    expect(screen.getByText("No matching items")).toBeTruthy();
+    const row = screen.getByLabelText("Shelf row") as HTMLSelectElement;
+    expect(row.value).toBe("value:B");
+    expect(
+      within(row).getByRole("option", { name: "B — unavailable" }),
+    ).toBeTruthy();
+    expect(
+      within(row).getByRole("option", { name: "A", exact: true }),
+    ).toBeTruthy();
+    expect(
+      (screen.getByLabelText("Shelf bay") as HTMLSelectElement).value,
+    ).toBe("value:03");
+  });
+
+  it("shows unresolved warehouse references and unknown IDs as active selectable options", () => {
+    const rendered = render(view("/items?warehouseId=999"));
+    expect(screen.getByRole("table").textContent).toContain("Fasteners");
+    expect(
+      screen.getByRole("option", {
+        name: "Warehouse ID 999 — name unavailable",
+      }),
+    ).toBeTruthy();
+    rendered.unmount();
+    render(view("/items?warehouseId=404"));
+    expect(screen.getByText("No matching items")).toBeTruthy();
+    expect(
+      (screen.getByLabelText("Warehouse") as HTMLSelectElement).value,
+    ).toBe("value:404");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Clear filters", exact: true }),
+    );
+    expect(screen.getByRole("table").textContent).toContain("Service kit");
+  });
+
+  it("keeps 03 and 3 distinct and permits exact empty/whitespace labels", () => {
+    const item = demoItems[0];
+    const exact = [
+      {
+        ...item,
+        locations: [
+          { ...item.locations[0], key: "empty", shelfRow: "", shelfBay: "03" },
+          {
+            ...item.locations[0],
+            key: "spaced",
+            shelfRow: " A ",
+            shelfBay: "3",
+          },
+        ],
+      },
+    ];
+    render(view("/items?warehouseId=1&shelfRow=&shelfBay=03", exact));
+    expect(
+      (screen.getByLabelText("Shelf row") as HTMLSelectElement).value,
+    ).toBe("value:");
+    expect(screen.getByRole("table").textContent).toContain(
+      "Other locations available (1)",
+    );
+    select("Shelf row", " A ");
+    expect(
+      (screen.getByLabelText("Shelf row") as HTMLSelectElement).value,
+    ).toBe("value: A ");
+    expect(screen.getByRole("table").textContent).toContain('Row " A "');
+    expect(
+      (screen.getByLabelText("Shelf bay") as HTMLSelectElement).value,
+    ).toBe("");
+    expect(screen.getByRole("option", { name: "3", exact: true })).toBeTruthy();
+  });
+
+  it("recomputes results/options after local edits and deletes while preserving missing selected values", () => {
+    const rendered = render(view("/items?warehouseId=1&shelfBay=3"));
+    expect(screen.getByRole("table").textContent).toContain("Cordless Drill");
+    rendered.rerender(
+      view(
+        "/items?warehouseId=1&shelfBay=3",
+        demoItems.map((item) =>
+          item.id === "123" ? { ...item, name: "Renamed drill" } : item,
+        ),
+      ),
+    );
+    expect(screen.getByRole("table").textContent).toContain("Renamed drill");
+    rendered.rerender(
+      view(
+        "/items?warehouseId=1&shelfBay=3",
+        demoItems.filter((item) => item.id !== "123"),
+      ),
+    );
+    expect(screen.getByText("No matching items")).toBeTruthy();
+    expect(
+      (screen.getByLabelText("Shelf bay") as HTMLSelectElement).value,
+    ).toBe("value:3");
+    expect(
+      screen.getByRole("option", { name: "3 — unavailable" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("option", { name: "03", exact: true }),
+    ).toBeTruthy();
   });
 });

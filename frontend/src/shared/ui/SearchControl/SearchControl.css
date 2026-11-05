@@ -1,6 +1,21 @@
-.search-select-disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    background-color: #f3f4f6;
-    color: #6b7280;
+.search-control {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.search-control__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.search-control__search label {
+  flex: 1 1 12rem;
+}
+
+@media (max-width: 767px) {
+  .search-control__search label {
+    flex-basis: 100%;
+  }
 }

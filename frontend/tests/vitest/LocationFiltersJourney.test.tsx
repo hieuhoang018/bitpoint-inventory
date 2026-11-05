@@ -1,0 +1,225 @@
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import App from "../../src/app/App";
+import { DemoInventoryProvider } from "../../src/demo/DemoInventoryProvider";
+
+// jsdom has no native dialog implementation; native focus/Escape require separate
+// browser acceptance. These shims expose modal content for route assertions.
+beforeAll(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+});
+afterAll(() => {
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+});
+beforeEach(() => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+function setup(entry: string) {
+  const router = createMemoryRouter([{ path: "*", element: <App /> }], {
+    initialEntries: [entry],
+  });
+  render(
+    <DemoInventoryProvider>
+      <RouterProvider router={router} />
+    </DemoInventoryProvider>,
+  );
+  return router;
+}
+
+describe("warehouse and detail filter journeys", () => {
+  it("fixes warehouse scope, resets without changing preferences, and supports Back/Forward", async () => {
+    const router = setup(
+      "/warehouses/1?warehouseId=2&shelfRow=B&sort=name-desc&view=grid&custom=keep",
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Main Warehouse",
+    );
+    expect(screen.getByText("No matching items")).toBeTruthy();
+    const warehouse = screen.getByLabelText(
+      "Warehouse (fixed)",
+    ) as HTMLSelectElement;
+    expect(warehouse.disabled).toBe(true);
+    expect(warehouse.value).toBe("value:1");
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Clear search and shelf filters",
+      })[0],
+    );
+    await waitFor(() =>
+      expect(router.state.location.search).not.toContain("shelfRow"),
+    );
+    expect(router.state.location.pathname).toBe("/warehouses/1");
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get("view")).toBe("grid");
+    expect(params.get("sort")).toBe("name-desc");
+    expect(params.get("custom")).toBe("keep");
+    expect(screen.getByRole("table").textContent).not.toContain("rack-west");
+    expect(document.activeElement).toBe(
+      screen.getByLabelText("Search text input"),
+    );
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(screen.getByText("No matching items")).toBeTruthy();
+    expect(
+      (screen.getByLabelText("Shelf row") as HTMLSelectElement).value,
+    ).toBe("value:B");
+    await act(async () => {
+      await router.navigate(1);
+    });
+    expect(screen.getByRole("table")).toBeTruthy();
+  });
+
+  it("opens all detail locations and restores the exact warehouse origin and focus", async () => {
+    const router = setup(
+      "/warehouses/1?shelfRow=A&shelfBay=03&shelfLocation=02&sort=name-desc",
+    );
+    const origin =
+      router.state.location.pathname + router.state.location.search;
+    const link = screen.getByRole("link", {
+      name: "View all locations for Cordless Drill",
+    });
+    fireEvent.click(link);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Cordless Drill",
+    });
+    expect(
+      within(dialog).getByRole("heading", { name: "All storage locations" }),
+    ).toBeTruthy();
+    expect(dialog.textContent).toContain("rack-west");
+    expect(dialog.textContent).toContain("BIN-A");
+    expect(
+      within(
+        within(dialog).getByRole("region", { name: "All storage locations" }),
+      ).getAllByRole("listitem"),
+    ).toHaveLength(3);
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Close", exact: true }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      origin,
+    );
+    expect(document.activeElement?.id).toBe("item-other-locations-link-123");
+  });
+
+  it("keeps filter focus on query navigation and projects zero quantities correctly", async () => {
+    const router = setup("/items?warehouseId=1&shelfRow=A");
+    const bay = screen.getByLabelText("Shelf bay") as HTMLSelectElement;
+    bay.focus();
+    fireEvent.change(bay, { target: { value: "value:3" } });
+    await waitFor(() =>
+      expect(router.state.location.search).toContain("shelfBay=3"),
+    );
+    expect(document.activeElement).toBe(bay);
+    expect(screen.getByRole("table").textContent).toContain("0 pieces");
+    expect(screen.getByRole("table").textContent).not.toContain("Cable reel");
+  });
+
+  it("offers usable warehouse links, contextual creation, and missing-warehouse recovery", async () => {
+    const router = setup("/warehouses");
+    fireEvent.click(
+      screen.getByRole("link", { name: "Browse inventory in Main Warehouse" }),
+    );
+    await screen.findByRole("heading", { level: 1, name: "Main Warehouse" });
+    expect(
+      screen.getByRole("link", { name: "+ Add item" }).getAttribute("href"),
+    ).toBe("/items/new?warehouseId=1");
+    expect(
+      screen
+        .getByRole("link", { name: "Browse all items" })
+        .getAttribute("href"),
+    ).toBe("/items");
+    fireEvent.click(screen.getByRole("link", { name: "+ Add item" }));
+    const createDialog = await screen.findByRole("dialog", {
+      name: "Add item",
+    });
+    expect(
+      (within(createDialog).getByLabelText(/Warehouse/) as HTMLSelectElement)
+        .value,
+    ).toBe("1");
+    fireEvent.click(
+      within(createDialog).getByRole("button", { name: "Cancel", exact: true }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/warehouses/1"),
+    );
+    await act(async () => {
+      await router.navigate("/warehouses/404");
+    });
+    expect(
+      screen.getByRole("heading", { name: "Warehouse not found" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("No matching items")).toBeNull();
+  });
+
+  it("recomputes scoped search after an edit and restores filters even when the originating item is hidden", async () => {
+    const router = setup("/warehouses/1?q=Drill&searchMode=name&shelfBay=03");
+    fireEvent.click(
+      screen.getByRole("link", { name: "View details for Cordless Drill" }),
+    );
+    const detail = await screen.findByRole("dialog", {
+      name: "Cordless Drill",
+    });
+    fireEvent.click(
+      within(detail).getByRole("link", { name: "Edit item", exact: true }),
+    );
+    const edit = await screen.findByRole("dialog", {
+      name: "Edit item",
+      exact: true,
+    });
+    fireEvent.change(within(edit).getByLabelText("Item name (required)"), {
+      target: { value: "Renamed tool" },
+    });
+    fireEvent.click(within(edit).getByRole("button", { name: "Save changes" }));
+    const updated = await screen.findByRole("dialog", { name: "Renamed tool" });
+    fireEvent.click(
+      within(updated).getByRole("button", { name: "Close", exact: true }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/warehouses/1"),
+    );
+    expect(
+      new URLSearchParams(router.state.location.search).get("shelfBay"),
+    ).toBe("03");
+    expect(screen.getByText("No matching items")).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 1 }),
+    );
+  });
+});

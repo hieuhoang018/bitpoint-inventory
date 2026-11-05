@@ -18,6 +18,17 @@ switch and resets to the fixtures on reload; no inventory is persisted locally.
 Vite retains its `/api` proxy to `http://localhost:3000` for future integration.
 The current app sends no API requests.
 
+### Development tooling
+
+Vite is pinned to 7.3.7 in the frontend and in the root npm overrides so the
+dev server, React plugin and Vitest resolve the same Vite version. Mixing a
+Vite 7 dev server with a plugin resolving Vite 8 causes a blank page and
+`Missing field moduleType` from `builtin:vite-react-refresh-wrapper`.
+After updating dependencies, restart Vite. Use `npm ci` from the repository
+root to restore the committed lockfile if an existing installation has drifted.
+The screen test suite checks client transforms with Fast Refresh enabled;
+production builds and SSR alone do not exercise this failure.
+
 ## Structure
 
 ```
@@ -97,7 +108,7 @@ See [S1-02 UI foundation](../docs/frontend/S1-02-ui-foundation.md) for component
 conventions, route ownership and typed field/status/dialog contracts. Route
 declarations are matched by `app/routing/routes.ts`; React Router handles
 client navigation and Back/Forward. Item details now support route-backed dialogs.
-Query filters remain later work. Item editing now protects dirty forms through
+Query filters are implemented through S3-06 (see below). Item editing protects dirty forms through
 React Router's blocker and a conditional beforeunload listener.
 
 ## Inventory and warehouse screens (S1-06)
@@ -190,3 +201,18 @@ The [S3-01 handoff](../docs/frontend/S3-01-local-search.md) documents the exact 
 assumptions and selector checks included in `npm test -w frontend`. Search controls,
 screen composition, filtering and sorting remain the subsequent Sprint 3 tasks;
 these demo rules do not define live backend matching.
+
+## Cascading location filters (S3-06)
+
+Inventory now supports warehouse, row, bay and position filters with exact labels,
+unknown selections, parent-scoped options and Back/Forward restoration.
+Clear filters preserves search/mode/view/sort; the combined reset also clears
+search/mode. Results show matching locations and details retain every location.
+
+Warehouse cards link to `/warehouses/:warehouseId`, a minimal inventory view
+with fixed warehouse scope and contextual Add item. Its reset clears search and
+shelf filters while retaining scope and preferences. Full warehouse management
+composition remains Sprint 4 work.
+
+See [S3-06 behavior and acceptance](../docs/frontend/S3-06-location-filters.md)
+for contracts, automated evidence and the pending native-browser checks.

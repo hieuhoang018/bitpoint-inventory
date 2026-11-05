@@ -1,124 +1,93 @@
-import assert from "node:assert/strict";
-import React from "react";
-import { describe, it } from "vitest";
-import { renderHook } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
+import { useInventoryQueryState } from "../../src/features/inventory/hooks/useInventoryQueryState";
+import { defaultInventoryQuery } from "../../src/app/routing/navigation.contract";
 
-import { useInventoryQueryState } from
-  "../../src/features/inventory/hooks/useInventoryQueryState";
+afterEach(cleanup);
 
-// npx vitest tests/useInventoryQueryState.test.tsx
-
-function createWrapper(initialEntry: string) {
-  return function Wrapper({
-    children,
-  }: {
-    children: React.ReactNode;
-  }) {
-    return (
-      <MemoryRouter initialEntries={[initialEntry]}>
-        {children}
-      </MemoryRouter>
-    );
-  };
+function setup(entry: string, fixedWarehouseId?: string) {
+  return renderHook(
+    () => ({
+      query: useInventoryQueryState(fixedWarehouseId),
+      location: useLocation(),
+      navigate: useNavigate(),
+    }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <MemoryRouter initialEntries={[entry]}>{children}</MemoryRouter>
+      ),
+    },
+  );
 }
 
-describe("useInventoryQueryState", () => {
-  it("reads defaults from an empty URL", () => {
-    const { result } = renderHook(
-      () => useInventoryQueryState(),
-      {
-        wrapper: createWrapper("/items"),
-      },
+describe("inventory URL state", () => {
+  it("normalizes invalid enums/IDs by replacing, while retaining unknown exact labels and unrelated parameters", () => {
+    const { result } = setup(
+      "/items?warehouseId=bad&shelfRow=+A+&shelfBay=03&shelfLocation=&sort=bad&searchMode=bad&view=bad&tag=a&tag=b",
     );
-
-    assert.equal(result.current.q, "");
-    assert.equal(result.current.warehouseId, null);
-    assert.equal(result.current.shelfRow, null);
-    assert.equal(result.current.searchMode, "all");
-    assert.equal(result.current.sort, "name-asc");
+    expect(result.current.query).toMatchObject({
+      ...defaultInventoryQuery,
+      shelfRow: " A ",
+      shelfBay: "03",
+      shelfLocation: "",
+    });
+    const params = new URLSearchParams(result.current.location.search);
+    expect(params.has("warehouseId")).toBe(false);
+    expect(params.getAll("tag")).toEqual(["a", "b"]);
+    expect(params.get("view")).toBe("list");
+    const key = result.current.location.key;
+    act(() => {
+      void result.current.navigate(-1);
+    });
+    expect(result.current.location.key).toBe(key);
   });
 
-  it("reads valid query parameters", () => {
-    const { result } = renderHook(
-      () => useInventoryQueryState(),
-      {
-        wrapper: createWrapper(
-          "/items?q=Cable&warehouseId=1&shelfRow=A&searchMode=name&sort=name-desc",
-        ),
-      },
+  it("keeps valid missing references and standalone shelf predicates", () => {
+    const { result } = setup(
+      "/items?warehouseId=9007199254740993&shelfLocation=missing",
     );
-
-    assert.equal(result.current.q, "Cable");
-    assert.equal(result.current.warehouseId, "1");
-    assert.equal(result.current.shelfRow, "A");
-    assert.equal(result.current.searchMode, "name");
-    assert.equal(result.current.sort, "name-desc");
+    expect(result.current.query.warehouseId).toBe("9007199254740993");
+    expect(result.current.query.shelfLocation).toBe("missing");
+    act(() => result.current.query.update({ warehouseId: null }));
+    expect(result.current.query.shelfLocation).toBe("missing");
   });
 
-  it("normalizes invalid warehouseId to null", () => {
-    const { result } = renderHook(
-      () => useInventoryQueryState(),
-      {
-        wrapper: createWrapper(
-          "/items?warehouseId=banana",
-        ),
-      },
-    );
-
-    assert.equal(result.current.warehouseId, null);
+  it("pushes explicit updates, restores Back/Forward, and avoids duplicate entries", () => {
+    const { result } = setup("/items?view=grid&custom=keep");
+    act(() => result.current.query.update({ shelfBay: "03" }));
+    const selectedKey = result.current.location.key;
+    act(() => result.current.query.update({ shelfBay: "03" }));
+    expect(result.current.location.key).toBe(selectedKey);
+    expect(
+      new URLSearchParams(result.current.location.search).get("custom"),
+    ).toBe("keep");
+    act(() => {
+      void result.current.navigate(-1);
+    });
+    expect(result.current.query.shelfBay).toBe(null);
+    act(() => {
+      void result.current.navigate(1);
+    });
+    expect(result.current.query.shelfBay).toBe("03");
+    expect(result.current.query.view).toBe("grid");
   });
 
-  it("normalizes invalid shelfRow to null", () => {
-    const { result } = renderHook(
-      () => useInventoryQueryState(),
-      {
-        wrapper: createWrapper(
-          "/items?shelfRow=banana",
-        ),
-      },
+  it("fixes scope to the warehouse route and removes contradictory query IDs", () => {
+    const { result } = setup(
+      "/warehouses/1?warehouseId=2&shelfRow=B&view=grid",
+      "1",
     );
-
-    assert.equal(result.current.shelfRow, null);
-  });
-
-  it("falls back to default searchMode", () => {
-    const { result } = renderHook(
-      () => useInventoryQueryState(),
-      {
-        wrapper: createWrapper(
-          "/items?searchMode=banana",
-        ),
-      },
+    expect(result.current.query.warehouseId).toBe("1");
+    expect(result.current.query.shelfRow).toBe("B");
+    expect(
+      new URLSearchParams(result.current.location.search).has("warehouseId"),
+    ).toBe(false);
+    act(() =>
+      result.current.query.update({ warehouseId: "2", shelfRow: null }),
     );
-
-    assert.equal(result.current.searchMode, "all");
-  });
-
-  it("falls back to default sort", () => {
-    const { result } = renderHook(
-      () => useInventoryQueryState(),
-      {
-        wrapper: createWrapper(
-          "/items?sort=banana",
-        ),
-      },
-    );
-
-    assert.equal(result.current.sort, "name-asc");
-  });
-
-  it("ignores shelfRow when warehouseId is missing", () => {
-    const { result } = renderHook(
-      () => useInventoryQueryState(),
-      {
-        wrapper: createWrapper(
-          "/items?shelfRow=A",
-        ),
-      },
-    );
-
-    assert.equal(result.current.warehouseId, null);
-    assert.equal(result.current.shelfRow, null);
+    expect(result.current.query.warehouseId).toBe("1");
+    expect(result.current.query.view).toBe("grid");
   });
 });

@@ -43,9 +43,15 @@ function App() {
           state: null,
         }
       : backgroundLocation;
-  const { title, description } = getPageMeta(
-    matchAppRoute(pageLocation.pathname),
-  );
+  const pageRoute = matchAppRoute(pageLocation.pathname);
+  const pageMeta = getPageMeta(pageRoute);
+  const title =
+    pageRoute.name === "warehouse-detail"
+      ? (data.warehouses.find(
+          (warehouse) => warehouse.id === pageRoute.warehouseId,
+        )?.name ?? "Warehouse not found")
+      : pageMeta.title;
+  const description = pageMeta.description;
   const item = isItem
     ? data.items.find((record) => record.id === currentRoute.itemId)
     : null;
@@ -85,7 +91,13 @@ function App() {
   return (
     <AppShell
       currentPath={pageLocation.pathname}
-      breadcrumbs={[{ label: "Workspace" }, { label: title }]}
+      breadcrumbs={[
+        { label: "Workspace" },
+        ...(pageRoute.name === "warehouse-detail"
+          ? [{ label: "Warehouses", href: "/warehouses" }]
+          : []),
+        { label: title },
+      ]}
     >
       <p className="demo-notice">Demo data — changes reset on reload</p>
       {!modalOpen && feedback}
