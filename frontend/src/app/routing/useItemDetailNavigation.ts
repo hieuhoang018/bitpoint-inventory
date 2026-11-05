@@ -29,7 +29,6 @@ export function useItemDetailNavigation() {
     : null;
 
   function openItem(event: MouseEvent<HTMLAnchorElement>, itemId: string) {
-    // Only the implemented inventory collection can establish a background today.
     if (route.name !== "items") return;
     openOverlay(event, hrefForRoute({ name: "item-detail", itemId }));
   }

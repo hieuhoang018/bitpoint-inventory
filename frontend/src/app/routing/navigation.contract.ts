@@ -28,7 +28,7 @@ export const defaultInventoryQuery: InventoryQuery = {
 export type BackgroundRoute = Extract<
   PageRoute,
   {
-    name: "items" | "warehouses" | "warehouse-detail" | "shelves";
+    name: "items" | "warehouses" | "shelves";
   }
 >;
 

@@ -1,41 +1,27 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { SearchControl } from "@/shared/ui/SearchControl/SearchControl";
 import { useInventorySearch } from "./hooks/useInventorySearch";
-import { type InventoryResultsProps,
-} from "./components/InventoryResults";
-import { InventorySearchPresentation } from "./components/InventoryResults.types";
+import type { InventoryResultsProps } from "./components/InventoryResults";
+import type { InventorySearchPresentation } from "./components/InventoryResults.types";
+import { LocationFilters } from "./components/LocationFilters";
 import { selectItemsBySearch } from "./lib/selectItemsBySearch";
 import { sortInventoryItems } from "./lib/sortInventoryItems";
 import { selectItemsByLocationFilters } from "./lib/selectItemsByLocationFilters";
 import { buildFilterOptions } from "./lib/buildFilterOptions";
-import { LocationFilters } from "./model";
+import { formatFilterLabel } from "./lib/formatFilterLabel";
+import type { LocationFilters as FilterValues } from "./model";
 import { InventoryPage } from "./InventoryPage";
 
-/**
- * Props for the InventoryPageContainer component.
- * 
- * Extends InventoryResultsProps with an optional actions element that
- * can be displayed alongside the InventoryPage.
- */
 export interface InventoryPageContainerProps extends InventoryResultsProps {
-  /** Optional actions to display alongside the InventoryPage. */
   readonly actions?: ReactNode;
+  readonly warehouseScope?: {
+    readonly id: string;
+    readonly name: string;
+    readonly location: string;
+  };
 }
 
-/**
- * Container component for the InventoryPage.
- * 
- * Manages inventory search state, builds location filter options,
- * applies search and location filters, sorts the resulting items
- * and passes the processed data to the InventoryPage presentation
- * component.
- * 
- * This component separates inventory data processing and search state
- * management from the presentation layer.
- * 
- * @param props - Inventory data, search related properties and callbacks.
- * @returns The inventory page with search controls and processed inventory items.
- */
+/** Derive options from the complete snapshot and results from current criteria. */
 export function InventoryPageContainer({
   items,
   warehouses,
@@ -44,159 +30,104 @@ export function InventoryPageContainer({
   emptyActions = actions,
   getItemHref,
   onOpenItem,
+  warehouseScope,
 }: InventoryPageContainerProps) {
-
-  /**
-   * Search state and handlers provided by the inventory search hook.
-   * 
-   * Includes the current search keyword, committed query, search mode
-   * location filters, sorting, and handlers for updating or clearing
-   * search parameters.
-   */
-  const {
-    keyword,
-    query,
-    mode,
-    warehouseId,
-    shelfRow,
-    sort,
-    setKeyword,
-    setMode,
-    setWarehouseId,
-    setShelfRow,
-    setSort,
-    handleClearInput,
-    handleClearSearch,
-    handleClearFilters,
-    handleClearAll,
-    handleCommit
-  } = useInventorySearch();
-
-  /**
-   * Current selected location filters.
-   * 
-   * Only warehouse and shelf row filters are supported by this container.
-   * Shelf bay and self location filters are currently unset.
-   */
-  const filters: LocationFilters = {
-    warehouseId,
-    shelfRow,
-    shelfBay: null,
-    shelfLocation: null
+  const search = useInventorySearch(warehouseScope?.id);
+  const filters: FilterValues = {
+    warehouseId: search.warehouseId,
+    shelfRow: search.shelfRow,
+    shelfBay: search.shelfBay,
+    shelfLocation: search.shelfLocation,
   };
-
-  /**
-   * Available filter options derived from the inventory items,
-   * warehouses and currently selected location filters.
-   * 
-   * Defaults to any empty warehouse list when warehouses are
-   * undefined.
-   */
-  const filterOptions = buildFilterOptions(
-    items,
-    warehouses ?? [],
-    filters
-  );
-
-  /**
-   * Active location filters formatted for the inventory search presentation.
-   * 
-   * Includes only filters with a selected value.
-   */
-  const activeFilters = [
-    ...(warehouseId
-      ? [{ label: "Warehouse", value: warehouseId }]
-      : []),
-    ...(shelfRow
-      ? [{ label: "Shelf row", value: shelfRow }]
-      : [])
-  ];
-
-  /**
-   * Search presentation configuration passed to the InventoryPage component.
-   * 
-   * Contains the current search query, active filters, search controls,
-   * sorting configuration, and callbacks for clearing or updating filters.
-   */
+  const filterOptions = buildFilterOptions(items, warehouses ?? [], filters);
+  const labels = {
+    warehouseId: "Warehouse",
+    shelfRow: "Shelf row",
+    shelfBay: "Shelf bay",
+    shelfLocation: "Shelf position",
+  };
+  const activeFilters = (Object.keys(labels) as (keyof FilterValues)[])
+    .filter((key) => filters[key] !== null)
+    .map((key) => {
+      const value = filters[key]!;
+      const option = filterOptions[key].find((entry) => entry.value === value);
+      return {
+        label: labels[key],
+        value:
+          formatFilterLabel(option?.label ?? value) +
+          (option?.unavailable
+            ? key === "warehouseId"
+              ? " — name unavailable"
+              : " — unavailable"
+            : ""),
+      };
+    });
+  const hasRemovableFilters =
+    search.shelfRow !== null ||
+    search.shelfBay !== null ||
+    search.shelfLocation !== null ||
+    (!warehouseScope && search.warehouseId !== null);
+  const busy =
+    status?.kind === "loading" || (status?.kind === "error" && status.retrying);
   const searchPresentation: InventorySearchPresentation = {
-    query,
-    modeLabel: mode,
+    query: search.query,
+    modeLabel: search.mode,
     filters: activeFilters,
+    warehouseScope,
+    browseAllItemsHref: warehouseScope ? "/items" : undefined,
     controls: (
       <SearchControl
-        warehouses={warehouses}
-        shelfRows={
-          warehouseId === null
-            ? []
-            : filterOptions.shelfRow
+        keyword={search.keyword}
+        query={search.query}
+        mode={search.mode}
+        hasFilters={hasRemovableFilters}
+        warehouseScoped={!!warehouseScope}
+        busy={busy}
+        onChange={search.setKeyword}
+        onModeChange={search.setMode}
+        onCommit={search.handleCommit}
+        onClearInput={search.handleClearInput}
+        onClearFilters={search.handleClearFilters}
+        onClearSearch={search.handleClearSearch}
+        onClearAll={search.handleClearAll}
+        filters={
+          <LocationFilters
+            filters={filters}
+            options={filterOptions}
+            fixedWarehouse={!!warehouseScope}
+            disabled={busy}
+            onWarehouseChange={search.setWarehouseId}
+            onRowChange={search.setShelfRow}
+            onBayChange={search.setShelfBay}
+            onPositionChange={search.setShelfLocation}
+          />
         }
-        warehouseId={filters.warehouseId}
-        shelfRow={shelfRow}
-        query={query}
-        keyword={keyword}
-        mode={mode}
-        sort={sort}
-        busy={false}
-        disabled={false}
-        onChange={setKeyword}
-        onModeChange={setMode}
-        onWarehouseChange={setWarehouseId}
-        onShelfRowChange={setShelfRow}
-        onCommit={handleCommit}
-        onClearInput={handleClearInput}
-        onClearFilters={handleClearFilters}
-        onClearSearch={handleClearSearch}
-        onClearAll={handleClearAll}
       />
     ),
     searchInputId: "search-input",
-    sort,
-    onSortChange: setSort,
-    onClearFilters: handleClearFilters,
-    onReset: handleClearAll
+    sort: search.sort,
+    onSortChange: search.setSort,
+    onClearSearch: search.handleClearSearch,
+    onClearFilters: search.handleClearFilters,
+    onReset: search.handleClearAll,
   };
-
-  /** Inventory items matching the committed search query and selected
-   * search mode. */
-  const searchedItems = selectItemsBySearch(
-    items,
-    {
-      q: query,
-      searchMode: mode
-    }
+  const visible = selectItemsByLocationFilters(
+    selectItemsBySearch(items, { q: search.query, searchMode: search.mode }),
+    filters,
   );
-
-  /**
-   * Search results further filtered by the selected warehouse and shelf
-   * row.
-   * 
-   * Empty string filter values are normalized to null so they are treated
-   * as inactive filters. */
-  const filteredItems = selectItemsByLocationFilters(
-    searchedItems,
-    {
-      warehouseId: warehouseId === "" ? null : warehouseId,
-      shelfRow: shelfRow === "" ? null : shelfRow,
-      shelfBay: null,
-      shelfLocation: null
-    }
-  );
-
-  /**
-   * Filtered inventory items sorted according to the current sorting
-   * preference. */
-  const sortedItems = sortInventoryItems(
-    filteredItems,
-    sort
-  );
-
   return (
     <InventoryPage
-      items={sortedItems}
+      items={sortInventoryItems(visible, search.sort)}
       allItems={items}
       warehouses={warehouses}
       status={status}
       search={searchPresentation}
+      title={warehouseScope?.name}
+      description={
+        warehouseScope
+          ? `Warehouse ID ${warehouseScope.id} · ${warehouseScope.location}`
+          : undefined
+      }
       emptyActions={emptyActions}
       getItemHref={getItemHref}
       onOpenItem={onOpenItem}

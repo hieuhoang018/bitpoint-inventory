@@ -1,6 +1,7 @@
 import { getWarehouseName } from "@/shared/lib/getWarehouseName";
 import type { LocationView, WarehouseView } from "@/shared/model";
 import { formatQuantity } from "../lib/formatQuantity";
+import { formatFilterLabel } from "../lib/formatFilterLabel";
 import "./LocationList.css";
 
 export interface LocationListProps {
@@ -35,9 +36,10 @@ export function LocationList({
             {warehouseName === null && (
               <span className="text-muted">Warehouse name unavailable</span>
             )}
-            <span>
-              Row {location.shelfRow} · Bay {location.shelfBay} · Position{" "}
-              {location.shelfLocation}
+            <span className="inventory-locations__coordinates">
+              Row {formatFilterLabel(location.shelfRow)} · Bay{" "}
+              {formatFilterLabel(location.shelfBay)} · Position{" "}
+              {formatFilterLabel(location.shelfLocation)}
             </span>
             <span>Quantity: {formatQuantity(location.quantity, unit)}</span>
           </li>

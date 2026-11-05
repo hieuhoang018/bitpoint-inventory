@@ -51,9 +51,7 @@ export function InventoryResults({
   const criteria = search
     ? [
         hasQuery ? `${search.modeLabel}: “${search.query}”` : "All items",
-        ...search.filters.map(
-          (filter) => `${filter.label}: ${filter.value}`
-        ),
+        ...search.filters.map((filter) => `${filter.label}: ${filter.value}`),
       ].join(", ")
     : "All items";
   const counts = `${items.length} item record${items.length === 1 ? "" : "s"} · ${locationCount} matching location${locationCount === 1 ? "" : "s"}`;
@@ -106,7 +104,9 @@ export function InventoryResults({
       {search && (
         <div className="inventory-results__search panel">
           {search.controls}
-          <p className="inventory-results__criteria text-muted">Search with parameters {criteria}:</p>
+          <p className="inventory-results__criteria text-muted">
+            Search with parameters {criteria}:
+          </p>
         </div>
       )}
       <section
@@ -191,7 +191,9 @@ export function InventoryResults({
                 search && (
                   <>
                     <button type="button" onClick={() => reset(search.onReset)}>
-                      Show all items by clearing search and filters
+                      {search.warehouseScope
+                        ? "Clear search and shelf filters"
+                        : "Clear search and filters"}
                     </button>
                   </>
                 )

@@ -1,0 +1,38 @@
+.location-filters {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.location-filters legend {
+  font-weight: 600;
+  margin-block-end: var(--space-3);
+}
+
+.location-filters__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.location-filters__field select {
+  width: 100%;
+}
+
+.location-filters summary {
+  cursor: pointer;
+  min-height: var(--target-size);
+  padding-block: var(--space-3);
+}
+
+.location-filters select:disabled {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 767px) {
+  .location-filters__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

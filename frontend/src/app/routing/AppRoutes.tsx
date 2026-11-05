@@ -100,11 +100,6 @@ export function AppRoutes({
       />
 
       <Route
-        path={toRouterPath(ROUTES.warehouseDetail.path)}
-        element={<div>Warehouse details</div>}
-      />
-
-      <Route
         path={toRouterPath(ROUTES.shelves.path)}
         element={<div>Shelves</div>}
       />

@@ -10,16 +10,20 @@ export function useRouteFocus(
   modalOpen = false,
 ) {
   const previousOrigin = useRef<ItemDetailOrigin | null>(null);
+  const previousPage = useRef<{ pathname: string; modalOpen: boolean } | null>(
+    null,
+  );
   useEffect(() => {
     document.title = `${pageTitle} — BitPoint Inventory`;
   }, [pageTitle]);
   useEffect(() => {
     const previous = previousOrigin.current;
+    const page = previousPage.current;
     previousOrigin.current = origin;
+    previousPage.current = { pathname: location.pathname, modalOpen };
     if (origin || modalOpen) return; // Native dialog owns its focus; leave the background in place.
     if (
       previous &&
-      location.key === previous.background.key &&
       location.pathname + location.search + location.hash === previous.url
     ) {
       window.scrollTo(previous.scrollX, previous.scrollY);
@@ -28,6 +32,9 @@ export function useRouteFocus(
         document.querySelector<HTMLElement>("main h1")
       )?.focus({ preventScroll: true });
     } else {
+      // Committing filters/sorting or traversing their history keeps control focus
+      // and scroll. Page entries and returns from direct modals still focus h1.
+      if (page?.pathname === location.pathname && !page.modalOpen) return;
       document
         .querySelector<HTMLElement>("main h1")
         ?.focus({ preventScroll: true });
