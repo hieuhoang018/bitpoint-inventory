@@ -9,7 +9,4 @@ function isValidId(id: string): boolean {
   return typeof id === "string" && /^[1-9]\d*$/.test(id);
 }
 
-
-export {
-    isValidId
-}
+export { isValidId };

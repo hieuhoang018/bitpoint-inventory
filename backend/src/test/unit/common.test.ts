@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isValidId } from "../../common/common.js";
 
-
 describe("isValidId", () => {
   it("accepts a valid positive integer ID", () => {
     expect(isValidId("1")).toBe(true);
