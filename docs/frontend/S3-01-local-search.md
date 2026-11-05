@@ -30,13 +30,13 @@ const matchingItems = selectItemsBySearch(items, {
 
 ## Demo matching assumptions
 
-| Mode       | Searched values                                               |
-| ---------- | ------------------------------------------------------------- |
-| `all`      | Name OR any nickname OR barcode OR serial number               |
-| `name`     | Name only                                                     |
+| Mode       | Searched values                                          |
+| ---------- | -------------------------------------------------------- |
+| `all`      | Name OR any nickname OR barcode OR serial number         |
+| `name`     | Name only                                                |
 | `nickname` | Each nickname independently; any match includes the item |
-| `barcode`  | Barcode only                                                  |
-| `serial`   | Serial number only                                            |
+| `barcode`  | Barcode only                                             |
+| `serial`   | Serial number only                                       |
 
 - Trim the query's leading/trailing whitespace. Empty or whitespace-only input
   matches the complete source in every mode, including locationless records.

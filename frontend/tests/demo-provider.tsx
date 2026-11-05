@@ -315,7 +315,9 @@ async function run() {
       dialog.textContent!.includes("Secondary Warehouse"),
       "Reloaded details retain every warehouse location",
     );
-    const photo = dialog.querySelector<HTMLImageElement>(".item-photograph img");
+    const photo = dialog.querySelector<HTMLImageElement>(
+      ".item-photograph img",
+    );
     if (photo)
       await act(async () => {
         photo.dispatchEvent(new Event("error"));
