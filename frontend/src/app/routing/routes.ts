@@ -10,7 +10,6 @@ export type PageRoute =
   | { readonly name: "item-edit"; readonly itemId: IdText }
   | { readonly name: "warehouses" }
   | { readonly name: "warehouse-new" }
-  | { readonly name: "warehouse-detail"; readonly warehouseId: IdText }
   | { readonly name: "warehouse-edit"; readonly warehouseId: IdText }
   | { readonly name: "shelves" };
 
@@ -95,13 +94,6 @@ export const routeContracts = [
     presentation: "overlay",
   },
   {
-    name: "warehouse-detail",
-    path: "/warehouses/{warehouseId}",
-    owner: "warehouses",
-    section: "warehouses",
-    presentation: "page",
-  },
-  {
     name: "shelves",
     path: "/shelves",
     owner: "shelves",
@@ -114,7 +106,7 @@ export const routeContracts = [
  * Convert URL path to router path
  * @param path URL path to be transformed
  * @returns Path in router format
- * /warehouses/{warehouseId}/items/{itemId} --> /warehouses/:warehouseId/items/:itemId
+ * /warehouses/{warehouseId}/edit --> /warehouses/:warehouseId/edit
  */
 export function toRouterPath(path: string) {
   return path
@@ -148,15 +140,14 @@ export const ROUTES = {
   warehouses: getRouteContract("warehouses"),
   warehouseNew: getRouteContract("warehouse-new"),
   warehouseEdit: getRouteContract("warehouse-edit"),
-  warehouseDetail: getRouteContract("warehouse-detail"),
   shelves: getRouteContract("shelves"),
 } as const;
 
 /**
  * Get href for PageRoute
  * @param route Route that is used for getting href
- * @returns Href/path for the given page route e.g warehouse-detail
- * --> `/warehouses/${route.warehouseId}`
+ * @returns Href/path for the given page route e.g warehouse-edit
+ * --> `/warehouses/${route.warehouseId}/edit`
  */
 export function hrefForRoute(route: PageRoute): string {
   switch (route.name) {
@@ -177,9 +168,6 @@ export function hrefForRoute(route: PageRoute): string {
 
     case "warehouse-new":
       return "/warehouses/new";
-
-    case "warehouse-detail":
-      return `/warehouses/${route.warehouseId}`;
 
     case "warehouse-edit":
       return `/warehouses/${route.warehouseId}/edit`;
@@ -206,10 +194,7 @@ export function matchAppRoute(pathname: string): AppRoute {
         }
         return { name: contract.name, itemId: itemId as IdText };
       }
-      if (
-        contract.name === "warehouse-detail" ||
-        contract.name === "warehouse-edit"
-      ) {
+      if (contract.name === "warehouse-edit") {
         const warehouseId = match.params.warehouseId!;
         if (!isValidId(warehouseId)) {
           return {

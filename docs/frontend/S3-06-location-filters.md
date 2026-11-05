@@ -3,6 +3,9 @@
 Implemented against frontend_dev_plan.md (17 October 2026) and
 frontend-design.md 1.1, sections 4.4–4.5, 6.2–6.3, 8.1, 8.5–8.7.
 
+Current scope: inventory search is available on All items (`/items`) only.
+Dedicated warehouse inventory routes are deferred.
+
 ## Behavior and ownership
 
 - InventoryPageContainer composes the existing local search, same-location
@@ -22,13 +25,11 @@ frontend-design.md 1.1, sections 4.4–4.5, 6.2–6.3, 8.1, 8.5–8.7.
   Empty and edge-whitespace labels are quoted for visibility without changing values.
 - Clear filters on /items retains search text, mode, view, sorting and unrelated
   query parameters. Clear search and filters also clears text/mode.
-- /warehouses/:warehouseId now composes a minimal scoped inventory view with
-  name, ID, physical location, Browse all items and contextual Add item. Its
-  route fixes warehouse scope and removes contradictory warehouse query parameters.
-  Its Clear search and shelf filters action retains the route, view and sorting.
-  Missing warehouse metadata displays Warehouse not found.
-- Warehouse collection links reach the scoped view. Item detail/form origins
-  retain warehouse routes, criteria, scroll and initiating focus. Details read
+- /warehouses/:warehouseId has no inventory route and uses the standard
+  Page not found fallback. Warehouse cards have no inventory destination links;
+  warehouse collection, creation and editing remain available.
+- Item detail/form origins retain the All items route, criteria, scroll and
+  initiating focus. Details read
   the complete item from demo state and display All storage locations.
 - Query-only navigation preserves control focus and scroll. Reset actions focus
   search; returning after an edit hides a newly nonmatching item and falls back
@@ -38,14 +39,15 @@ SearchControl now accepts a slot for feature-owned location controls. No new
 package, backend endpoint, request simulation or persistent inventory store was added.
 Text search retains the existing Enter/Search commit interaction.
 The grid renderer and stored view preference remain Sprint 4 work; the view query
-parameter is preserved now. Full warehouse management/count/status composition
-remains S4-03/S4-06. HTTP search and persistence remain Sprint 5 work.
+parameter is preserved now. Dedicated warehouse inventory and full warehouse
+management/count/status composition remain deferred. HTTP search and persistence
+remain Sprint 5 work.
 
 ## Verification — 5 November 2026
 
 Automated checks:
 
-113 tests passed (58 Node, 35 Vitest, 20 development/SSR); frontend typecheck/build,
+114 tests passed (58 Node, 36 Vitest, 20 development/SSR); frontend typecheck/build,
 repository lint, changed-file formatting and git diff whitespace checks passed.
 Vite still reports the existing dependency annotation and chunk-size warnings.
 
@@ -56,16 +58,16 @@ npm run build -w frontend
 npm run lint
 ```
 
-| Assertion                                                                                             | UI/demo result                                                                                            | HTTP/live result |
-| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------- |
-| T01/T02: one item per result, same-location predicates, complete detail locations                     | Passed: selector, connected component and App/router tests                                                | Not started      |
-| T07: 03/3, text, whitespace and empty labels stay distinct                                            | Passed: selector, URL and connected-control tests                                                         | Not started      |
-| Matching-location counts and unfiltered totals                                                        | Passed: existing selectors and SSR checks                                                                 | Not started      |
-| T35/T38: cascading resets, unknown filters, fixed scope, unrelated params, view/sort and Back/Forward | Passed: real MemoryRouter hooks and App/router interaction tests                                          | Not started      |
-| Local edits/deletes recompute results and retain missing selected options                             | Passed: connected snapshot tests; local edit/save/return journey                                          | Not started      |
-| Contextual Add item and complete detail return to scoped origin                                       | Passed: App/router interaction tests                                                                      | Not started      |
-| T42: populated, filtered-empty, globally-empty and unavailable presentation                           | Passed: SSR and connected component checks                                                                | Not started      |
-| Native browser focus/Escape, visual layout at 320/768/1280 px, zoom and screen reader                 | Blocked/pending: in-app browser timed out reaching local Vite; Computer Use was not approved to use Brave | Not started      |
+| Assertion                                                                                       | UI/demo result                                                                                            | HTTP/live result |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------- |
+| T01/T02: one item per result, same-location predicates, complete detail locations               | Passed: selector, connected component and App/router tests                                                | Not started      |
+| T07: 03/3, text, whitespace and empty labels stay distinct                                      | Passed: selector, URL and connected-control tests                                                         | Not started      |
+| Matching-location counts and unfiltered totals                                                  | Passed: existing selectors and SSR checks                                                                 | Not started      |
+| T35/T38: cascading resets, unknown filters, unrelated params, view/sort and Back/Forward        | Passed: real MemoryRouter hooks and App/router interaction tests                                          | Not started      |
+| Local edits/deletes recompute results and retain missing selected options                       | Passed: connected snapshot tests; local edit/save/return journey                                          | Not started      |
+| Complete detail return to All items, warehouse management, and removed inventory-route fallback | Passed: App/router interaction tests                                                                      | Not started      |
+| T42: populated, filtered-empty, globally-empty and unavailable presentation                     | Passed: SSR and connected component checks                                                                | Not started      |
+| Native browser focus/Escape, visual layout at 320/768/1280 px, zoom and screen reader           | Blocked/pending: in-app browser timed out reaching local Vite; Computer Use was not approved to use Brave | Not started      |
 
 The jsdom route tests shim native dialog open/close; they verify application
 navigation and requested focus targets, not the browser's native focus trap.
@@ -105,9 +107,9 @@ Start `npm run dev -w frontend`, then:
 4. Open `/items?warehouseId=404&shelfRow=missing`, then
    `/items?warehouseId=999`. The first keeps unavailable selections with no
    results; the second finds Fasteners despite unavailable warehouse metadata.
-5. Open `/warehouses/1?warehouseId=2&shelfRow=B&sort=name-desc&view=grid`.
-   Scope stays warehouse 1. Reset restores its inventory and retains preferences.
-   Open Add item and verify warehouse 1 is preselected. Cancel returns to scope.
+5. Open `/warehouses` and verify creation/editing remain available, with no
+   Browse inventory links. `/warehouses/1` and `/warehouses/404` show Page not
+   found. Use `/items?warehouseId=1` to search that warehouse's inventory.
 6. Repeat keyboard navigation and long-label cases at 320, 768 and 1280 px.
    Check expandable controls, focus rings, no horizontal page overflow,
    200% zoom, and polite result announcements.

@@ -256,8 +256,8 @@ test("demo IDs never round, collide, reuse deleted IDs, or resolve unknown wareh
   const warehouse = createWarehouse(second, { name: "New", location: "Here" });
   const warehouseId = warehouse.warehouses.at(-1)!.id;
   assert.equal(warehouseId, "1000");
-  assert.deepEqual(matchAppRoute(`/warehouses/${warehouseId}`), {
-    name: "warehouse-detail",
+  assert.deepEqual(matchAppRoute(`/warehouses/${warehouseId}/edit`), {
+    name: "warehouse-edit",
     warehouseId,
   });
   assert.equal(warehouse.items, second.items);

@@ -31,10 +31,6 @@ test("ID routes retain canonical integer text, including IDs beyond Number preci
     name: "item-edit",
     itemId: "3",
   });
-  assert.deepEqual(parseRoute("/warehouses/1"), {
-    name: "warehouse-detail",
-    warehouseId: "1",
-  });
   assert.deepEqual(parseRoute("/warehouses/2/edit"), {
     name: "warehouse-edit",
     warehouseId: "2",
@@ -83,6 +79,9 @@ test("router matching accepts trailing slashes and leaves unknown suffixes unmat
     "/items/3/delete",
     "/items/3/edit/more",
     "/warehouses/abc/delete",
+    "/warehouses/1",
+    "/warehouses/1/",
+    "/warehouses/404",
     "/shelves/1",
   ]) {
     assert.deepEqual(parseRoute(pathname), { name: "not-found", pathname });

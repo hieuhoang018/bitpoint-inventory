@@ -29,7 +29,7 @@ export function useItemDetailNavigation() {
     : null;
 
   function openItem(event: MouseEvent<HTMLAnchorElement>, itemId: string) {
-    if (route.name !== "items" && route.name !== "warehouse-detail") return;
+    if (route.name !== "items") return;
     openOverlay(event, hrefForRoute({ name: "item-detail", itemId }));
   }
 
@@ -40,12 +40,7 @@ export function useItemDetailNavigation() {
       (event.currentTarget.target && event.currentTarget.target !== "_self")
     )
       return;
-    if (
-      route.name !== "items" &&
-      route.name !== "warehouses" &&
-      route.name !== "warehouse-detail"
-    )
-      return;
+    if (route.name !== "items" && route.name !== "warehouses") return;
     const itemPath = path.split("?")[0];
     const captured: ItemDetailOrigin = {
       session,

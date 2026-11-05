@@ -5,7 +5,6 @@ import { WarehousesPage } from "@/features/warehouses";
 import { FallbackPage } from "../FallbackPage";
 import type { DemoInventoryData } from "@/demo/model";
 import { ROUTES, hrefForRoute, matchAppRoute, toRouterPath } from "./routes";
-import { WarehouseInventoryRoute } from "./WarehouseInventoryRoute";
 
 interface AppRoutesProps {
   data: DemoInventoryData;
@@ -90,26 +89,12 @@ export function AppRoutes({
             getWarehouseEditHref={(id) =>
               hrefForRoute({ name: "warehouse-edit", warehouseId: id })
             }
-            getWarehouseHref={(id) =>
-              hrefForRoute({ name: "warehouse-detail", warehouseId: id })
-            }
             onEditWarehouse={(event, id) =>
               onOpenForm(
                 event,
                 hrefForRoute({ name: "warehouse-edit", warehouseId: id }),
               )
             }
-          />
-        }
-      />
-
-      <Route
-        path={toRouterPath(ROUTES.warehouseDetail.path)}
-        element={
-          <WarehouseInventoryRoute
-            data={data}
-            onOpenItem={onOpenItem}
-            onOpenForm={onOpenForm}
           />
         }
       />

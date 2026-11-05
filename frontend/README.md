@@ -209,10 +209,10 @@ unknown selections, parent-scoped options and Back/Forward restoration.
 Clear filters preserves search/mode/view/sort; the combined reset also clears
 search/mode. Results show matching locations and details retain every location.
 
-Warehouse cards link to `/warehouses/:warehouseId`, a minimal inventory view
-with fixed warehouse scope and contextual Add item. Its reset clears search and
-shelf filters while retaining scope and preferences. Full warehouse management
-composition remains Sprint 4 work.
+Inventory search is available on `/items` only; use its Warehouse filter to
+search within a warehouse. Dedicated `/warehouses/:warehouseId` inventory
+routes and their card links are deferred. The `/warehouses` collection and
+warehouse creation/editing remain available.
 
 See [S3-06 behavior and acceptance](../docs/frontend/S3-06-location-filters.md)
 for contracts, automated evidence and the pending native-browser checks.
