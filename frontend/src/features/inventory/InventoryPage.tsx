@@ -1,87 +1,73 @@
-import type { MouseEvent, ReactNode } from "react";
-import type { ItemView, WarehouseView } from "@/shared/model";
-import {
-  PageHeader,
-  StatusPanel,
-  showsCollection,
-  type StatusPanelProps,
-} from "@/shared/ui";
+import { type ReactNode } from "react";
+import { PageHeader, showsCollection } from "@/shared/ui";
 import { InventorySummary } from "./components/InventorySummary";
-import { InventoryTable } from "./components/InventoryTable";
-import "./InventoryPage.css";
+import {
+  InventoryResults,
+  type InventoryResultsProps,
+} from "./components/InventoryResults";
 
-export interface InventoryPageProps {
-  readonly items: readonly ItemView[];
-  /** Omit when warehouse metadata is unavailable; location IDs remain visible. */
-  readonly warehouses?: readonly WarehouseView[];
-  readonly status?: StatusPanelProps;
+/** Props for the InventoryPage component.
+ *
+ * Extends InventoryResultsProps with an optional action element
+ * displayed in the page header. */
+export interface InventoryPageProps extends InventoryResultsProps {
   readonly actions?: ReactNode;
-  /** Supply only when the parent can render item details at the returned URL. */
-  readonly getItemHref?: (id: string) => string | undefined;
-  readonly onOpenItem?: (
-    event: MouseEvent<HTMLAnchorElement>,
-    itemId: string,
-  ) => void;
+  readonly title?: string;
+  readonly description?: string;
 }
 
+/**
+ * Renders the InventoryPage.
+ *
+ * Combines the page header, inventory summary and inventory results
+ * into a single page.
+ *
+ * Displays the total number of inventory items and warehouses when
+ * the corresponding data is available.
+ * @param props - Inventory data, search configuration and item interaction
+ * handlers.
+ * @returns The rendered inventory page.
+ */
 export function InventoryPage({
   items,
+  allItems,
   warehouses,
   status,
   actions,
+  search,
+  emptyActions = actions,
   getItemHref,
   onOpenItem,
+  title = "All items",
+  description = "Find what you need and every recorded storage location.",
 }: InventoryPageProps) {
   const showItems = showsCollection(status);
   const countAvailable = showItems || status?.kind === "empty";
+
   return (
     <>
       <PageHeader
         titleId="inventory-page-heading"
-        title="All items"
-        description="Find what you need and every recorded storage location."
+        title={title}
+        description={description}
         actions={actions}
       />
+
       <InventorySummary
-        itemCount={countAvailable ? items.length : null}
+        itemCount={allItems?.length ?? (countAvailable ? items.length : null)}
         warehouseCount={warehouses === undefined ? null : warehouses.length}
       />
-      <section aria-labelledby="inventory-results-heading">
-        <div className="inventory-page__result-header">
-          <h2 id="inventory-results-heading">Inventory</h2>
-          {countAvailable && (
-            <span className="inventory-page__count">
-              {items.length} item records
-            </span>
-          )}
-        </div>
-        {status && <StatusPanel {...status} />}
-        {showItems && warehouses === undefined && (
-          <StatusPanel
-            kind="banner"
-            tone="warning"
-            title="Warehouse names unavailable"
-            message="Storage locations remain visible by warehouse ID. The warehouse total is unavailable."
-          />
-        )}
-        {showItems && status?.kind !== "error" && items.length === 0 && (
-          <StatusPanel
-            kind="empty"
-            scope="collection"
-            title="No items yet"
-            message="No item records have been added to the inventory."
-          />
-        )}
-        {showItems && items.length > 0 && (
-          <InventoryTable
-            items={items}
-            warehouses={warehouses ?? []}
-            labelledBy="inventory-results-heading"
-            getItemHref={getItemHref}
-            onOpenItem={onOpenItem}
-          />
-        )}
-      </section>
+
+      <InventoryResults
+        items={items}
+        allItems={allItems}
+        warehouses={warehouses}
+        status={status}
+        search={search}
+        emptyActions={emptyActions}
+        getItemHref={getItemHref}
+        onOpenItem={onOpenItem}
+      />
     </>
   );
 }

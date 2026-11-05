@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { SearchMode } from "../src/app/routing/navigation.contract.ts";
-import { parseInventoryQuery } from "../src/app/routing/inventoryQuery.ts";
-import { demoItems } from "../src/demo/fixtures.ts";
-import { createDemoInventory } from "../src/demo/lib/createDemoInventory.ts";
-import { updateItem } from "../src/demo/lib/updateItem.ts";
-import { deleteItem } from "../src/demo/lib/deleteItem.ts";
-import { selectItemsBySearch } from "../src/features/inventory/lib/selectItemsBySearch.ts";
-import type { ItemView } from "../src/shared/model/views.ts";
+import type { SearchMode } from "../../src/app/routing/navigation.contract.ts";
+import { parseInventoryQuery } from "../../src/app/routing/inventoryQuery.ts";
+import { demoItems } from "../../src/demo/fixtures.ts";
+import { createDemoInventory } from "../../src/demo/lib/createDemoInventory.ts";
+import { updateItem } from "../../src/demo/lib/updateItem.ts";
+import { deleteItem } from "../../src/demo/lib/deleteItem.ts";
+import { selectItemsBySearch } from "../../src/features/inventory/lib/selectItemsBySearch.ts";
+import type { ItemView } from "../../src/shared/model/views.ts";
 
 const modes: readonly SearchMode[] = [
   "all",

@@ -11,6 +11,11 @@
   gap: var(--space-1);
 }
 
+.inventory-locations__coordinates {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .inventory-locations__warehouse {
   display: flex;
   flex-wrap: wrap;
