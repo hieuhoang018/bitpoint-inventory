@@ -4,8 +4,8 @@ import {
   createItemFormSchema,
   emptyLocation,
   type ItemFormDraft,
-} from "../src/features/inventory/lib/itemCreateForm.ts";
-import { itemCreateSchema } from "../src/shared/utils/schemas/item.schema.ts";
+} from "../../src/features/inventory/lib/itemCreateForm.ts";
+import { itemCreateSchema } from "../../src/shared/utils/schemas/item.schema.ts";
 
 const schema = createItemFormSchema(new Set(["1", "9007199254740993"]));
 const draft: ItemFormDraft = {

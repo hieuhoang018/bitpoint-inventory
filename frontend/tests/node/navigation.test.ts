@@ -3,11 +3,11 @@ import { test } from "node:test";
 import {
   matchAppRoute as parseRoute,
   routeContracts,
-} from "../src/app/routing/routes.ts";
+} from "../../src/app/routing/routes.ts";
 import {
   resolveItemDetailOrigin,
   type ItemDetailOrigin,
-} from "../src/app/routing/itemDetailOrigin.ts";
+} from "../../src/app/routing/itemDetailOrigin.ts";
 
 test("every declared route is matched completely, with fixed new routes before IDs", () => {
   for (const route of routeContracts) {
