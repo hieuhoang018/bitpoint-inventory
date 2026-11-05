@@ -19,14 +19,13 @@ describe("appendChangesToLog", () => {
       "Dell Latitude 5540",
       [{ field: "price", oldValue: 1199, newValue: 1299 }],
     );
-    
+
     const log = await readFile(path.join(logDirectory, "items.log"), "utf8");
 
     expect(log).toContain(
       'Item "Dell Latitude 5540" (ID: 1) changed: price from "1199" to "1299".',
     );
   });
-
 
   it("writes warehouse changes to warehouses.log", async () => {
     await appendChangesToLog(
@@ -49,43 +48,47 @@ describe("appendChangesToLog", () => {
 
   it("writes multiple item field changes to the log", async () => {
     await appendChangesToLog(
-        logDirectory,
-        LogEntityType.ITEM,
-        "1",
-        "Dell Latitude 5540",
-        [
-        { field: "name", oldValue: "Dell Latitude 5540", newValue: "Dell Latitude 5550" },
+      logDirectory,
+      LogEntityType.ITEM,
+      "1",
+      "Dell Latitude 5540",
+      [
+        {
+          field: "name",
+          oldValue: "Dell Latitude 5540",
+          newValue: "Dell Latitude 5550",
+        },
         { field: "price", oldValue: 1199, newValue: 1299 },
         { field: "unit", oldValue: "pcs", newValue: "boxes" },
-        ],
+      ],
     );
 
     const log = await readFile(path.join(logDirectory, "items.log"), "utf8");
 
     expect(log).toContain(
-        'name from "Dell Latitude 5540" to "Dell Latitude 5550", price from "1199" to "1299", unit from "pcs" to "boxes"',
+      'name from "Dell Latitude 5540" to "Dell Latitude 5550", price from "1199" to "1299", unit from "pcs" to "boxes"',
     );
   });
 
   it("writes nickname array changes to the log", async () => {
     await appendChangesToLog(
-        logDirectory,
-        LogEntityType.ITEM,
-        "1",
-        "Dell Latitude 5540",
-        [
+      logDirectory,
+      LogEntityType.ITEM,
+      "1",
+      "Dell Latitude 5540",
+      [
         {
-            field: "nicknames",
-            oldValue: ["Laptop", "Dell"],
-            newValue: ["Work laptop", "Dell Latitude"],
+          field: "nicknames",
+          oldValue: ["Laptop", "Dell"],
+          newValue: ["Work laptop", "Dell Latitude"],
         },
-        ],
+      ],
     );
 
     const log = await readFile(path.join(logDirectory, "items.log"), "utf8");
 
     expect(log).toContain(
-    'nicknames from "["Laptop","Dell"]" to "["Work laptop","Dell Latitude"]"',
+      'nicknames from "["Laptop","Dell"]" to "["Work laptop","Dell Latitude"]"',
     );
   });
 });

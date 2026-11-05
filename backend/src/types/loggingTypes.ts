@@ -9,4 +9,4 @@ type FieldChange = {
   newValue: unknown;
 };
 
-export {LogEntityType, FieldChange}
+export { LogEntityType, FieldChange };

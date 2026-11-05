@@ -1,4 +1,5 @@
 /** Service for writing logs related to editing warehouse or item information */
+
 import path from "node:path";
 import { FieldChange, LogEntityType } from "../types/loggingTypes.js";
 import { appendFile, mkdir } from "node:fs/promises";
@@ -15,36 +16,49 @@ import { appendFile, mkdir } from "node:fs/promises";
  * @throws Rethrows an error if creating the directory or appending to the log file fails
  */
 async function appendChangesToLog(
-    logDirectory: string,
-    entityType: LogEntityType,
-    id: string,
-    name: string,
-    changes: FieldChange[],
+  logDirectory: string,
+  entityType: LogEntityType,
+  id: string,
+  name: string,
+  changes: FieldChange[],
 ): Promise<void> {
+  if (changes.length === 0) {
+    return;
+  }
+
   const timestamp = new Date().toISOString();
 
-  const logFile = entityType === LogEntityType.ITEM ? "items.log" : "warehouses.log";
+  let logFile: string;
+
+  switch (entityType) {
+    case LogEntityType.ITEM:
+      logFile = "items.log";
+      break;
+    case LogEntityType.WAREHOUSE:
+      logFile = "warehouses.log";
+      break;
+    default:
+      throw new Error(`Invalid log entity type: ${entityType}`);
+  }
 
   const formattedChanges = changes
     .map(
-        ({field, oldValue, newValue}) => 
-            `${field} from "${formatValue(oldValue)}" to "${formatValue(newValue)}"`
-        )
+      ({ field, oldValue, newValue }) =>
+        `${field} from "${formatValue(oldValue)}" to "${formatValue(newValue)}"`,
+    )
     .join(", ");
 
-  const logEntry = 
-    `[${timestamp}] ${entityType} "${name}" (ID: ${id}) changed: ${formattedChanges}.\n`;
+  const logEntry = `[${timestamp}] ${entityType} "${name}" (ID: ${id}) changed: ${formattedChanges}.\n`;
 
   const logPath = path.join(logDirectory, logFile);
 
   try {
-    await mkdir(logDirectory, {recursive: true});
+    await mkdir(logDirectory, { recursive: true });
     await appendFile(logPath, logEntry, "utf8");
   } catch (error) {
     console.error("Failed to append changes to log:", error);
     throw error;
   }
-
 }
 
 /**
@@ -57,7 +71,7 @@ async function appendChangesToLog(
  */
 function formatValue(value: unknown): string {
   if (typeof value === "object" && value !== null) {
-    return JSON.stringify(value);
+    return JSON.stringify(value) ?? null;
   }
 
   return String(value ?? "null");
