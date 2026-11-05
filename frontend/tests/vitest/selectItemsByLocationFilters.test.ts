@@ -1,18 +1,13 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it, vi } from "vitest";
 
-import { selectItemsByLocationFilters } from
-  "../../src/features/inventory/lib/selectItemsByLocationFilters";
+import { selectItemsByLocationFilters } from "../../src/features/inventory/lib/selectItemsByLocationFilters";
 
-import { selectMatchingLocations } from
-  "../../src/features/inventory/lib/selectMatchingLocations";
+import { selectMatchingLocations } from "../../src/features/inventory/lib/selectMatchingLocations";
 
-vi.mock(
-  "../../src/features/inventory/lib/selectMatchingLocations",
-);
+vi.mock("../../src/features/inventory/lib/selectMatchingLocations");
 
-const mockSelectMatchingLocations =
-  vi.mocked(selectMatchingLocations);
+const mockSelectMatchingLocations = vi.mocked(selectMatchingLocations);
 
 describe("selectItemsByLocationFilters", () => {
   beforeEach(() => {
@@ -27,21 +22,15 @@ describe("selectItemsByLocationFilters", () => {
       },
     ];
 
-    const result = selectItemsByLocationFilters(
-      items,
-      {
-        warehouseId: null,
-        shelfRow: null,
-        shelfBay: null,
-        shelfLocation: null,
-      },
-    );
+    const result = selectItemsByLocationFilters(items, {
+      warehouseId: null,
+      shelfRow: null,
+      shelfBay: null,
+      shelfLocation: null,
+    });
 
     assert.strictEqual(result, items);
-    assert.equal(
-      mockSelectMatchingLocations.mock.calls.length,
-      0,
-    );
+    assert.equal(mockSelectMatchingLocations.mock.calls.length, 0);
   });
 
   it("passes locations and filters to selectMatchingLocations", () => {
@@ -61,83 +50,57 @@ describe("selectItemsByLocationFilters", () => {
       shelfLocation: null,
     };
 
-    mockSelectMatchingLocations.mockReturnValue(
-      locations
-    );
+    mockSelectMatchingLocations.mockReturnValue(locations);
 
-    selectItemsByLocationFilters(
-      items,
-      filters,
-    );
+    selectItemsByLocationFilters(items, filters);
 
-    assert.equal(
-      mockSelectMatchingLocations.mock.calls.length,
-      1,
-    );
+    assert.equal(mockSelectMatchingLocations.mock.calls.length, 1);
 
-    assert.deepEqual(
-      mockSelectMatchingLocations.mock.calls[0][0],
-      locations,
-    );
+    assert.deepEqual(mockSelectMatchingLocations.mock.calls[0][0], locations);
 
-    assert.deepEqual(
-      mockSelectMatchingLocations.mock.calls[0][1],
-      filters,
-    );
+    assert.deepEqual(mockSelectMatchingLocations.mock.calls[0][1], filters);
   });
 
   it("replaces item locations with matching locations", () => {
-    const matchedLocations = [
-      { id: "loc1" },
-    ];
+    const matchedLocations = [{ id: "loc1" }];
 
-    mockSelectMatchingLocations.mockReturnValue(
-      matchedLocations
-    );
+    mockSelectMatchingLocations.mockReturnValue(matchedLocations);
 
-    const result =
-      selectItemsByLocationFilters(
-        [
-          {
-            id: "1",
-            locations: [
-              { id: "loc1" },
-              { id: "loc2" },
-            ],
-          },
-        ],
+    const result = selectItemsByLocationFilters(
+      [
         {
-          warehouseId: "1",
-          shelfRow: null,
-          shelfBay: null,
-          shelfLocation: null,
+          id: "1",
+          locations: [{ id: "loc1" }, { id: "loc2" }],
         },
-      );
-
-    assert.deepEqual(
-      result[0].locations,
-      matchedLocations,
+      ],
+      {
+        warehouseId: "1",
+        shelfRow: null,
+        shelfBay: null,
+        shelfLocation: null,
+      },
     );
+
+    assert.deepEqual(result[0].locations, matchedLocations);
   });
 
   it("removes items with no matching locations", () => {
     mockSelectMatchingLocations.mockReturnValue([]);
 
-    const result =
-      selectItemsByLocationFilters(
-        [
-          {
-            id: "1",
-            locations: [{ id: "loc1" }],
-          },
-        ],
+    const result = selectItemsByLocationFilters(
+      [
         {
-          warehouseId: "1",
-          shelfRow: null,
-          shelfBay: null,
-          shelfLocation: null,
+          id: "1",
+          locations: [{ id: "loc1" }],
         },
-      );
+      ],
+      {
+        warehouseId: "1",
+        shelfRow: null,
+        shelfBay: null,
+        shelfLocation: null,
+      },
+    );
 
     assert.equal(result.length, 0);
   });
@@ -147,25 +110,24 @@ describe("selectItemsByLocationFilters", () => {
       .mockReturnValueOnce([{ id: "loc1" }])
       .mockReturnValueOnce([]);
 
-    const result =
-      selectItemsByLocationFilters(
-        [
-          {
-            id: "1",
-            locations: [{ id: "loc1" }],
-          },
-          {
-            id: "2",
-            locations: [{ id: "loc2" }],
-          },
-        ],
+    const result = selectItemsByLocationFilters(
+      [
         {
-          warehouseId: "1",
-          shelfRow: null,
-          shelfBay: null,
-          shelfLocation: null,
+          id: "1",
+          locations: [{ id: "loc1" }],
         },
-      );
+        {
+          id: "2",
+          locations: [{ id: "loc2" }],
+        },
+      ],
+      {
+        warehouseId: "1",
+        shelfRow: null,
+        shelfBay: null,
+        shelfLocation: null,
+      },
+    );
 
     assert.equal(result.length, 1);
     assert.equal(result[0].id, "1");

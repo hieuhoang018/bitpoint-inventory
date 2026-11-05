@@ -1,5 +1,8 @@
 export { InventoryPage, type InventoryPageProps } from "./InventoryPage";
-export { InventoryPageContainer, type InventoryPageContainerProps } from "./InventoryPageContainer";
+export {
+  InventoryPageContainer,
+  type InventoryPageContainerProps,
+} from "./InventoryPageContainer";
 export {
   InventoryResults,
   type InventoryResultsProps,

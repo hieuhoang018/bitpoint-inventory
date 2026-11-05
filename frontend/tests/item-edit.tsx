@@ -225,7 +225,8 @@ async function run() {
     "direct edit opens over inventory and reads current demo state",
   );
   check(
-    host.querySelector("dialog[open]")?.contains(document.activeElement) === true,
+    host.querySelector("dialog[open]")?.contains(document.activeElement) ===
+      true,
     "direct edit keeps focus in the modal",
   );
   await click("Cancel");

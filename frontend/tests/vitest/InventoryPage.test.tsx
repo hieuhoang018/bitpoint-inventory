@@ -3,26 +3,29 @@ import React from "react";
 import { beforeEach, describe, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 
-import { InventoryPage, type InventoryPageProps } from "../../src/features/inventory/InventoryPage";
+import {
+  InventoryPage,
+  type InventoryPageProps,
+} from "../../src/features/inventory/InventoryPage";
 import type { InventoryResultsProps } from "../../src/features/inventory/components/InventoryResults";
 
-type SummaryProps = { 
+type SummaryProps = {
   itemCount: number | null;
   warehouseCount: number | null;
-}
+};
 
 type MockPageHeaderProps = {
   title: string;
   description: string;
   actions?: React.ReactNode;
-}
+};
 
 let summaryProps: SummaryProps | undefined;
 let pageHeaderProps: MockPageHeaderProps | undefined;
 let resultsProps: InventoryResultsProps | undefined;
 
 const successStatus: NonNullable<InventoryPageProps["status"]> = {
-  kind: "success"
+  kind: "success",
 };
 
 const search: NonNullable<InventoryPageProps["search"]> = {
@@ -44,25 +47,19 @@ vi.mock("../../src/shared/ui", () => ({
   showsCollection: vi.fn(() => true),
 }));
 
-vi.mock(
-  "../../src/features/inventory/components/InventorySummary",
-  () => ({
-    InventorySummary: (props: SummaryProps) => {
-      summaryProps = props;
-      return <div>InventorySummary</div>;
-    },
-  }),
-);
+vi.mock("../../src/features/inventory/components/InventorySummary", () => ({
+  InventorySummary: (props: SummaryProps) => {
+    summaryProps = props;
+    return <div>InventorySummary</div>;
+  },
+}));
 
-vi.mock(
-  "../../src/features/inventory/components/InventoryResults",
-  () => ({
-    InventoryResults: (props: InventoryResultsProps) => {
-      resultsProps = props;
-      return <div>InventoryResults</div>;
-    },
-  }),
-);
+vi.mock("../../src/features/inventory/components/InventoryResults", () => ({
+  InventoryResults: (props: InventoryResultsProps) => {
+    resultsProps = props;
+    return <div>InventoryResults</div>;
+  },
+}));
 
 beforeEach(() => {
   pageHeaderProps = undefined;
@@ -82,8 +79,9 @@ describe("InventoryPage", () => {
     );
 
     assert.equal(pageHeaderProps!.title, "All items");
-    assert.equal(pageHeaderProps!.description,
-      "Find what you need and every recorded storage location."
+    assert.equal(
+      pageHeaderProps!.description,
+      "Find what you need and every recorded storage location.",
     );
   });
 
@@ -91,17 +89,17 @@ describe("InventoryPage", () => {
     render(
       <InventoryPage
         items={[{ id: "1" }] as InventoryResultsProps["items"]}
-        allItems={[
-          { id: "1" },
-          { id: "2" },
-          { id: "3" },
-        ] as InventoryResultsProps["items"]}
+        allItems={
+          [
+            { id: "1" },
+            { id: "2" },
+            { id: "3" },
+          ] as InventoryResultsProps["items"]
+        }
         warehouses={[]}
         status={successStatus}
       />,
     );
-
-
 
     assert.equal(summaryProps!.itemCount, 3);
   });
@@ -111,10 +109,11 @@ describe("InventoryPage", () => {
       <InventoryPage
         items={[]}
         allItems={[]}
-        warehouses={[
-          { id: "1" },
-          { id: "2" },
-        ] as NonNullable<InventoryPageProps["warehouses"]>}
+        warehouses={
+          [{ id: "1" }, { id: "2" }] as NonNullable<
+            InventoryPageProps["warehouses"]
+          >
+        }
         status={successStatus}
       />,
     );
@@ -169,10 +168,7 @@ describe("InventoryPage", () => {
       />,
     );
 
-    assert.strictEqual(
-      pageHeaderProps!.actions,
-      actions,
-    );
+    assert.strictEqual(pageHeaderProps!.actions, actions);
   });
 
   it("defaults emptyActions to actions", () => {
@@ -188,10 +184,7 @@ describe("InventoryPage", () => {
       />,
     );
 
-    assert.strictEqual(
-      resultsProps!.emptyActions,
-      actions,
-    );
+    assert.strictEqual(resultsProps!.emptyActions, actions);
   });
 
   it("uses explicit emptyActions when provided", () => {
@@ -209,9 +202,6 @@ describe("InventoryPage", () => {
       />,
     );
 
-    assert.strictEqual(
-      resultsProps!.emptyActions,
-      emptyActions,
-    );
+    assert.strictEqual(resultsProps!.emptyActions, emptyActions);
   });
 });
