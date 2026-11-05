@@ -27,3 +27,18 @@ describe("GET /api/images/999999/no-image.webp", () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe("GET api/images/:id/:filename - file type validation", () => {
+  it("should accept an allowed file extension", async () => {
+    const response = await request(app).get("/api/images/1/test.png");
+
+    // The file might not exist, but it should pass file type validation.
+    expect(response.status).toBe(404);
+  });
+
+  it("should reject an unsupported file extension", async () => {
+    const response = await request(app).get("/api/images/1/test.gif");
+
+    expect(response.status).toBe(400);
+  });
+});

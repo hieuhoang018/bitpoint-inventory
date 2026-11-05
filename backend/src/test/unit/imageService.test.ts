@@ -5,6 +5,7 @@ import {
   saveImage,
   deleteImage,
   cleanupImageDirectory,
+  resolveImagePath,
 } from "../../services/imageService.js";
 import { fileURLToPath } from "node:url";
 
@@ -25,7 +26,12 @@ describe("saveImage", () => {
   it("saves an image to the filesystem", async () => {
     const image = await readFile(fixturePath);
 
-    const saved = await saveImage(999, "unit-test.webp", image);
+    const saved = await saveImage(
+      imagesFolderPath!,
+      "999",
+      "unit-test.webp",
+      image,
+    );
 
     expect(saved).toBe(true);
 
@@ -38,8 +44,8 @@ describe("saveImage", () => {
   it("does not delete a directory containing images", async () => {
     const image = await readFile(fixturePath);
 
-    await saveImage(999, "unit-test.webp", image);
-    await cleanupImageDirectory(999);
+    await saveImage(imagesFolderPath!, "999", "unit-test.webp", image);
+    await cleanupImageDirectory(imagesFolderPath!, "999");
 
     const savedPath = path.join(imagesFolderPath!, "999", "unit-test.webp");
 
@@ -49,7 +55,11 @@ describe("saveImage", () => {
   });
 
   it("deletes an image from the filesystem", async () => {
-    const deleted = await deleteImage(999, "unit-test.webp");
+    const deleted = await deleteImage(
+      imagesFolderPath!,
+      "999",
+      "unit-test.webp",
+    );
 
     expect(deleted).toBe(true);
 
@@ -62,15 +72,41 @@ describe("saveImage", () => {
   it("deletes an empty image directory", async () => {
     const imageDirectory = path.join(imagesFolderPath!, "999");
 
-    await cleanupImageDirectory(999);
+    await cleanupImageDirectory(imagesFolderPath!, "999");
 
     // Expect directory to no longer exist
     await expect(readdir(imageDirectory)).rejects.toThrow();
   });
 
   it("returns false when the image does not exist", async () => {
-    const deleted = await deleteImage(999, "nonexistent.webp");
+    const deleted = await deleteImage(
+      imagesFolderPath!,
+      "999",
+      "nonexistent.webp",
+    );
 
     expect(deleted).toBe(false);
+  });
+});
+
+describe("resolveImagePath", () => {
+  const imagesFolderPath = "C:/test/images";
+
+  it("returns a valid path inside the images directory", () => {
+    const result = resolveImagePath(imagesFolderPath, "1", "test.png");
+
+    expect(result).not.toBeNull();
+  });
+
+  it("rejects path traversal attempts", () => {
+    const result = resolveImagePath(imagesFolderPath, "1", "../../secret.txt");
+
+    expect(result).toBeNull();
+  });
+
+  it("rejects paths outside the images directory", () => {
+    const result = resolveImagePath(imagesFolderPath, "..", "secret.txt");
+
+    expect(result).toBeNull();
   });
 });

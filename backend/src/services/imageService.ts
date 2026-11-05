@@ -1,8 +1,7 @@
 import { readdir, rmdir, unlink } from "fs/promises";
 import { writeFile, mkdir } from "fs/promises";
+import { isValidId } from "../common/common.js";
 import path from "path";
-
-const imagesFolderPath = process.env.IMAGES_FOLDER_PATH;
 
 /**
  * Save an image
@@ -12,27 +11,28 @@ const imagesFolderPath = process.env.IMAGES_FOLDER_PATH;
  * @returns True for successful image save, false for a non-successful image save.
  */
 export async function saveImage(
-  itemId: number,
+  imagesFolderPath: string,
+  itemId: string,
   imageName: string,
   image: Buffer,
 ): Promise<boolean> {
-  if (!imagesFolderPath) {
-    console.error(
-      "IMAGES_FOLDER_PATH environment variable not set. Image saving not possible.",
-    );
+  if (!isValidId(itemId)) {
+    console.error("The ID is invalid. ID must be integer.");
     return false;
   }
 
-  const imageDirectory = path.join(imagesFolderPath!, String(itemId));
-  const imagePath = path.join(imageDirectory, imageName);
+  const imageDir = resolveImagePath(imagesFolderPath, itemId);
+  const imagePath = resolveImagePath(imagesFolderPath, itemId, imageName);
+
+  if (!imageDir || !imagePath) return false;
 
   try {
-    await mkdir(imageDirectory, { recursive: true });
+    await mkdir(imageDir, { recursive: true });
     await writeFile(imagePath, image);
     console.log("Image saved successfully");
     return true;
   } catch (error) {
-    console.error("Image saving failed: ", error);
+    console.error("Image saving failed:", error);
     return false;
   }
 }
@@ -44,24 +44,24 @@ export async function saveImage(
  * @returns True for successful image deletion, false for a non-successful image deletion.
  */
 export async function deleteImage(
-  itemId: number,
+  imagesFolderPath: string,
+  itemId: string,
   imageName: string,
 ): Promise<boolean> {
-  if (!imagesFolderPath) {
-    console.error(
-      "IMAGES_FOLDER_PATH environment variable not set. Image deletion not possible.",
-    );
+  if (!isValidId(itemId)) {
+    console.error("The ID is invalid. ID must be integer.");
     return false;
   }
 
-  const imageDirectory = path.join(imagesFolderPath!, String(itemId));
-  const imagePath = path.join(imageDirectory, imageName);
+  const imagePath = resolveImagePath(imagesFolderPath, itemId, imageName);
+
+  if (!imagePath) return false;
 
   try {
     await unlink(imagePath);
     return true;
   } catch (error) {
-    console.error("Image deletion failed: ", error);
+    console.error("Image deletion failed:", error);
     return false;
   }
 }
@@ -73,21 +73,47 @@ export async function deleteImage(
  * @param itemId
  * @returns Nothing
  */
-export async function cleanupImageDirectory(itemId: number): Promise<void> {
-  if (!imagesFolderPath) {
-    console.error(
-      "IMAGES_FOLDER_PATH environment variable not set. Image directory cleanup not possible.",
-    );
+export async function cleanupImageDirectory(
+  imagesFolderPath: string,
+  itemId: string,
+): Promise<void> {
+  if (!isValidId(itemId)) {
+    console.error("The ID is invalid. ID must be integer.");
     return;
   }
-  const imageDirectory = path.join(imagesFolderPath, String(itemId));
+
+  const imageDirectory = resolveImagePath(imagesFolderPath, itemId);
+
+  if (!imageDirectory) return;
 
   try {
     const remainingFiles = await readdir(imageDirectory);
+
     if (remainingFiles.length === 0) {
       await rmdir(imageDirectory);
     }
   } catch (error) {
     console.error("Image directory cleanup failed:", error);
   }
+}
+
+/**
+ * Resolves a path relative to the images directory and checks that it stays within the directory.
+ * @param imagesFolderPath Root directory where images are stored
+ * @param pathSegments Additional path segments to resolve (e.g. item ID and image filename)
+ * @returns The resolved absolute path if valid, otherwise null
+ */
+export function resolveImagePath(
+  imagesFolderPath: string,
+  ...pathSegments: string[]
+): string | null {
+  const imagesRoot = path.resolve(imagesFolderPath) + path.sep;
+  const finalPath = path.resolve(imagesRoot, ...pathSegments);
+
+  if (!finalPath.startsWith(imagesRoot)) {
+    console.error("Invalid image path", finalPath);
+    return null;
+  }
+
+  return finalPath;
 }
