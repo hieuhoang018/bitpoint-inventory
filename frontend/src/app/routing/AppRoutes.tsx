@@ -1,6 +1,6 @@
 import { Link, Navigate, Route, Routes, type Location } from "react-router";
 import type { MouseEvent } from "react";
-import { InventoryPage } from "@/features/inventory";
+import { InventoryPageContainer } from "@/features/inventory";
 import { WarehousesPage } from "@/features/warehouses";
 import { FallbackPage } from "../FallbackPage";
 import type { DemoInventoryData } from "@/demo/model";
@@ -49,7 +49,7 @@ export function AppRoutes({
       <Route
         path={ROUTES.items.path}
         element={
-          <InventoryPage
+          <InventoryPageContainer
             items={data.items}
             warehouses={data.warehouses}
             actions={
@@ -63,7 +63,7 @@ export function AppRoutes({
               </Link>
             }
             onOpenItem={onOpenItem}
-            getItemHref={(id) =>
+            getItemHref={(id: string) =>
               hrefForRoute({ name: "item-detail", itemId: id })
             }
           />

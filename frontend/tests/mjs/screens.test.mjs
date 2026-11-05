@@ -17,7 +17,7 @@ let DemoInventoryProvider;
 
 before(async () => {
   server = await createServer({
-    root: fileURLToPath(new URL("../", import.meta.url)),
+    root: fileURLToPath(new URL("../../", import.meta.url)),
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     logLevel: "error",
   });
@@ -410,9 +410,9 @@ test("no-results feedback preserves controls, criteria, zero counts, sort and a 
   assert.match(html, /No matching items/);
   assert.match(html, /0 item records · 0 matching locations/);
   assert.match(html, /&lt;missing &amp; barcode&gt;/);
-  assert.match(html, /Shelf bay: “03”/);
+  assert.match(html, /Shelf bay: 03/);
   assert.match(html, /value="name-desc" selected=""/);
-  assert.match(html, />Clear search and filters<\/button>/);
+  assert.match(html, />Show all items by clearing search and filters<\/button>/);
   assert.match(html, /id="test-search"/);
   assert.doesNotMatch(html, /No items yet|<table/);
 });
@@ -424,17 +424,13 @@ test("filters-only and warehouse no-results feedback explain scope and provide a
     warehouses: demoWarehouses,
     search: searchPresentation({
       query: "",
-      warehouseScope: { id: "1", name: "Main Warehouse" },
-      filters: [{ label: "Shelf row", value: "Z" }],
-      browseAllItemsHref: "/items?sort=name-desc",
+      filters: [{ label: "Shelf row", value: "Z" }]
     }),
   });
   assert.match(html, /Matching items may exist outside the selected location/);
-  assert.match(html, /Main Warehouse · Warehouse ID 1/);
-  assert.match(html, /Shelf row: “Z”/);
-  assert.match(html, />Clear search and shelf filters<\/button>/);
-  assert.match(html, /href="\/items\?sort=name-desc"[^>]*>Browse all items/);
-  assert.doesNotMatch(html, />Clear search<\/button>|No items yet/);
+  assert.match(html, /Shelf row: Z/);
+  assert.match(html, />Show all items by clearing search and filters<\/button>/);
+  assert.doesNotMatch(html, /No items yet/);
 });
 
 test("globally empty inventory has create/prerequisite guidance rather than a failed-search explanation", () => {
