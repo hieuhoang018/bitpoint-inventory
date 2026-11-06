@@ -161,7 +161,10 @@ describe("DELETE /api/warehouses/:id - existing warehouse with items", () => {
     const response = await request(app).delete("/api/warehouses/1");
 
     expect(response.status).toBe(409);
-    expect(response.body).toEqual({error: "The warehouse cannot be deleted because it still has items stored in it."});
+    expect(response.body).toEqual({
+      error:
+        "The warehouse cannot be deleted because it still has items stored in it.",
+    });
   });
 });
 
