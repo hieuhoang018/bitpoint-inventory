@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
@@ -17,8 +17,8 @@ let DemoInventoryProvider;
 
 before(async () => {
   server = await createServer({
-    root: fileURLToPath(new URL("../", import.meta.url)),
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    root: fileURLToPath(new URL("../../", import.meta.url)),
+    server: { middlewareMode: true, ws: false, watch: null },
     logLevel: "error",
   });
   ({ InventoryPage } = await server.ssrLoadModule(
@@ -41,6 +41,20 @@ before(async () => {
 
 after(async () => {
   await server?.close();
+});
+
+test("development transforms the browser entry and React modules with Fast Refresh enabled", async () => {
+  // A production build and SSR skip the refresh wrapper. Exercise the same
+  // client transform that Vite invokes when a browser requests these modules.
+  for (const url of [
+    "/src/main.tsx",
+    "/src/app/App.tsx",
+    "/src/features/inventory/InventoryPageContainer.tsx",
+  ]) {
+    const result = await server.transformRequest(url);
+    assert.ok(result?.code, `No development JavaScript returned for ${url}`);
+    assert.match(result.code, /\/@react-refresh|jsxDEV/);
+  }
 });
 
 const render = (Page, props) =>
@@ -296,40 +310,205 @@ test("unsupported photograph paths produce placeholders without image requests",
   );
 });
 
-test("direct detail routes use current demo data and never trust supplied overlay origins", () => {
-  const renderRoute = (pathname) =>
-    renderToStaticMarkup(
-      createElement(
-        MemoryRouter,
-        {
-          initialEntries: [
-            {
-              pathname,
-              state: {
-                itemDetailOrigin: {
-                  session: "forged",
-                  token: "forged",
-                  url: "https://other.example",
-                },
+test("direct item details and forms render over collections without trusting supplied origins", () => {
+  const renderRoute = (pathname) => {
+    const router = createMemoryRouter(
+      [{ path: "*", element: createElement(App) }],
+      {
+        initialEntries: [
+          {
+            pathname,
+            state: {
+              itemDetailOrigin: {
+                session: "forged",
+                token: "forged",
+                url: "https://other.example",
+                background: { pathname: "/warehouses" },
               },
             },
-          ],
-        },
-        createElement(
-          DemoInventoryProvider,
-          {
-            initialData: {
-              items: [{ ...demoItems[0], name: "Current name" }],
-              warehouses: demoWarehouses,
-            },
           },
-          createElement(App),
-        ),
+        ],
+      },
+    );
+    const html = renderToStaticMarkup(
+      createElement(
+        DemoInventoryProvider,
+        {
+          initialData: {
+            items: [{ ...demoItems[0], name: "Current name" }],
+            warehouses: demoWarehouses,
+          },
+        },
+        createElement(RouterProvider, { router }),
       ),
     );
+    router.dispose();
+    return html;
+  };
   const html = renderRoute("/items/123");
   assert.match(html, /Current name/);
-  assert.doesNotMatch(html, /<dialog|inventory-table|Cordless Drill/);
-  assert.match(renderRoute("/items/999"), /Item no longer exists/);
+  assert.match(html, /<dialog[^>]*aria-label="Current name"/);
+  assert.doesNotMatch(html, /Cordless Drill|https:\/\/other\.example/);
+  for (const [pathname, title, collection] of [
+    ["/items/123", "Current name", "All items"],
+    ["/items/123/edit", "Edit item", "All items"],
+    ["/items/new", "Add item", "All items"],
+    ["/items/999", "Item no longer exists", "All items"],
+    ["/items/999/edit", "Item not found for editing", "All items"],
+    ["/warehouses/new", "Add warehouse", "Warehouses"],
+    ["/warehouses/1/edit", "Edit warehouse", "Warehouses"],
+  ]) {
+    const routeHtml = renderRoute(pathname);
+    assert.equal((routeHtml.match(/<dialog/g) ?? []).length, 1, pathname);
+    assert.match(routeHtml, new RegExp(`<dialog[^>]*aria-label="${title}"`));
+    assert.match(routeHtml, new RegExp(`<h1[^>]*>${collection}</h1>`));
+  }
   assert.match(renderRoute("/items/invalid"), /Invalid Item ID/);
+  assert.doesNotMatch(renderRoute("/items/invalid/edit"), /<dialog/);
+});
+
+const searchPresentation = (changes = {}) => ({
+  query: "00123456789",
+  modeLabel: "Barcode",
+  filters: [],
+  controls: createElement("input", {
+    id: "test-search",
+    "aria-label": "Search inventory",
+    type: "search",
+  }),
+  searchInputId: "test-search",
+  sort: "name-asc",
+  onSortChange() {},
+  onReset() {},
+  onClearSearch() {},
+  onClearFilters() {},
+  ...changes,
+});
+
+test("search results retain global counts while displaying only matching locations and full-detail links", () => {
+  const html = render(InventoryPage, {
+    items: [demoItems[0], demoItems[1]].map((item) => ({
+      ...item,
+      locations: [item.locations[0]],
+    })),
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation(),
+    getItemHref: (id) => `/items/${id}`,
+  });
+  assert.match(html, /<dt>Item records<\/dt><dd>4<\/dd>/);
+  assert.match(html, /2 item records · 2 matching locations/);
+  assert.equal((html.match(/Quantity: /g) ?? []).length, 2);
+  assert.equal((html.match(/role="rowheader"/g) ?? []).length, 2);
+  assert.match(html, /Other locations available \(2\)/);
+  assert.match(
+    html,
+    /id="item-other-locations-link-123"[^>]*href="\/items\/123"/,
+  );
+  assert.doesNotMatch(html, /Row B · Bay rack-west/);
+  assert.match(html, /Barcode: “00123456789”/);
+  assert.match(html, /<label[^>]*for="inventory-sort"/);
+});
+
+test("no-results feedback preserves controls, criteria, zero counts, sort and a recovery action", () => {
+  const html = render(InventoryPage, {
+    items: [],
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation({
+      query: "<missing & barcode>",
+      filters: [{ label: "Shelf bay", value: "03" }],
+      sort: "name-desc",
+    }),
+  });
+  assert.match(html, /No matching items/);
+  assert.match(html, /0 item records · 0 matching locations/);
+  assert.match(html, /&lt;missing &amp; barcode&gt;/);
+  assert.match(html, /Shelf bay: 03/);
+  assert.match(html, /value="name-desc" selected=""/);
+  assert.match(html, />Clear search and filters<\/button>/);
+  assert.match(html, /id="test-search"/);
+  assert.doesNotMatch(html, /No items yet|<table/);
+});
+
+test("filters-only and warehouse no-results feedback explain scope and provide a scope-preserving reset", () => {
+  const html = render(InventoryPage, {
+    items: [],
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation({
+      query: "",
+      filters: [{ label: "Shelf row", value: "Z" }],
+    }),
+  });
+  assert.match(html, /Matching items may exist outside the selected location/);
+  assert.match(html, /Shelf row: Z/);
+  assert.match(html, />Clear search and filters<\/button>/);
+  assert.doesNotMatch(html, /No items yet/);
+});
+
+test("globally empty inventory has create/prerequisite guidance rather than a failed-search explanation", () => {
+  const html = render(InventoryPage, {
+    items: [],
+    allItems: [],
+    warehouses: [],
+    search: searchPresentation(),
+    emptyActions: createElement(
+      "a",
+      { href: "/warehouses/new" },
+      "Create warehouse",
+    ),
+  });
+  assert.match(html, /No items yet/);
+  assert.match(html, /Create a warehouse before adding your first item/);
+  assert.match(html, /href="\/warehouses\/new"/);
+  assert.doesNotMatch(html, /No matching items/);
+});
+
+test("search loading and initial failure keep criteria but suppress old results and false zero counts", () => {
+  for (const status of [
+    { kind: "loading", label: "Searching inventory", variant: "list" },
+    error,
+  ]) {
+    const html = render(InventoryPage, {
+      items: demoItems,
+      allItems: demoItems,
+      warehouses: demoWarehouses,
+      search: searchPresentation(),
+      status,
+    });
+    assert.match(html, /Barcode: “00123456789”/);
+    assert.match(html, /id="test-search"/);
+    assert.match(html, /<dt>Item records<\/dt><dd>4<\/dd>/);
+    assert.doesNotMatch(
+      html,
+      /matching locations|No matching items|No items yet|Cordless Drill|<table/,
+    );
+  }
+});
+
+test("stale search results label old counts, and stale empty snapshots never claim a completed no-match", () => {
+  const status = { ...error, stale: true, fetchedAt: Date.UTC(2026, 9, 28, 8) };
+  const populated = render(InventoryPage, {
+    items: [demoItems[0]],
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation(),
+    status,
+  });
+  assert.match(
+    populated,
+    /Previously loaded: 1 item record · 3 matching locations/,
+  );
+  assert.match(populated, /Showing previously loaded data/);
+  assert.match(populated, /Cordless Drill/);
+  const empty = render(InventoryPage, {
+    items: [],
+    allItems: demoItems,
+    warehouses: demoWarehouses,
+    search: searchPresentation(),
+    status,
+  });
+  assert.match(empty, /Showing previously loaded data/);
+  assert.doesNotMatch(empty, /No matching items|No items yet/);
 });

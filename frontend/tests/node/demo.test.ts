@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demoItems, demoWarehouses } from "../src/demo/fixtures.ts";
+import { demoItems, demoWarehouses } from "../../src/demo/fixtures.ts";
 import {
   DemoActionError,
   type DemoActionErrorCode,
-} from "../src/demo/DemoActionError.ts";
-import type { NewDemoItem } from "../src/demo/model.ts";
-import { createDemoInventory } from "../src/demo/lib/createDemoInventory.ts";
-import { createItem } from "../src/demo/lib/createItem.ts";
-import { updateItem } from "../src/demo/lib/updateItem.ts";
-import { deleteItem } from "../src/demo/lib/deleteItem.ts";
-import { createWarehouse } from "../src/demo/lib/createWarehouse.ts";
-import { updateWarehouse } from "../src/demo/lib/updateWarehouse.ts";
-import { deleteWarehouse } from "../src/demo/lib/deleteWarehouse.ts";
-import { getWarehouseCounts } from "../src/features/warehouses/lib/getWarehouseCounts.ts";
-import { matchAppRoute } from "../src/app/routing/routes.ts";
+} from "../../src/demo/DemoActionError.ts";
+import type { NewDemoItem } from "../../src/demo/model.ts";
+import { createDemoInventory } from "../../src/demo/lib/createDemoInventory.ts";
+import { createItem } from "../../src/demo/lib/createItem.ts";
+import { updateItem } from "../../src/demo/lib/updateItem.ts";
+import { deleteItem } from "../../src/demo/lib/deleteItem.ts";
+import { createWarehouse } from "../../src/demo/lib/createWarehouse.ts";
+import { updateWarehouse } from "../../src/demo/lib/updateWarehouse.ts";
+import { deleteWarehouse } from "../../src/demo/lib/deleteWarehouse.ts";
+import { getWarehouseCounts } from "../../src/features/warehouses/lib/getWarehouseCounts.ts";
+import { matchAppRoute } from "../../src/app/routing/routes.ts";
 
 function freeze<T>(value: T): T {
   if (value && typeof value === "object") {
@@ -256,8 +256,8 @@ test("demo IDs never round, collide, reuse deleted IDs, or resolve unknown wareh
   const warehouse = createWarehouse(second, { name: "New", location: "Here" });
   const warehouseId = warehouse.warehouses.at(-1)!.id;
   assert.equal(warehouseId, "1000");
-  assert.deepEqual(matchAppRoute(`/warehouses/${warehouseId}`), {
-    name: "warehouse-detail",
+  assert.deepEqual(matchAppRoute(`/warehouses/${warehouseId}/edit`), {
+    name: "warehouse-edit",
     warehouseId,
   });
   assert.equal(warehouse.items, second.items);

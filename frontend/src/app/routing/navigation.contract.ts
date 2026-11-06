@@ -1,18 +1,15 @@
-import type { IdText, NavigationSection } from "@/shared/model";
+import type { NavigationSection } from "@/shared/model";
+import type { InventorySort, LocationFilters } from "@/features/inventory";
 import type { AppRoute, PageRoute } from "./routes";
 
+export type { InventorySort } from "@/features/inventory";
 export type SearchMode = "all" | "name" | "nickname" | "barcode" | "serial";
 export type InventoryView = "list" | "grid";
-export type InventorySort = "name-asc" | "name-desc";
 
 /** Normalized URL state; controls send intents, the app owns parsing/history. */
-export interface InventoryQuery {
+export interface InventoryQuery extends LocationFilters {
   readonly q: string;
   readonly searchMode: SearchMode;
-  readonly warehouseId: IdText | null;
-  readonly shelfRow: string | null;
-  readonly shelfBay: string | null;
-  readonly shelfLocation: string | null;
   readonly view: InventoryView;
   readonly sort: InventorySort;
 }
@@ -31,7 +28,7 @@ export const defaultInventoryQuery: InventoryQuery = {
 export type BackgroundRoute = Extract<
   PageRoute,
   {
-    name: "items" | "warehouses" | "warehouse-detail" | "shelves";
+    name: "items" | "warehouses" | "shelves";
   }
 >;
 
@@ -52,7 +49,7 @@ export interface NavigationState {
   readonly url: string;
   /** Null for a direct entry without trusted app history metadata. */
   readonly historyIndex: number | null;
-  /** Null on direct loads: render a standalone page, never a fictitious modal. */
+  /** Null on direct loads: modals use their collection as the background and close destination. */
   readonly overlayOrigin: OverlayOrigin | null;
 }
 

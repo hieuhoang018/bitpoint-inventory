@@ -4,15 +4,23 @@ CREATE TABLE warehouse (
     location VARCHAR NOT NULL 
 ); 
 
-CREATE TABLE item ( 
-    item_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, 
-    name VARCHAR NOT NULL, 
-    barcode VARCHAR, 
-    price NUMERIC, 
-    serial_number VARCHAR UNIQUE, 
-    photograph_path VARCHAR, 
-    unit VARCHAR 
-); 
+CREATE TABLE item (
+    item_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR NOT NULL,
+    barcode VARCHAR,
+    price NUMERIC,
+    serial_number VARCHAR,
+    unit VARCHAR,
+    manufacturer VARCHAR,
+    device_type VARCHAR,
+    description VARCHAR,
+    CONSTRAINT unique_device_identity
+            UNIQUE (serial_number, manufacturer, device_type),
+    CONSTRAINT serial_number_requires_details CHECK (
+        serial_number IS NULL OR
+        (manufacturer IS NOT NULL AND device_type IS NOT NULL)
+    )
+);
 
 CREATE TABLE item_location ( 
     item_id BIGINT NOT NULL REFERENCES item(item_id), 
@@ -22,7 +30,7 @@ CREATE TABLE item_location (
     shelf_location VARCHAR NOT NULL, 
     quantity NUMERIC, 
     PRIMARY KEY (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location) 
-); 
+);
 
 CREATE TABLE item_nickname ( 
     item_id BIGINT NOT NULL REFERENCES item(item_id), 

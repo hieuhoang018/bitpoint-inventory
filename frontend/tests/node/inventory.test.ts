@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demoItems, demoWarehouses } from "../src/demo/fixtures.ts";
-import { formatQuantity } from "../src/features/inventory/lib/formatQuantity.ts";
-import { getWarehouseCounts } from "../src/features/warehouses/lib/getWarehouseCounts.ts";
-import { getWarehouseName } from "../src/shared/lib/getWarehouseName.ts";
+import { demoItems, demoWarehouses } from "../../src/demo/fixtures.ts";
+import { formatQuantity } from "../../src/features/inventory/lib/formatQuantity.ts";
+import { getWarehouseCounts } from "../../src/features/warehouses/lib/getWarehouseCounts.ts";
+import { getWarehouseName } from "../../src/shared/lib/getWarehouseName.ts";
 
 test("warehouse counts count a multi-location item once and keep exact row labels", () => {
   assert.deepEqual(getWarehouseCounts(demoItems, "1"), {

@@ -9,6 +9,7 @@ export interface InventoryTableRowProps {
   readonly showDetailsColumn: boolean;
   /** Undefined leaves the details cell empty. */
   readonly href?: string;
+  readonly otherLocationCount?: number;
   readonly onOpenItem?: (
     event: MouseEvent<HTMLAnchorElement>,
     itemId: string,
@@ -20,6 +21,7 @@ export function InventoryTableRow({
   warehouses,
   showDetailsColumn,
   href,
+  otherLocationCount = 0,
   onOpenItem,
 }: InventoryTableRowProps) {
   return (
@@ -54,6 +56,22 @@ export function InventoryTableRow({
           unit={item.unit}
           warehouses={warehouses}
         />
+        {otherLocationCount > 0 && (
+          <p className="inventory-table__metadata">
+            {href ? (
+              <Link
+                id={`item-other-locations-link-${item.id}`}
+                to={href}
+                onClick={(event) => onOpenItem?.(event, item.id)}
+                aria-label={`View all locations for ${item.name}`}
+              >
+                Other locations available ({otherLocationCount})
+              </Link>
+            ) : (
+              `Other locations available (${otherLocationCount})`
+            )}
+          </p>
+        )}
       </td>
       <td className="inventory-table__barcode" role="cell">
         <span className="inventory-table__mobile-label" aria-hidden="true">

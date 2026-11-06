@@ -10,6 +10,7 @@ export interface InventoryTableProps {
   /** ID of the heading that names the table. */
   readonly labelledBy: string;
   readonly getItemHref?: (id: string) => string | undefined;
+  readonly getOtherLocationCount?: (item: ItemView) => number;
   readonly onOpenItem?: (
     event: MouseEvent<HTMLAnchorElement>,
     itemId: string,
@@ -21,6 +22,7 @@ export function InventoryTable({
   warehouses,
   labelledBy,
   getItemHref,
+  getOtherLocationCount,
   onOpenItem,
 }: InventoryTableProps) {
   return (
@@ -46,6 +48,7 @@ export function InventoryTable({
               warehouses={warehouses}
               showDetailsColumn={getItemHref !== undefined}
               href={getItemHref?.(item.id)}
+              otherLocationCount={getOtherLocationCount?.(item) ?? 0}
               onOpenItem={onOpenItem}
             />
           ))}

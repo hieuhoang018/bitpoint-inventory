@@ -32,6 +32,9 @@
   "engines": {
     "node": ">=22"
   },
+  "overrides": {
+    "vite": "7.3.7"
+  },
   "dependencies": {
     "pg": "^8.23.1"
   }
