@@ -6,7 +6,6 @@ import {
 } from "@/shared/utils/schemas/shared.schema";
 
 const DUPLICATE_LOCATION_MESSAGE = "This storage location is already listed.";
-const AT_LEAST_ONE_LOCATION_MESSAGE = "Add at least one storage location.";
 
 type LocationKeyFields = {
   warehouseId: string;
@@ -112,7 +111,7 @@ export const locationCreateEntrySchema = z.object({
  * Schema validating the entire location list while editing a form.
  *
  * It checks that:
- * -At least one location entry exists.
+ * -Locations are optional.
  * -Every identifying field is filled in after trimming.
  * -No complete storage position appears more than once
  *
@@ -122,7 +121,6 @@ export const locationCreateEntrySchema = z.object({
  */
 export const itemLocationsDraftSchema = z
   .array(locationDraftSchema)
-  .min(1, AT_LEAST_ONE_LOCATION_MESSAGE)
   .superRefine((locations, ctx) => {
     locations.forEach((location, index) => {
       const fields = [
@@ -149,7 +147,7 @@ export const itemLocationsDraftSchema = z
 /**
  * Schema validating the entire location list for item creation.
  *
- * It requires at least one location and validates each entry
+ * It allows an empty list and validates each added entry
  * using locationCreateEntrySchema. Parses each optional quantity for
  * submission.
  *
@@ -159,7 +157,6 @@ export const itemLocationsDraftSchema = z
  */
 export const itemLocationsCreateSchema = z
   .array(locationCreateEntrySchema)
-  .min(1, AT_LEAST_ONE_LOCATION_MESSAGE)
   .superRefine(addDuplicateLocationIssues);
 
 /** The demo stores quantities as text; only the wire boundary requires safe numbers. */
@@ -169,7 +166,6 @@ export const itemLocationsCreateValuesSchema = z
       quantity: optionalDecimalTextSubmitSchema,
     }),
   )
-  .min(1, AT_LEAST_ONE_LOCATION_MESSAGE)
   .superRefine(addDuplicateLocationIssues);
 
 /**

@@ -145,12 +145,12 @@ test("creation copies only supported domain fields and strips UI row IDs", () =>
   assert.equal(item.locations[0].shelfBay, "03");
 });
 
-test("create checks current warehouses and requires locations before allocating an ID", () => {
+test("create allows no locations and checks any selected warehouses before allocating an ID", () => {
   const state = freeze(createDemoInventory());
-  assert.throws(
-    () => createItem(state, { ...values, locations: [] }),
-    hasCode("location-required"),
-  );
+  const emptyState = createDemoInventory({ items: [], warehouses: [] });
+  const created = createItem(emptyState, { ...values, locations: [] });
+  assert.deepEqual(created.items[0].locations, []);
+  assert.equal(created.items[0].id, emptyState.nextItemId);
   assert.throws(
     () =>
       createItem(state, {
