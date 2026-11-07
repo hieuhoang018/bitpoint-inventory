@@ -27,6 +27,8 @@ export const itemDraftSchema = z.object({
   barcode: optionalTextDraftSchema,
   price: z.string(),
   serialNumber: optionalTextDraftSchema,
+  manufacturer: optionalTextDraftSchema,
+  deviceType: optionalTextDraftSchema,
   unit: optionalTextDraftSchema,
   nicknames: z.array(z.string()),
   locations: z.array(locationDraftSchema),
@@ -67,11 +69,25 @@ export const itemCreateValuesSchema = z
     barcode: optionalTextForCreate,
     price: optionalDecimalTextSubmitSchema,
     serialNumber: optionalTextForCreate,
+    manufacturer: optionalTextForCreate,
+    deviceType: optionalTextForCreate,
     unit: optionalTextForCreate,
     nicknames: z.array(z.string()),
     locations: itemLocationsCreateValuesSchema,
   })
   .superRefine((item, ctx) => {
+    if (item.serialNumber !== undefined) {
+      for (const field of ["manufacturer", "deviceType"] as const) {
+        if (item[field] === undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message: "Required when a serial number is provided.",
+          });
+        }
+      }
+    }
+
     // Chceks nicknames for duplicates
     const seen = new Set<string>();
 
@@ -92,16 +108,26 @@ export const itemCreateValuesSchema = z
     });
   });
 
-const numericCreateDecimalsSchema = z.object({
+const numericCreateFieldsSchema = z.object({
   price: decimalTextSchema.optional(),
-  locations: z.array(z.object({ quantity: decimalTextSchema.optional() })),
+  locations: z.array(
+    z.object({
+      warehouseId: z
+        .string()
+        .regex(/^[1-9]\d*$/, "Choose a valid warehouse.")
+        .transform(Number)
+        .pipe(z.number().int().positive()),
+      quantity: decimalTextSchema.optional(),
+    }),
+  ),
 });
 
 export const itemCreateSchema = itemCreateValuesSchema.transform(
   (item, ctx) => {
-    const numeric = numericCreateDecimalsSchema.safeParse({
+    const numeric = numericCreateFieldsSchema.safeParse({
       price: item.price?.text,
       locations: item.locations.map((location) => ({
+        warehouseId: location.warehouseId,
         quantity: location.quantity?.text,
       })),
     });
@@ -119,12 +145,16 @@ export const itemCreateSchema = itemCreateValuesSchema.transform(
       ...(item.serialNumber !== undefined
         ? { serialNumber: item.serialNumber }
         : {}),
+      ...(item.manufacturer !== undefined
+        ? { manufacturer: item.manufacturer }
+        : {}),
+      ...(item.deviceType !== undefined ? { deviceType: item.deviceType } : {}),
       ...(item.unit !== undefined ? { unit: item.unit } : {}),
       nicknames: item.nicknames.map((value) => value.trim()).filter(Boolean),
       locations: item.locations.map((location, index) => {
         const quantity = numeric.data.locations[index].quantity;
         return {
-          warehouseId: location.warehouseId,
+          warehouseId: numeric.data.locations[index].warehouseId,
           shelfRow: location.shelfRow,
           shelfBay: location.shelfBay,
           shelfLocation: location.shelfLocation,

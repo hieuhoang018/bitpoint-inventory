@@ -1,16 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
-import App from "@/app/App";
-import { DemoInventoryProvider } from "@/demo/DemoInventoryProvider";
+import { LiveApp } from "@/app/LiveApp";
 import "./index.css";
 
-const router = createBrowserRouter([{ path: "*", element: <App /> }]);
+const router = createBrowserRouter([{ path: "*", element: <LiveApp /> }]);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <DemoInventoryProvider>
-      <RouterProvider router={router} />
-    </DemoInventoryProvider>
+    <RouterProvider router={router} />
   </StrictMode>,
 );

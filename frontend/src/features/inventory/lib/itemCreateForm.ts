@@ -2,8 +2,8 @@ import { z } from "zod";
 import {
   itemDraftSchema,
   itemCreateValuesSchema,
+  itemCreateSchema,
 } from "@/shared/utils/schemas/item.schema";
-import type { NewDemoItem } from "@/demo/model";
 
 /** RHF needs object rows; the shared validation still owns domain rules. */
 export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
@@ -11,7 +11,7 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
     .extend({
       nicknames: z.array(z.object({ value: z.string() })),
     })
-    .transform((draft, ctx): NewDemoItem => {
+    .transform((draft, ctx) => {
       const parsed = itemCreateValuesSchema.safeParse({
         ...draft,
         nicknames: draft.nicknames.map((entry) => entry.value),
@@ -41,6 +41,8 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
         name: item.name,
         barcode: item.barcode ?? null,
         serialNumber: item.serialNumber ?? null,
+        manufacturer: item.manufacturer ?? null,
+        deviceType: item.deviceType ?? null,
         unit: item.unit ?? null,
         price: item.price?.text ?? null,
         nicknames: item.nicknames
@@ -58,6 +60,25 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
 }
 
 export type ItemFormDraft = z.input<ReturnType<typeof createItemFormSchema>>;
+export type ItemFormValues = z.output<ReturnType<typeof createItemFormSchema>>;
+
+/** Convert validated form values to the POST body; transport is owned by the caller. */
+export function buildItemCreatePayload(values: ItemFormValues) {
+  return itemCreateSchema.parse({
+    ...values,
+    barcode: values.barcode ?? "",
+    price: values.price ?? "",
+    serialNumber: values.serialNumber ?? "",
+    manufacturer: values.manufacturer ?? "",
+    deviceType: values.deviceType ?? "",
+    unit: values.unit ?? "",
+    locations: values.locations.map((location) => ({
+      ...location,
+      quantity: location.quantity ?? "",
+    })),
+  });
+}
+
 export const emptyLocation = (warehouseId = "") => ({
   warehouseId,
   shelfRow: "",

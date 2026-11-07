@@ -48,6 +48,8 @@ test("development transforms the browser entry and React modules with Fast Refre
   // client transform that Vite invokes when a browser requests these modules.
   for (const url of [
     "/src/main.tsx",
+    "/src/app/LiveApp.tsx",
+    "/src/demo/main.tsx",
     "/src/app/App.tsx",
     "/src/features/inventory/InventoryPageContainer.tsx",
   ]) {

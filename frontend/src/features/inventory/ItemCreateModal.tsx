@@ -3,11 +3,11 @@ import { Link } from "react-router";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ItemView, WarehouseView } from "@/shared/model";
-import type { NewDemoItem } from "@/demo/model";
 import {
   createItemFormSchema,
   emptyLocation,
   type ItemFormDraft,
+  type ItemFormValues,
 } from "./lib/itemCreateForm";
 import { FormModal } from "@/shared/ui/FormModal/FormModal";
 import {
@@ -25,6 +25,8 @@ const scalarFields = [
   ["unit", "Quantity unit"],
   ["price", "Price"],
   ["serialNumber", "Serial number"],
+  ["manufacturer", "Manufacturer"],
+  ["deviceType", "Device type"],
 ] as const;
 const coordinateFields = [
   ["shelfRow", "Shelf row"],
@@ -47,7 +49,7 @@ export function ItemCreateModal({
   readonly contextWarehouseId?: string;
   /** Supply only when warehouse creation is implemented by the parent. */
   readonly createWarehouseHref?: string;
-  readonly onSave: (values: NewDemoItem) => void;
+  readonly onSave: (values: ItemFormValues) => void;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
 }) {
@@ -61,15 +63,17 @@ export function ItemCreateModal({
     control,
     handleSubmit,
     formState: { errors, isDirty, isSubmitting },
-  } = useForm<ItemFormDraft, unknown, NewDemoItem>({
+  } = useForm<ItemFormDraft, unknown, ItemFormValues>({
     defaultValues: {
       name: "",
       barcode: "",
       price: "",
       serialNumber: "",
+      manufacturer: "",
+      deviceType: "",
       unit: "",
       nicknames: [{ value: "" }],
-      locations: [emptyLocation(validContext ? contextWarehouseId : "")],
+      locations: [],
     },
     resolver: zodResolver(
       createItemFormSchema(
@@ -84,6 +88,7 @@ export function ItemCreateModal({
   const nicknames = useFieldArray({ control, name: "nicknames" });
   const locations = useFieldArray({ control, name: "locations" });
   const locationDrafts = useWatch({ control, name: "locations" });
+  const serialNumber = useWatch({ control, name: "serialNumber" });
   const exit = useFormExit(isDirty);
   const issues: FormIssue[] = scalarFields.map(([name, label]) => ({
     name,
@@ -123,8 +128,7 @@ export function ItemCreateModal({
         noValidate
         onSubmit={(event) =>
           handleSubmit((values) => {
-            if (saving.current || warehouses.length === 0 || !validContext)
-              return;
+            if (saving.current) return;
             saving.current = true;
             setSaveError("");
             try {
@@ -141,13 +145,13 @@ export function ItemCreateModal({
       >
         <div className="record-form__body">
           <p className="form-hint">
-            Start with a name and at least one complete storage location.
+            Only a name is required. Add storage locations if needed.
           </p>
           {warehouses.length === 0 && (
             <div className="form-notice stack">
               <p>
-                Create a warehouse before saving an item. You can prepare the
-                item fields here.
+                You can save an item without a location. Create a warehouse to
+                add storage locations.
               </p>
               {createWarehouseHref && (
                 <Link className="form-button" to={createWarehouseHref}>
@@ -158,8 +162,8 @@ export function ItemCreateModal({
           )}
           {!validContext && (
             <p className="form-error-summary" role="alert">
-              The warehouse from this link is no longer available. Close this
-              form and add an item from All items.
+              The warehouse from this link is no longer available. Save without
+              a location or choose another warehouse.
             </p>
           )}
           <fieldset className="record-form__section">
@@ -175,7 +179,11 @@ export function ItemCreateModal({
                   <input
                     {...register(name)}
                     {...controlError(name, errors[name]?.message)}
-                    required={name === "name"}
+                    required={
+                      name === "name" ||
+                      ((name === "manufacturer" || name === "deviceType") &&
+                        Boolean(serialNumber.trim()))
+                    }
                     inputMode={name === "price" ? "decimal" : undefined}
                     autoComplete="off"
                   />
@@ -186,6 +194,10 @@ export function ItemCreateModal({
               Unit applies to every location. Use a dot for decimal amounts;
               blank quantities are not tracked. Barcode is text and may match
               another item.
+            </p>
+            <p className="form-hint">
+              Manufacturer and device type are required when a serial number is
+              entered.
             </p>
           </fieldset>
           <fieldset className="record-form__section">
@@ -331,6 +343,7 @@ export function ItemCreateModal({
               id="add-location"
               className="form-button"
               type="button"
+              disabled={warehouses.length === 0}
               onClick={() =>
                 locations.append(
                   emptyLocation(validContext ? contextWarehouseId : ""),
@@ -368,7 +381,7 @@ export function ItemCreateModal({
           <button
             type="submit"
             className="form-button form-button--primary"
-            disabled={isSubmitting || warehouses.length === 0 || !validContext}
+            disabled={isSubmitting}
           >
             {isSubmitting ? "Saving…" : "Save item"}
           </button>
