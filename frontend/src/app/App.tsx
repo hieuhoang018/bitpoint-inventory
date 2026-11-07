@@ -87,7 +87,9 @@ function App() {
       currentPath={pageLocation.pathname}
       breadcrumbs={[{ label: "Workspace" }, { label: title }]}
     >
-      <p className="demo-notice">Demo data — changes reset on reload</p>
+      <p className="demo-notice">
+        Demo data — changes reset on reload. <a href="/items">Open live data</a>
+      </p>
       {!modalOpen && feedback}
       <AppRoutes
         data={data}

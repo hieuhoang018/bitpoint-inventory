@@ -9,14 +9,35 @@ npm install
 npm run dev -w frontend
 ```
 
-Run these commands from the repository root. The current demo is frontend-only;
-the backend can stay stopped. `/` redirects to `/items`, and the sidebar links
-to `/items` and `/warehouses` with working Back/Forward and direct loads.
-The demo label is visible on both pages and fallbacks. Data lives above the route
-switch and resets to the fixtures on reload; no inventory is persisted locally.
+Run these commands from the repository root. The default entry loads live data;
+start the backend on port 3000 as well (or use `npm run dev` for both workspaces).
+`/` redirects to `/items`. Both `/items` and `/warehouses` load collections through
+the existing Vite `/api` proxy to `http://localhost:3000`.
 
-Vite retains its `/api` proxy to `http://localhost:3000` for future integration.
-The current app sends no API requests.
+Open `/demo.html` for the explicit, frontend-only demo. It keeps the existing
+local forms/actions, uses in-memory navigation, makes no API requests, and resets
+to the fixtures on reload. `/screens.html` remains the development presentation
+preview. Live request failures never fall back to demo records.
+
+### API-01 integration boundary
+
+`main.tsx` mounts `LiveApp`. `app/useLiveInventory.ts` owns independent reads for
+`/api/items` and `/api/warehouses` using `shared/api/useCollection.ts`. Each exposes
+`state` (`loading`, `ready` with raw `data`, or `error`) and `retry()`. Retrying one
+collection leaves the other alone; navigation keeps both resources mounted and
+unmounting cancels outstanding reads. HTTP, network, JSON and non-array response
+failures are shown with a retry action. A successful empty array is a loaded
+collection with count zero.
+
+This ticket deliberately stops at raw collections and loaded-count feedback.
+API-02/API-07 own record adapters and live rows/cards; no backend search, detail,
+photo, create, edit or delete requests are implemented here. Item editing and
+warehouse deletion remain visible but disabled in live mode. The existing item
+editing form and local warehouse-deletion action remain in the demo.
+
+Both `index.html` and `demo.html` are build entries. The existing `app/App.tsx`
+continues to compose the demo routes; subsequent feature tickets can consume the
+raw live resources without changing those preview behaviors.
 
 ### Development tooling
 
@@ -33,6 +54,7 @@ production builds and SSR alone do not exercise this failure.
 
 ```
 index.html             # app HTML entry
+demo.html              # explicit interactive demo entry
 screens.html           # development screen-preview entry
 src/
   main.tsx             # mounts React into #root
@@ -82,8 +104,8 @@ Place code next to its narrowest owner; promote it only when a second owner need
 
 Import types from `src/shared/model`. Read DTOs describe the API boundary;
 display models use text IDs/coordinates/decimals and normalized nullable fields.
-These are compile-time contracts; live HTTP decoding and request handling remain
-scheduled for Sprint 5 under the revised 13 October frontend plan.
+These are compile-time contracts. API-01 provides collection transport; decoding
+individual backend records into these display models belongs to later tickets.
 
 See the [contract handoff](../docs/frontend/S1-01-contracts.md) for state invariants,
 open API questions, and the [fixture proposal](fixtures/api/README.md). Backend
@@ -124,8 +146,9 @@ loading, error, partial, or stale. Retry restores the ready example synchronousl
 it tests presentation and the callback, not actual network recovery. These
 development controls are not part of the normal build entry.
 
-The normal build is now the labeled demo and deliberately includes its typed
-fixtures. Production/API separation remains a Sprint 5 integration task.
+The normal entry loads live collections. Typed demo fixtures are used only by
+the explicit demo/preview entries. The sections below describe those existing
+demo features, not live API integration.
 See the [part 2 handoff and evidence](../docs/frontend/S1-06-screens-part-2.md) and
 [original part 1 handoff](../docs/frontend/S1-06-screens-part-1.md).
 
