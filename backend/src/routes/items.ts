@@ -15,8 +15,19 @@ function getItemQuery(searchCondition: string): string {
         i.price,
         i.serial_number AS "serialNumber",
         i.unit,
-        i.manufacturer,
-        i.device_type as "deviceType",
+
+        (
+            SELECT m.name
+            FROM manufacturer m
+            WHERE m.manufacturer_id = i.manufacturer_id
+        ) AS "manufacturer",
+
+        (
+            SELECT dt.name
+            FROM device_type dt
+            WHERE dt.device_type_id = i.device_type_id
+        ) AS "deviceType",
+
         i.description,
 
         (
@@ -32,15 +43,15 @@ function getItemQuery(searchCondition: string): string {
         ) AS images,
 
         (
-            SELECT json_agg(
-                json_build_object(
-                    'id', l.location_id,
-                    'warehouseId', l.warehouse_id,
-                    'shelfRow', l.shelf_row,
-                    'shelfBay', l.shelf_bay,
-                    'shelfLocation', l.shelf_location,
-                    'quantity', l.quantity
-                )
+           SELECT json_agg(
+              json_build_object(
+                  'id', l.location_id,
+                  'warehouseId', l.warehouse_id,
+                  'shelfRow', l.shelf_row,
+                  'shelfBay', l.shelf_bay,
+                  'shelfLocation', l.shelf_location,
+                  'quantity', l.quantity
+              )
             )
             FROM item_location l
             WHERE l.item_id = i.item_id
@@ -174,12 +185,12 @@ router.post("/", async (req: Request, res: Response) => {
     price,
     serialNumber,
     unit,
-    manufacturer,
-    deviceType,
+    manufacturerId,
+    deviceTypeId,
     description,
     nicknames = [],
     images = [],
-    locations,
+    locations
   } = req.body;
   // TODO: validate the data more closely, for now just check if the required data is there
   // also want to validate optional data if it exists so it doesnt just fail in the query
@@ -215,10 +226,8 @@ router.post("/", async (req: Request, res: Response) => {
   // Serial number requires manufacturer and device type
   if (
     serialNumber != null &&
-    (typeof manufacturer !== "string" ||
-      !manufacturer.trim() ||
-      typeof deviceType !== "string" ||
-      !deviceType.trim())
+    (typeof manufacturerId == null ||
+      typeof deviceTypeId == null)
   ) {
     return res.status(400).json({
       error:
@@ -232,16 +241,54 @@ router.post("/", async (req: Request, res: Response) => {
     });
   }
 
+  // manufacturer and device type must be numbers if provided
+  if (
+    (manufacturerId !== undefined && typeof manufacturerId !== "number") ||
+    (deviceTypeId !== undefined && typeof deviceTypeId !== "number")
+  ) {
+    return res.status(400).json({
+      error: "Invalid manufacturer or device type ID.",
+    });
+  }
+
+  // check if manufactuturer and device type exist if provided
+  if (manufacturerId !== undefined) {
+    const manufacturerResult = await pool.query(
+      "SELECT manufacturer_id FROM manufacturer WHERE manufacturer_id = $1",
+      [manufacturerId],
+    );
+
+    if (manufacturerResult.rows.length === 0) {
+      return res.status(400).json({
+        error: "The specified manufacturer does not exist.",
+      });
+    }
+  }
+
+  if (deviceTypeId !== undefined) {
+    const deviceTypeResult = await pool.query(
+      "SELECT device_type_id FROM device_type WHERE device_type_id = $1",
+      [deviceTypeId],
+    );
+
+    if (deviceTypeResult.rows.length === 0) {
+      return res.status(400).json({
+        error: "The specified device type does not exist.",
+      });
+    }
+  }
+
   const client = await pool.connect();
 
   // add the information to the database
   try {
     await client.query("BEGIN");
 
+
     //create the actual item
     // returns item id to use in storing nikcnames and locations
     const insertItemQuery = `
-      INSERT INTO item (name, barcode, price, serial_number, unit, manufacturer, device_type, description)
+      INSERT INTO item (name, barcode, price, serial_number, unit, manufacturer_id, device_type_id, description)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING item_id;
     `;
@@ -251,8 +298,8 @@ router.post("/", async (req: Request, res: Response) => {
       price ?? null,
       serialNumber ?? null,
       unit ?? null,
-      manufacturer ?? null,
-      deviceType ?? null,
+      manufacturerId ?? null,
+      deviceTypeId ?? null,
       description ?? null,
     ];
     const itemResult = await client.query(insertItemQuery, insertItemValues);
@@ -319,11 +366,14 @@ router.patch("/:id", async (req: Request, res: Response) => {
   // normal fields that can be updated
   // needs to be record because API uses camelCase and database uses snake_case
   const allowedFields: Record<string, string> = {
-    name: "name",
-    barcode: "barcode",
-    price: "price",
-    serialNumber: "serial_number",
-    unit: "unit",
+    name: 'name',
+    barcode: 'barcode',
+    price: 'price',
+    serialNumber: 'serial_number',
+    unit: 'unit',
+    manufacturerId: 'manufacturer_id',
+    deviceTypeId: 'device_type_id',
+    description: 'description'
   };
 
   // location fields that can be updated
@@ -360,6 +410,8 @@ router.patch("/:id", async (req: Request, res: Response) => {
     }
   }
 
+  
+
   const updates: string[] = [];
   const values: unknown[] = [];
 
@@ -377,11 +429,39 @@ router.patch("/:id", async (req: Request, res: Response) => {
       });
     }
 
-    // name cannot be null
-    if (field === "name" && value === null) {
+    // name cannot be empty
+    if (field === "name" && (typeof value !== "string" || !value.trim())) {
       return res.status(400).json({
-        error: "Name cannot be null.",
+        error: "Name cannot be null or empty.",
       });
+    }
+
+    // check device type exists
+    if (field === "deviceTypeId" && value !== null) {
+      const deviceTypeResult = await pool.query(
+        "SELECT device_type_id FROM device_type WHERE device_type_id = $1",
+        [value],
+      );
+
+      if (deviceTypeResult.rows.length === 0) {
+        return res.status(400).json({
+          error: "The specified device type does not exist.",
+        });
+      }
+    }
+
+    // check manufacturer exists
+    if (field === "manufacturerId" && value !== null) {
+      const manufacturerResult = await pool.query(
+        "SELECT manufacturer_id FROM manufacturer WHERE manufacturer_id = $1",
+        [value],
+      );
+
+      if (manufacturerResult.rows.length === 0) {
+        return res.status(400).json({
+          error: "The specified manufacturer does not exist.",
+        });
+      }
     }
 
     values.push(value);
@@ -423,6 +503,13 @@ router.patch("/:id", async (req: Request, res: Response) => {
 
     // replace nicknames if the field was provided
     if (req.body.nicknames !== undefined) {
+      if (!Array.isArray(req.body.nicknames)) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({
+          error: "Bad request",
+        });
+      }
+
       // delete all existing nicknames
       await client.query("DELETE FROM item_nickname WHERE item_id = $1", [id]);
 
@@ -543,6 +630,13 @@ router.patch("/:id", async (req: Request, res: Response) => {
 
 router.delete("/:id", async (req: Request, res: Response) => {
   const id = req.params.id;
+
+  // id needs to be positive integer
+  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      error: "The ID is invalid. ID must be integer.",
+    });
+  }
 
   // do the deletion
   const client = await pool.connect();

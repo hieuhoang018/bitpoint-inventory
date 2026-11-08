@@ -3,6 +3,9 @@ import cors from "cors";
 import healthRouter from "./routes/health.js";
 import itemsRouter from "./routes/items.js";
 import warehouseRouter from "./routes/warehouses.js";
+import devicetypesRouter from "./routes/devicetypes.js";
+import manufacturersRouter from "./routes/manufacturers.js";
+
 
 const app = express();
 
@@ -12,8 +15,8 @@ app.use(express.json());
 app.use("/api/health", healthRouter);
 app.use("/api/items", itemsRouter);
 app.use("/api/warehouses", warehouseRouter);
-
-// Add new routers here, e.g. app.use('/api/items', itemsRouter);
+app.use("/api/device-types", devicetypesRouter);
+app.use("/api/manufacturers", manufacturersRouter);
 
 app.use((req: Request, res: Response) => {
   res.status(404).json({ error: "Not found" });

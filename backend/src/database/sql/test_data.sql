@@ -5,14 +5,27 @@ VALUES
 ('IT Main Storage', 'Helsinki'),
 ('IT Equipment Room', 'Espoo');
 
+INSERT INTO device_type (name)
+VALUES
+('Computer'),
+('Mouse'),
+('Hard drive');
+
+INSERT INTO manufacturer (name)
+VALUES
+('Dell'),
+('Logitech'),
+('Belden'),
+('Samsung');
+
 INSERT INTO item (
     name,
     barcode,
     price,
     serial_number,
     unit,
-    manufacturer,
-    device_type,
+    manufacturer_id,
+    device_type_id,
     description
 )
 VALUES
@@ -22,8 +35,8 @@ VALUES
     1199.00,
     'DL-5540-001',
     'pcs',
-    'Dell',
-    'Computer',
+    1,
+    1,
     NULL
 ),
 (
@@ -32,8 +45,8 @@ VALUES
     89.90,
     'LM3S-001',
     'pcs',
-    'Logitech',
-    'Mouse',
+    2,
+    2,
     'Computer mouse'
 ),
 (
@@ -42,7 +55,7 @@ VALUES
     8.50,
     NULL,
     'meters',
-    'Belden',
+    3,
     NULL,
     NULL
 ),
@@ -52,8 +65,8 @@ VALUES
     179.90,
     'SSD-990PRO-001',
     'pcs',
-    'Samsung',
-    'Hard drive',
+    4,
+    3,
     '2TB hard drive'
 );
 
