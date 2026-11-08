@@ -28,7 +28,7 @@ describe("GET /api/warehouses/1", () => {
 
 describe("GET /api/warehouses/91925345", () => {
   it("returns 404 not found", async () => {
-    const response = await request(app).get("/api/warehouses/1");
+    const response = await request(app).get("/api/warehouses/91925345");
 
     const warehouse = response.body;
 
@@ -156,12 +156,15 @@ describe("PATCH /api/warehouses/:id - null name", () => {
   });
 });
 
-describe("DELETE /api/warehouses/:id - existing warehouse", () => {
+describe("DELETE /api/warehouses/:id - existing warehouse with items", () => {
   it("deletes the warehouse", async () => {
     const response = await request(app).delete("/api/warehouses/1");
 
-    expect(response.status).toBe(204);
-    expect(response.body).toEqual({});
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error:
+        "The warehouse cannot be deleted because it still has items stored in it.",
+    });
   });
 });
 
@@ -170,5 +173,14 @@ describe("DELETE /api/warehouses/:id - warehouse not found", () => {
     const response = await request(app).delete("/api/warehouses/999999");
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe("DELETE /api/warehouses/:id - existing warehouse with no items", () => {
+  it("deletes the warehouse", async () => {
+    const response = await request(app).delete("/api/warehouses/3");
+
+    expect(response.status).toBe(204);
+    expect(response.body).toEqual({});
   });
 });

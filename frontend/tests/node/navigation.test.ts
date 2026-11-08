@@ -3,11 +3,11 @@ import { test } from "node:test";
 import {
   matchAppRoute as parseRoute,
   routeContracts,
-} from "../src/app/routing/routes.ts";
+} from "../../src/app/routing/routes.ts";
 import {
   resolveItemDetailOrigin,
   type ItemDetailOrigin,
-} from "../src/app/routing/itemDetailOrigin.ts";
+} from "../../src/app/routing/itemDetailOrigin.ts";
 
 test("every declared route is matched completely, with fixed new routes before IDs", () => {
   for (const route of routeContracts) {
@@ -30,10 +30,6 @@ test("ID routes retain canonical integer text, including IDs beyond Number preci
   assert.deepEqual(parseRoute("/items/3/edit"), {
     name: "item-edit",
     itemId: "3",
-  });
-  assert.deepEqual(parseRoute("/warehouses/1"), {
-    name: "warehouse-detail",
-    warehouseId: "1",
   });
   assert.deepEqual(parseRoute("/warehouses/2/edit"), {
     name: "warehouse-edit",
@@ -83,6 +79,9 @@ test("router matching accepts trailing slashes and leaves unknown suffixes unmat
     "/items/3/delete",
     "/items/3/edit/more",
     "/warehouses/abc/delete",
+    "/warehouses/1",
+    "/warehouses/1/",
+    "/warehouses/404",
     "/shelves/1",
   ]) {
     assert.deepEqual(parseRoute(pathname), { name: "not-found", pathname });

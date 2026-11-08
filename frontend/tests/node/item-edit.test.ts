@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demoItems } from "../src/demo/fixtures.ts";
-import { buildItemPatch } from "../src/shared/lib/patch.ts";
-import { buildItemChanges } from "../src/shared/lib/buildItemChanges.ts";
-import { itemEditSchema } from "../src/shared/utils/schemas/item-edit.schema.ts";
+import { demoItems } from "../../src/demo/fixtures.ts";
+import { buildItemPatch } from "../../src/shared/lib/patch.ts";
+import { buildItemChanges } from "../../src/shared/lib/buildItemChanges.ts";
+import { itemEditSchema } from "../../src/shared/utils/schemas/item-edit.schema.ts";
 import {
   canonicalDecimalTextSchema,
   decimalTextSchema,
-} from "../src/shared/utils/schemas/shared.schema.ts";
-import { itemEditValues } from "../src/features/inventory/lib/itemEditValues.ts";
+} from "../../src/shared/utils/schemas/shared.schema.ts";
+import { itemEditValues } from "../../src/features/inventory/lib/itemEditValues.ts";
 
 test("edits omit unchanged scalars and every read-only field", () => {
   const baseline = demoItems[0];
