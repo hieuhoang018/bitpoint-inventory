@@ -6,7 +6,6 @@ import warehouseRouter from "./routes/warehouses.js";
 import devicetypesRouter from "./routes/devicetypes.js";
 import manufacturersRouter from "./routes/manufacturers.js";
 
-
 const app = express();
 
 app.use(cors());

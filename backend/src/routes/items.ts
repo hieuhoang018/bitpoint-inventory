@@ -190,7 +190,7 @@ router.post("/", async (req: Request, res: Response) => {
     description,
     nicknames = [],
     images = [],
-    locations
+    locations,
   } = req.body;
   // TODO: validate the data more closely, for now just check if the required data is there
   // also want to validate optional data if it exists so it doesnt just fail in the query
@@ -226,8 +226,7 @@ router.post("/", async (req: Request, res: Response) => {
   // Serial number requires manufacturer and device type
   if (
     serialNumber != null &&
-    (typeof manufacturerId == null ||
-      typeof deviceTypeId == null)
+    (typeof manufacturerId == null || typeof deviceTypeId == null)
   ) {
     return res.status(400).json({
       error:
@@ -283,7 +282,6 @@ router.post("/", async (req: Request, res: Response) => {
   // add the information to the database
   try {
     await client.query("BEGIN");
-
 
     //create the actual item
     // returns item id to use in storing nikcnames and locations
@@ -366,14 +364,14 @@ router.patch("/:id", async (req: Request, res: Response) => {
   // normal fields that can be updated
   // needs to be record because API uses camelCase and database uses snake_case
   const allowedFields: Record<string, string> = {
-    name: 'name',
-    barcode: 'barcode',
-    price: 'price',
-    serialNumber: 'serial_number',
-    unit: 'unit',
-    manufacturerId: 'manufacturer_id',
-    deviceTypeId: 'device_type_id',
-    description: 'description'
+    name: "name",
+    barcode: "barcode",
+    price: "price",
+    serialNumber: "serial_number",
+    unit: "unit",
+    manufacturerId: "manufacturer_id",
+    deviceTypeId: "device_type_id",
+    description: "description",
   };
 
   // location fields that can be updated
@@ -409,8 +407,6 @@ router.patch("/:id", async (req: Request, res: Response) => {
       }
     }
   }
-
-  
 
   const updates: string[] = [];
   const values: unknown[] = [];

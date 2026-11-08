@@ -25,7 +25,10 @@ router.get("/:id", async (req: Request, res: Response) => {
   }
 
   try {
-    const result = await pool.query("SELECT * FROM device_type WHERE device_type_id = $1", [id]);
+    const result = await pool.query(
+      "SELECT * FROM device_type WHERE device_type_id = $1",
+      [id],
+    );
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: "Device type not found." });
@@ -41,9 +44,7 @@ router.get("/:id", async (req: Request, res: Response) => {
 });
 
 router.post("/", async (req: Request, res: Response) => {
-  const {
-    name
-  } = req.body;
+  const { name } = req.body;
 
   if (typeof name !== "string" || !name.trim()) {
     return res.status(400).json({ error: "Name data is invalid or missing." });
@@ -53,7 +54,9 @@ router.post("/", async (req: Request, res: Response) => {
   try {
     await client.query("INSERT INTO device_type (name) VALUES ($1)", [name]);
 
-    res.status(201).json({ message: "The device type was successfully created." });
+    res
+      .status(201)
+      .json({ message: "The device type was successfully created." });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Internal server error" });
@@ -64,7 +67,7 @@ router.post("/", async (req: Request, res: Response) => {
 
 router.patch("/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
-  const {name} = req.body;
+  const { name } = req.body;
 
   // validate ID
   if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
@@ -79,29 +82,29 @@ router.patch("/:id", async (req: Request, res: Response) => {
     // check whether exists
     const existingItem = await client.query(
       "SELECT * FROM device_type WHERE device_type_id = $1",
-      [id]
+      [id],
     );
 
     if (existingItem.rows.length === 0) {
-
       return res.status(404).json({
         error: "No device type exists with the specified ID.",
       });
     }
 
-    await client.query("UPDATE device_type SET name = $1 WHERE device_type_id = $2", [name, id]);
-    
+    await client.query(
+      "UPDATE device_type SET name = $1 WHERE device_type_id = $2",
+      [name, id],
+    );
+
     return res.status(200).json({
       message: "The device type was successfully updated.",
     });
-
   } catch (error) {
     console.error(error);
 
     return res.status(500).json({
       error: "Internal server error",
     });
-
   } finally {
     client.release();
   }
@@ -112,7 +115,6 @@ router.delete("/:id", async (req: Request, res: Response) => {
 
   const client = await pool.connect();
   try {
-
     // check if exists
     const itemResult = await client.query(
       "SELECT device_type_id FROM device_type WHERE device_type_id = $1",
@@ -120,15 +122,15 @@ router.delete("/:id", async (req: Request, res: Response) => {
     );
 
     if (itemResult.rowCount === 0) {
-
       return res.status(404).json({
         error: "No device type exists with the specified ID.",
       });
     }
 
-
     // delete device type
-    await client.query("DELETE FROM device_type WHERE device_type_id = $1", [id]);
+    await client.query("DELETE FROM device_type WHERE device_type_id = $1", [
+      id,
+    ]);
 
     return res
       .status(204)
