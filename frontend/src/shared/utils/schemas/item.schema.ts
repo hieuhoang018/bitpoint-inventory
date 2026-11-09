@@ -8,6 +8,7 @@ import {
 import {
   itemLocationsCreateValuesSchema,
   locationDraftSchema,
+  locationReadSchema,
 } from "@/shared/utils/schemas/item-location.schema";
 
 /**
@@ -228,10 +229,22 @@ export const itemReadSchema = z.object({
   nicknames: z.array(z.string()).optional(),
 });
 
+export const itemReadSchemaNew = z.object({
+  id: z.union([z.string(), z.number()]),
+  name: z.string(),
+  barcode: z.string().nullable().optional(),
+  price: z.union([z.string(), z.number()]).nullable().optional(),
+  serialNumber: z.string().nullable().optional(),
+  photographPath: z.string().nullable().optional(),
+  unit: z.string().nullable().optional(),
+  nicknames: z.array(z.string()).nullable().optional(),
+  locations: z.array(locationReadSchema),
+});
+
 /**
  * Type representing a validated item returned by the API.
  *
  * The type is inferred from itemReadSchema, keeping the read model
  * type consistent with the fields accepted by the schema.
  */
-export type ItemRead = z.output<typeof itemReadSchema>;
+export type ItemReadDto = z.output<typeof itemReadSchemaNew>;
