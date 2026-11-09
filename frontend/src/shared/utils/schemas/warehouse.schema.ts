@@ -70,6 +70,13 @@ export const warehouseReadSchema = z.object({
   itemCount: z.number().optional(),
 });
 
+export const warehouseReadSchemaNew = z.object({
+  id: z.union([z.string(), z.number()]),
+  name: z.string(),
+  location: z.string(),
+  itemCount: z.coerce.number().int().nonnegative(),
+});
+
 /**
  * Type representing a validated warehouse returned by the API.
  *
