@@ -1,4 +1,5 @@
-import { Navigate, useLocation } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
+import { ItemDetailRoute } from "./routing/ItemDetailRoute";
 import { AppShell, PageHeader } from "@/shared/ui";
 import { CollectionStatus } from "./CollectionStatus";
 import { FallbackPage } from "./FallbackPage";
@@ -13,6 +14,7 @@ import "./App.css";
 export function LiveApp() {
   const data = useLiveInventory();
   const location = useLocation();
+  const navigate = useNavigate();
   const route = matchAppRoute(location.pathname);
   const { title, description } = getPageMeta(route);
   const isCollection = route.name === "items" || route.name === "warehouses";
@@ -57,6 +59,12 @@ export function LiveApp() {
             />
           </div>
         </>
+      ) : route.name === "item-detail" ? (
+        <ItemDetailRoute
+          itemId={route.itemId}
+          onClose={() => navigate("/items")}
+          onDelete={() => navigate("/items")}
+        />
       ) : (
         <FallbackPage
           title={title}
