@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { ItemDetailsContent } from "@/features/inventory";
+import { ItemDetailsContent, ItemDetailState } from "@/features/inventory";
 import { ModalDialog } from "@/shared/ui";
 import { DeleteConfirmation } from "@/features/inventory/components/DeleteConfirmation";
 import { ItemView, WarehouseView } from "@/shared/model";
@@ -8,7 +8,7 @@ type DetailView = "details" | "delete-confirmation";
 
 export interface ItemDetailScreenProps {
   readonly itemId: string;
-  readonly item: ItemView | undefined;
+  readonly state: ItemDetailState;
   readonly warehouses: readonly WarehouseView[];
   readonly overlay: boolean; // True if shown modal/overlay
   readonly deleteItem: (id: string) => boolean;
@@ -27,7 +27,7 @@ export interface ItemDetailScreenProps {
  */
 export function ItemDetailScreen({
   itemId,
-  item,
+  state,
   warehouses,
   overlay,
   deleteItem,
@@ -39,6 +39,10 @@ export function ItemDetailScreen({
   const titleId = useId();
   const [view, setView] = useState<DetailView>("details");
   const [error, setError] = useState<string | null>(null);
+
+  const item: ItemView | undefined = state.kind === "ready"
+    ? state.item
+    : undefined;
 
   function confirmDelete() {
     if (!item) return;
@@ -52,11 +56,13 @@ export function ItemDetailScreen({
     setError("This item could not be deleted. It may already be absent.");
   }
 
+  
+
   // Item details content that's used as part of returnal later
   const content = (
     <ItemDetailsContent
       itemId={itemId}
-      state={item ? { kind: "ready", item } : { kind: "missing" }}
+      state={state}
       warehouses={warehouses}
       presentation={overlay ? "dialog" : "page"}
       titleId={titleId}
@@ -80,7 +86,7 @@ export function ItemDetailScreen({
       {overlay ? (
         <ModalDialog
           open
-          title={item?.name ?? "Item no longer exists"}
+          title={item?.name ?? (state.kind === "missing" ? "Item no longer exists" : "Item details")}
           titleId={titleId}
           busy={false}
           closePolicy="allow"
