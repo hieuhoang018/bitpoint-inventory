@@ -1,4 +1,5 @@
 import { Navigate, useLocation } from "react-router";
+import { useState } from "react";
 import { AppShell, PageHeader } from "@/shared/ui";
 import { LiveInventoryPage } from "@/features/inventory/LiveInventoryPage";
 import { CollectionStatus } from "./CollectionStatus";
@@ -7,6 +8,9 @@ import { getPageMeta } from "./pageMeta";
 import { matchAppRoute } from "./routing/routes";
 import { useLiveInventory } from "./useLiveInventory";
 import { useRouteFocus } from "./useRouteFocus";
+import { useItemDetailNavigation } from "./routing/useItemDetailNavigation";
+import { LiveWarehousesPage } from "@/features/warehouses/LiveWarehousesPage";
+import { LiveWarehouseFormRoute } from "@/features/warehouses/LiveWarehouseFormRoute";
 import "@/shared/ui/FormModal/forms.css";
 import "./App.css";
 

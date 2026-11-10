@@ -39,6 +39,24 @@ Both `index.html` and `demo.html` are build entries. The existing `app/App.tsx`
 continues to compose the demo routes; subsequent feature tickets can consume the
 raw live resources without changing those preview behaviors.
 
+### Warehouse list, create, and edit integration
+
+Open `/warehouses` for validated server-backed cards. Add warehouse opens
+`/warehouses/new`; Edit opens `/warehouses/:id/edit` and reads fresh detail before
+initializing the form. The backend's text IDs/counts are decoded without rounding
+large identifiers. Item-derived counts remain unavailable until item records are
+decoded by their integration ticket.
+
+POST sends trimmed name/location; PATCH sends changed fields only. A 201/200
+acknowledgement is sufficient even without a returned record. Saves refresh the
+warehouse collection and return to the actual origin. Rejected saves keep the
+draft; pending writes prevent duplicate submission and silent departure. Unknown
+write outcomes require explicit review and a fresh warehouse list before another
+attempt. A confirmed save followed by a failed refresh stays labeled as saved.
+
+See [backend setup](../backend/README.md). No credentials are included; copy
+`backend/.env.example` to `backend/.env` and configure your local PostgreSQL database.
+
 ### Development tooling
 
 Vite is pinned to 7.3.7 in the frontend and in the root npm overrides so the

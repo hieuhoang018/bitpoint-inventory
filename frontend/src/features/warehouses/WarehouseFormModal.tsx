@@ -2,10 +2,11 @@ import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { WarehouseView } from "@/shared/model";
-import type { WarehouseChanges, WarehouseValues } from "@/demo/model";
 import {
   warehouseCreateSchema,
   type WarehouseDraft,
+  type WarehouseCreatePayload,
+  type WarehousePatchPayload,
 } from "@/shared/utils/schemas/warehouse.schema";
 import { buildWarehousePatch } from "@/shared/lib/patch";
 import { FormModal } from "@/shared/ui/FormModal/FormModal";
@@ -16,20 +17,30 @@ import {
   focusErrorSummary,
 } from "@/shared/ui/FormModal/FormFields";
 import { useFormExit } from "@/shared/ui/FormModal/useFormExit";
+import { WarehouseApiError } from "./api/warehouseApi";
 
 export function WarehouseFormModal({
   warehouse,
   onSave,
   onSaved,
   onCancel,
+  live = false,
+  onReview = onCancel,
 }: {
   readonly warehouse?: WarehouseView;
-  readonly onSave: (values: WarehouseValues | WarehouseChanges) => void;
+  readonly onSave: (
+    values: WarehouseCreatePayload | WarehousePatchPayload,
+  ) => void | Promise<void>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
+  readonly live?: boolean;
+  readonly onReview?: () => void;
 }) {
   const [baseline] = useState(warehouse);
   const [saveError, setSaveError] = useState("");
+  const [uncertain, setUncertain] = useState(false);
+  const [pending, setPending] = useState(false);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const saving = useRef(false);
   const {
     register,
@@ -52,11 +63,13 @@ export function WarehouseFormModal({
     baseline &&
     name.trim() === baseline.name.trim() &&
     location.trim() === baseline.location.trim();
-  const exit = useFormExit(isDirty);
+  const busy = isSubmitting || pending;
+  const exit = useFormExit(isDirty, busy || uncertain);
   return (
     <FormModal
       title={baseline ? "Edit warehouse" : "Add warehouse"}
       compact
+      busy={busy}
       exit={exit}
       onCancel={onCancel}
     >
@@ -64,19 +77,33 @@ export function WarehouseFormModal({
         className="record-form"
         noValidate
         onSubmit={(event) =>
-          handleSubmit((values) => {
-            if (saving.current || unchanged) return;
+          handleSubmit(async (values) => {
+            if (saving.current || unchanged || uncertain) return;
             saving.current = true;
+            setPending(true);
             setSaveError("");
             try {
-              onSave(baseline ? buildWarehousePatch(values, baseline) : values);
-              exit.complete(onSaved);
-            } catch {
-              saving.current = false;
-              setSaveError(
-                "The warehouse could not be saved. Your entries are still here; review them and try again.",
+              await onSave(
+                baseline ? buildWarehousePatch(values, baseline) : values,
               );
+            } catch (error) {
+              saving.current = false;
+              const unknownOutcome =
+                error instanceof WarehouseApiError && error.uncertain;
+              setUncertain(unknownOutcome);
+              setSaveError(
+                unknownOutcome
+                  ? "The warehouse may have been saved, but confirmation was not received. Review the warehouse list before attempting another save. Reviewing closes this form and discards its draft."
+                  : error instanceof WarehouseApiError
+                    ? error.message
+                    : "The warehouse could not be saved. Your entries are still here; review them and try again.",
+              );
+              requestAnimationFrame(() => errorRef.current?.focus());
+              return;
+            } finally {
+              setPending(false);
             }
+            exit.complete(onSaved);
           }, focusErrorSummary)(event)
         }
       >
@@ -100,6 +127,7 @@ export function WarehouseFormModal({
               {...register("name")}
               {...controlError("name", errors.name?.message)}
               required
+              disabled={busy || uncertain}
               autoComplete="off"
             />
           </FormField>
@@ -112,10 +140,15 @@ export function WarehouseFormModal({
               {...register("location")}
               {...controlError("location", errors.location?.message)}
               required
+              disabled={busy || uncertain}
               autoComplete="off"
             />
           </FormField>
-          <p className="form-hint">Demo data — changes reset on reload</p>
+          <p className="form-hint">
+            {live
+              ? "Changes are saved to the server."
+              : "Demo data — changes reset on reload"}
+          </p>
           <ErrorSummary
             issues={[
               {
@@ -131,21 +164,40 @@ export function WarehouseFormModal({
             ]}
           />
           {saveError && (
-            <p className="form-error-summary" role="alert">
+            <p
+              className="form-error-summary"
+              role="alert"
+              ref={errorRef}
+              tabIndex={-1}
+            >
               {saveError}
             </p>
           )}
+          {uncertain && (
+            <button
+              className="form-button"
+              type="button"
+              onClick={() => exit.complete(onReview)}
+            >
+              Review warehouses
+            </button>
+          )}
         </div>
         <footer className="form-actions">
-          <button type="button" className="form-button" onClick={onCancel}>
+          <button
+            type="button"
+            className="form-button"
+            onClick={onCancel}
+            disabled={busy || uncertain}
+          >
             Cancel
           </button>
           <button
             type="submit"
             className="form-button form-button--primary"
-            disabled={isSubmitting || Boolean(unchanged)}
+            disabled={busy || uncertain || Boolean(unchanged)}
           >
-            {isSubmitting ? "Saving…" : "Save warehouse"}
+            {busy ? "Saving…" : "Save warehouse"}
           </button>
         </footer>
       </form>
