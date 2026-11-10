@@ -29,11 +29,11 @@ unmounting cancels outstanding reads. HTTP, network, JSON and non-array response
 failures are shown with a retry action. A successful empty array is a loaded
 collection with count zero.
 
-This ticket deliberately stops at raw collections and loaded-count feedback.
-API-02/API-07 own record adapters and live rows/cards; no backend search, detail,
-photo, create, edit or delete requests are implemented here. Item editing and
-warehouse deletion remain visible but disabled in live mode. The existing item
-editing form and local warehouse-deletion action remain in the demo.
+API-01 supplies raw collections. The inventory integration now decodes those responses into the live
+inventory screen described below. Warehouse cards/forms belong to a separate integration ticket; this
+branch retains the warehouse collection foundation. Live backend search, item
+details, photos and item writes remain separate tickets. Item editing and warehouse
+deletion remain visibly disabled; their demo behaviors remain available.
 
 Both `index.html` and `demo.html` are build entries. The existing `app/App.tsx`
 continues to compose the demo routes; subsequent feature tickets can consume the
@@ -104,8 +104,8 @@ Place code next to its narrowest owner; promote it only when a second owner need
 
 Import types from `src/shared/model`. Read DTOs describe the API boundary;
 display models use text IDs/coordinates/decimals and normalized nullable fields.
-These are compile-time contracts. API-01 provides collection transport; decoding
-individual backend records into these display models belongs to later tickets.
+These are compile-time contracts. API-01 provides collection transport; the inventory integration
+validates backend records and maps them to the live inventory display models.
 
 See the [contract handoff](../docs/frontend/S1-01-contracts.md) for state invariants,
 open API questions, and the [fixture proposal](fixtures/api/README.md). Backend
@@ -239,3 +239,14 @@ warehouse creation/editing remain available.
 
 See [S3-06 behavior and acceptance](../docs/frontend/S3-06-location-filters.md)
 for contracts, automated evidence and the pending native-browser checks.
+
+## Live inventory integration
+
+`/items` renders real item records and every recorded storage location. It reuses
+the inventory screen's local search, URL filters, sorting and responsive layout.
+Refresh inventory rereads the item collection; warehouse lookup errors have an
+independent Retry and retain warehouse IDs in the table. Loading, errors, empty
+data and no matching results are distinct. No failure falls back to demo data.
+
+See [live inventory read contracts and verification](../docs/frontend/live-inventory.md)
+for nullable SQL aggregate handling, precision limitations and acceptance evidence.

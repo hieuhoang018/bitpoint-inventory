@@ -15,6 +15,7 @@ import { LiveApp } from "../../src/app/LiveApp";
 import App from "../../src/app/App";
 import { DemoInventoryProvider } from "../../src/demo/DemoInventoryProvider";
 import { useLiveInventory } from "../../src/app/useLiveInventory";
+import { liveItem, liveWarehouse } from "../fixtures/liveInventory";
 
 function deferredResponse() {
   let resolve!: (response: Response) => void;
@@ -65,14 +66,24 @@ describe("API-01 live collections", () => {
         "/api/warehouses",
       ]);
       await act(async () => {
-        requests[successful].resolve(Response.json([{}]));
+        requests[successful].resolve(
+          Response.json(successful === "items" ? [liveItem] : [liveWarehouse]),
+        );
         requests[failed].resolve(
           new Response("private server error", { status: 503 }),
         );
       });
       const failedLabel = failed === "items" ? "Items" : "Warehouses";
-      const successLabel = successful === "items" ? "Items" : "Warehouses";
-      expect(screen.getByText(`${successLabel} loaded: 1`)).toBeTruthy();
+      const expectSuccessful = () => {
+        if (successful === "items")
+          expect(screen.getByText(liveItem.name)).toBeTruthy();
+        else
+          expect(
+            screen.getByText("Warehouses", { selector: "dt" })
+              .nextElementSibling?.textContent,
+          ).toBe("1");
+      };
+      expectSuccessful();
       expect(screen.getByText(`Unable to load ${failed}`)).toBeTruthy();
       expect(screen.queryByText("private server error")).toBeNull();
       expect(screen.queryByText("Cordless Drill")).toBeNull();
@@ -85,9 +96,15 @@ describe("API-01 live collections", () => {
         ).getByRole("button", { name: "Retry" }),
       );
       expect(screen.getByText(`Loading ${failed}`)).toBeTruthy();
-      expect(screen.getByText(`${successLabel} loaded: 1`)).toBeTruthy();
+      expectSuccessful();
       await act(async () => retryResponse.resolve(Response.json([])));
-      expect(screen.getByText(`${failedLabel} loaded: 0`)).toBeTruthy();
+      if (failed === "items")
+        expect(screen.getByText("No items yet")).toBeTruthy();
+      else
+        expect(
+          screen.getByText("Warehouses", { selector: "dt" }).nextElementSibling
+            ?.textContent,
+        ).toBe("0");
       expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
         "/api/items",
         "/api/warehouses",
@@ -96,7 +113,11 @@ describe("API-01 live collections", () => {
 
       // The owner stays mounted across collection navigation.
       await act(async () => router.navigate("/warehouses"));
-      expect(screen.getByText(`${successLabel} loaded: 1`)).toBeTruthy();
+      expect(
+        screen.getByText(`Items loaded: ${successful === "items" ? 1 : 0}`),
+      ).toBeTruthy();
+      await act(async () => router.navigate("/items"));
+      expectSuccessful();
       expect(fetchMock).toHaveBeenCalledTimes(3);
     },
   );
