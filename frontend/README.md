@@ -38,7 +38,7 @@ Both `index.html` and `demo.html` are build entries. The existing `app/App.tsx`
 continues to compose the demo routes; subsequent feature tickets can consume the
 raw live resources without changing those preview behaviors.
 
-### API-07 warehouse list, create, and edit
+### Warehouse list, create, and edit integration
 
 Open `/warehouses` for validated server-backed cards. Add warehouse opens
 `/warehouses/new`; Edit opens `/warehouses/:id/edit` and reads fresh detail before
@@ -53,8 +53,7 @@ draft; pending writes prevent duplicate submission and silent departure. Unknown
 write outcomes require explicit review and a fresh warehouse list before another
 attempt. A confirmed save followed by a failed refresh stays labeled as saved.
 
-See [the warehouse API handoff](../docs/frontend/API-07-warehouse-api.md) and
-[backend setup](../backend/README.md). No credentials are included; copy
+See [backend setup](../backend/README.md). No credentials are included; copy
 `backend/.env.example` to `backend/.env` and configure your local PostgreSQL database.
 
 ### Development tooling
