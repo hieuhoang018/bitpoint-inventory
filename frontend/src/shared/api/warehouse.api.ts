@@ -4,8 +4,7 @@ import {
     warehouseCreateSchema,
     warehouseIdSchema,
     warehousePatchSchema,
-    warehouseReadSchema,
-    type WarehouseRead,
+    warehouseReadSchema
 } from "@/shared/utils/schemas/warehouse.schema";
 
 export async function getWarehouses() {
@@ -13,35 +12,48 @@ export async function getWarehouses() {
 
     const warehouses = warehouseReadSchema.array().parse(response.data);
 
-    // return in warehouseview form (transform backend to fronent format)
-    //return warehouses.map()
+    return warehouses.map(toWarehouseView);
 }
 
 export async function getWarehouse(id: string) {
     const warehouseId = warehouseIdSchema.parse(id);
 
-    const response = await api(`/warehouses/${warehouseId}`);
+    const response = await api.get(`/warehouses/${warehouseId}`);
 
     const warehouse = warehouseReadSchema.parse(response.data);
 
-    //return in warehouse view (warehouse)
+    return toWarehouseView(warehouse);
 }
 
 export async function createWarehouse(values: unknown) {
-    // Something along these lines
+    const payload = warehouseCreateSchema.parse(values);
 
-    //const payload = warehouseCreateSchema.parse(values);
-    //await api.post("/warehouses", payload)
+    const response = await api.post("/warehouses", payload);
+
+    const warehouse = warehouseReadSchema.parse(response.data);
+
+    return toWarehouseView(warehouse);
 }
 
 export async function updateWarehouse(
     id: string,
     values: unknown
 ) {
-    // something like this
-    /*
     const warehouseId = warehouseIdSchema.parse(id);
     const payload = warehousePatchSchema.parse(values);
 
-    await api.patch(`/warehouses/${warehouseId}`, payload);*/
+    const response = await api.patch(
+        `/warehouses/${warehouseId}`,
+        payload
+    );
+
+    const warehouse = warehouseReadSchema.parse(response.data);
+
+    return toWarehouseView(warehouse);
+}
+
+export async function deleteWarehouse(id: string) {
+    const warehouseId = warehouseIdSchema.parse(id);
+
+    await api.delete(`/warehouses/${warehouseId}`);
 }

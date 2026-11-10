@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
-import { useDemoInventory } from "@/demo/useDemoInventory";
 import { ItemDetailScreen } from "@/app/routing/ItemDetailScreen";
+import { useItem } from "@/features/items/useItem";
+import { toItemView } from "@/features/items/item.mapper";
+import { useWarehouses } from "@/features/warehouses/useWarehouses";
+import axios from "axios";
 
 interface ItemDetailRouteProps {
   readonly itemId: string;
@@ -24,15 +27,45 @@ export function ItemDetailRoute({
   onDelete,
   feedback,
 }: ItemDetailRouteProps) {
-  const { items, warehouses, actions } = useDemoInventory();
-  const item = items.find((record) => record.id === itemId);
+  const warehousesQuery = useWarehouses();
+  const itemQuery = useItem(itemId);
+
+  const warehouses = warehousesQuery.data ?? [];
+
+  let state;
+
+  if (itemQuery.isPending) {
+    state = { kind: "loading" } as const;
+  } else if (itemQuery.isError) {
+  state =
+    axios.isAxiosError(itemQuery.error) &&
+    itemQuery.error.response?.status === 404
+      ? { kind: "missing" } as const
+      : {
+          kind: "error",
+          failure: {
+            kind: "network",
+            operation: "getItem",
+            userMessage: "Unable to load item details.",
+          },
+          onRetry: () => {
+            void itemQuery.refetch();
+          },
+          retrying: itemQuery.isFetching,
+        } as const;
+  } else {
+    state = {
+      kind: "ready",
+      item: toItemView(itemQuery.data, warehouses)
+    } as const;
+  }
 
   return (
     <ItemDetailScreen
       itemId={itemId}
-      item={item}
+      state={state}
       warehouses={warehouses}
-      deleteItem={actions.deleteItem}
+      deleteItem={() => false}
       overlay
       onClose={onClose}
       onEdit={onEdit}

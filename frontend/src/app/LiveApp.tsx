@@ -1,5 +1,6 @@
-import { Navigate, useLocation } from "react-router";
 import { useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router";
+import { ItemDetailRoute } from "./routing/ItemDetailRoute";
 import { AppShell, PageHeader } from "@/shared/ui";
 import { LiveInventoryPage } from "@/features/inventory/LiveInventoryPage";
 import { CollectionStatus } from "./CollectionStatus";
@@ -18,6 +19,7 @@ import "./App.css";
 export function LiveApp() {
   const data = useLiveInventory();
   const location = useLocation();
+  const navigate = useNavigate();
   const route = matchAppRoute(location.pathname);
   const { title, description } = getPageMeta(route);
   const isWarehouses = route.name === "warehouses";
@@ -63,6 +65,12 @@ export function LiveApp() {
             />
           </div>
         </>
+      ) : route.name === "item-detail" ? (
+        <ItemDetailRoute
+          itemId={route.itemId}
+          onClose={() => navigate("/items")}
+          onDelete={() => navigate("/items")}
+        />
       ) : (
         <FallbackPage
           title={title}

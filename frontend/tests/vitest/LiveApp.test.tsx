@@ -67,22 +67,7 @@ describe("API-01 live collections", () => {
       ]);
       await act(async () => {
         requests[successful].resolve(
-<<<<<<< HEAD
           Response.json(successful === "items" ? [liveItem] : [liveWarehouse]),
-=======
-          Response.json(
-            successful === "warehouses"
-              ? [
-                  {
-                    id: "1",
-                    name: "API warehouse",
-                    location: "Helsinki",
-                    itemCount: "1",
-                  },
-                ]
-              : [{}],
-          ),
->>>>>>> feature/warehouse-api-integration
         );
         requests[failed].resolve(
           new Response("private server error", { status: 503 }),
@@ -129,20 +114,10 @@ describe("API-01 live collections", () => {
       // The owner stays mounted across collection navigation.
       await act(async () => router.navigate("/warehouses"));
       expect(
-<<<<<<< HEAD
         screen.getByText(`Items loaded: ${successful === "items" ? 1 : 0}`),
       ).toBeTruthy();
       await act(async () => router.navigate("/items"));
       expectSuccessful();
-=======
-        screen.getByRole("heading", { name: "Warehouses", exact: true }),
-      ).toBeTruthy();
-      expect(
-        screen.getByText(
-          successful === "warehouses" ? "API warehouse" : "No warehouses yet",
-        ),
-      ).toBeTruthy();
->>>>>>> feature/warehouse-api-integration
       expect(fetchMock).toHaveBeenCalledTimes(3);
     },
   );
