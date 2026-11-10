@@ -184,3 +184,75 @@ describe("DELETE /api/warehouses/:id - existing warehouse with no items", () => 
     expect(response.body).toEqual({});
   });
 });
+
+describe("DELETE /api/warehouses/:id - with storage locations", () => {
+  async function createWarehouse(name: string): Promise<string> {
+    const response = await request(app)
+      .post("/api/warehouses")
+      .send({ name, location: "Tampere" });
+    return String(response.body.warehouseId);
+  }
+
+  async function createLocations(
+    warehouseId: string,
+    rows: string[],
+  ): Promise<string[]> {
+    const response = await request(app)
+      .post("/api/locations")
+      .send(
+        rows.map((shelfRow) => ({
+          warehouseId: Number(warehouseId),
+          shelfRow,
+          shelfBay: "1",
+          shelfLocation: "1",
+        })),
+      );
+    return response.body.locationIds;
+  }
+
+  it("deletes the warehouse and its empty locations", async () => {
+    const warehouseId = await createWarehouse("Empty layout warehouse");
+    await createLocations(warehouseId, ["W1", "W2"]);
+
+    const response = await request(app).delete(
+      `/api/warehouses/${warehouseId}`,
+    );
+
+    expect(response.status).toBe(204);
+
+    const locations = await request(app).get(
+      `/api/locations?warehouseId=${warehouseId}`,
+    );
+    expect(locations.body).toEqual([]);
+  });
+
+  it("returns 409 and keeps everything when a location holds items", async () => {
+    const warehouseId = await createWarehouse("Occupied layout warehouse");
+    const [occupied] = await createLocations(warehouseId, ["W3", "W4"]);
+    await request(app)
+      .post("/api/items")
+      .send({
+        name: "Warehouse delete test item W3",
+        locations: [{ locationId: Number(occupied), quantity: 1 }],
+      });
+
+    const response = await request(app).delete(
+      `/api/warehouses/${warehouseId}`,
+    );
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error:
+        "The warehouse cannot be deleted because it still has items stored in it.",
+    });
+
+    const warehouse = await request(app).get(`/api/warehouses/${warehouseId}`);
+    expect(warehouse.status).toBe(200);
+    expect(warehouse.body.itemCount).toBe("1");
+
+    const locations = await request(app).get(
+      `/api/locations?warehouseId=${warehouseId}`,
+    );
+    expect(locations.body).toHaveLength(2);
+  });
+});

@@ -11,7 +11,8 @@ const WAREHOUSE_SELECT = `
          w.location,
          (SELECT COUNT(DISTINCT il.item_id)::text
           FROM item_location il
-          WHERE il.warehouse_id = w.warehouse_id) AS "itemCount"
+          JOIN storage_location sl ON sl.location_id = il.location_id
+          WHERE sl.warehouse_id = w.warehouse_id) AS "itemCount"
   FROM warehouse w
 `;
 
@@ -173,8 +174,9 @@ router.delete("/:id", async (req: Request, res: Response) => {
     await client.query("BEGIN");
 
     // check if warehouse exists, return 404 if not
+    // lock the row so no locations are added while deleting
     const warehouseResult = await client.query(
-      "SELECT warehouse_id FROM warehouse WHERE warehouse_id = $1",
+      "SELECT warehouse_id FROM warehouse WHERE warehouse_id = $1 FOR UPDATE",
       [id],
     );
 
@@ -186,7 +188,29 @@ router.delete("/:id", async (req: Request, res: Response) => {
       });
     }
 
-    // delete warehouse
+    // block deletion if any of the warehouse's locations still hold items
+    const occupied = await client.query(
+      `SELECT 1
+       FROM item_location il
+       JOIN storage_location sl ON sl.location_id = il.location_id
+       WHERE sl.warehouse_id = $1
+       LIMIT 1`,
+      [id],
+    );
+
+    if (occupied.rowCount !== 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(409).json({
+        error:
+          "The warehouse cannot be deleted because it still has items stored in it.",
+      });
+    }
+
+    // remove the warehouse's empty locations, then the warehouse
+    await client.query("DELETE FROM storage_location WHERE warehouse_id = $1", [
+      id,
+    ]);
     await client.query("DELETE FROM warehouse WHERE warehouse_id = $1", [id]);
 
     await client.query("COMMIT");
@@ -197,8 +221,8 @@ router.delete("/:id", async (req: Request, res: Response) => {
         .json({ message: "The item was successfully deleted." })
     );
 
-    // Check if the DB has references to the warehouse, as POSTGRES doenst allow deletion if
-    // it has references.
+    // Items stored while the delete was running still hit the foreign key,
+    // so keep treating that as a conflict.
   } catch (error) {
     try {
       await client.query("ROLLBACK");
