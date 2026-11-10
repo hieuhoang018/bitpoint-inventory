@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router";
 import { AppShell, PageHeader } from "@/shared/ui";
+import { LiveInventoryPage } from "@/features/inventory/LiveInventoryPage";
 import { CollectionStatus } from "./CollectionStatus";
 import { FallbackPage } from "./FallbackPage";
 import { getPageMeta } from "./pageMeta";
@@ -9,13 +10,12 @@ import { useRouteFocus } from "./useRouteFocus";
 import "@/shared/ui/FormModal/forms.css";
 import "./App.css";
 
-/** Live collection foundation; feature routes remain in the explicit demo. */
+/** Live collections stay mounted while navigating between sections. */
 export function LiveApp() {
   const data = useLiveInventory();
   const location = useLocation();
   const route = matchAppRoute(location.pathname);
   const { title, description } = getPageMeta(route);
-  const isCollection = route.name === "items" || route.name === "warehouses";
   const isWarehouses = route.name === "warehouses";
   useRouteFocus(location, title, null);
 
@@ -29,7 +29,9 @@ export function LiveApp() {
       <p className="demo-notice">
         Live data — read only. <a href="/demo.html">Open demo preview</a>
       </p>
-      {isCollection ? (
+      {route.name === "items" ? (
+        <LiveInventoryPage items={data.items} warehouses={data.warehouses} />
+      ) : isWarehouses ? (
         <>
           <PageHeader
             titleId="live-page-heading"

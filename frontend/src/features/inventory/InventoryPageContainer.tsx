@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { showsCollection } from "@/shared/ui";
 import { SearchControl } from "@/shared/ui/SearchControl/SearchControl";
 import { useInventorySearch } from "./hooks/useInventorySearch";
 import type { InventoryResultsProps } from "./components/InventoryResults";
@@ -118,7 +119,9 @@ export function InventoryPageContainer({
   return (
     <InventoryPage
       items={sortInventoryItems(visible, search.sort)}
-      allItems={items}
+      allItems={
+        showsCollection(status) || status?.kind === "empty" ? items : undefined
+      }
       warehouses={warehouses}
       status={status}
       search={searchPresentation}
