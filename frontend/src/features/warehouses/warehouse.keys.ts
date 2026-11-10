@@ -1,4 +1,5 @@
 export const warehouseKeys = {
-    list: ["warehouses"],
-    detail: (id: string) => ["warehouse", id]
+    all: ["warehouses"] as const,
+    list: ["warehouses", "list"] as const,
+    detail: (id: string) => ["warehouses", "detail", id] as const
 };
