@@ -10,4 +10,4 @@
 - [S3-05 results, no-results, and search feedback](frontend/S3-05-results-feedback.md)
 - [S3-03 location predicates, filter options, and sorting](frontend/S3-03-location-selectors.md)
 
-- [API-02 live inventory and backend read compatibility](frontend/API-02-live-inventory.md)
+- [Live inventory and backend read compatibility](frontend/live-inventory.md)

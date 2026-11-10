@@ -1,4 +1,4 @@
-# API-02 — Live inventory
+# Live inventory integration
 
 `/items` now displays the backend inventory through the existing API-01 collection
 transport, replacing its raw loaded-count placeholders. The demo entry is unchanged.
