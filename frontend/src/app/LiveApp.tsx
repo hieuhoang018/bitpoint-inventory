@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { ItemDetailRoute } from "./routing/ItemDetailRoute";
 import { AppShell, PageHeader } from "@/shared/ui";
@@ -24,6 +23,9 @@ export function LiveApp() {
   const { title, description } = getPageMeta(route);
   const isWarehouses = route.name === "warehouses";
   useRouteFocus(location, title, null);
+
+  console.log(data);
+  console.log(location);
 
   if (route.name === "root") return <Navigate to="/items" replace />;
 

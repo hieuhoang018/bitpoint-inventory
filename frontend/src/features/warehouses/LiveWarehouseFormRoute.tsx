@@ -2,8 +2,11 @@ import { FormModal } from "@/shared/ui/FormModal/FormModal";
 import { useFormExit } from "@/shared/ui/FormModal/useFormExit";
 import { StatusPanel, type StatusPanelProps } from "@/shared/ui";
 import { warehouseIdSchema } from "@/shared/utils/schemas/warehouse.schema";
-import { createWarehouse, updateWarehouse } from "./api/warehouseApi";
-import { useWarehouse } from "./hooks/useWarehouse";
+import { 
+  useWarehouse,
+  useCreateWarehouse,
+  useUpdateWarehouse
+} from "./hooks/useWarehouse";
 import { WarehouseFormModal } from "./WarehouseFormModal";
 
 interface FormProps {
@@ -19,11 +22,16 @@ export function LiveWarehouseFormRoute({
   onReview,
   onSaved,
 }: FormProps) {
+  const createMutation = useCreateWarehouse();
+
   if (warehouseId === undefined)
     return (
       <WarehouseFormModal
         live
-        onSave={createWarehouse}
+        onSave={async (values): Promise<void> => {
+          await createMutation.mutateAsync(values)
+          return;
+        }}
         onCancel={onClose}
         onReview={onReview}
         onSaved={() => onSaved("Warehouse created.")}
@@ -49,46 +57,48 @@ function EditWarehouseForm({
   onReview,
   onSaved,
 }: FormProps & { readonly warehouseId: string }) {
-  const { state, retry } = useWarehouse(warehouseId);
-  //const { data, isLoading, isError, error, refetch } = useWarehouse(warehouseId);
-
-  //if (data)
-  if (state.phase === "ready")
+  const { data, isLoading, isError, error, refetch } = useWarehouse(warehouseId);
+  const updateMutation = useUpdateWarehouse();
+  
+  if (data) {
     return (
       <WarehouseFormModal
         live
-        warehouse={state.data}
-        onSave={(values) => updateWarehouse(warehouseId, values)}
+        warehouse={data}
+        onSave={async (values): Promise<void> => {
+          await updateMutation.mutateAsync({
+            id: warehouseId,
+            values
+          });
+          return;
+        }}
         onCancel={onClose}
         onReview={onReview}
         onSaved={() => onSaved("Warehouse changes saved.")}
       />
     );
-  // replace with missing = axioserror check or similar
-  const missing =
-    state.phase === "error" &&
-    state.error.kind === "http" &&
-    state.error.status === 404;
+  }
+   
   const status: StatusPanelProps | undefined =
-    state.phase === "loading"
+    isLoading
       ? {
           kind: "loading",
           label: "Loading warehouse for editing",
-          variant: "detail",
+          variant: "detail"
         }
-      : missing
-        ? undefined
-        : {
+      : isError
+        ? {
             kind: "error",
             title: "Unable to load warehouse",
-            failure: state.error,
-            onRetry: retry,
+            failure: error.failure,
+            onRetry: () => refetch(),
             retrying: false,
-            stale: false,
-          };
+            stale: false
+          } : undefined;
+  
   return (
     <RecoveryModal
-      title={missing ? "Warehouse no longer exists" : "Edit warehouse"}
+      title={"Edit warehouse"}
       status={status}
       onClose={onClose}
     />
