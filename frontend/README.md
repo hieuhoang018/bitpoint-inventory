@@ -29,15 +29,33 @@ unmounting cancels outstanding reads. HTTP, network, JSON and non-array response
 failures are shown with a retry action. A successful empty array is a loaded
 collection with count zero.
 
-This ticket deliberately stops at raw collections and loaded-count feedback.
-API-02/API-07 own record adapters and live rows/cards; no backend search, detail,
-photo, create, edit or delete requests are implemented here. Item editing and
-warehouse deletion remain visible but disabled in live mode. The existing item
-editing form and local warehouse-deletion action remain in the demo.
+Item resources still stop at raw collections and loaded-count feedback. Warehouse
+integration now decodes backend records into cards and enables live create/edit
+modals. Item browsing/editing and warehouse deletion remain separate live tickets;
+their existing demo workflows are still available in the explicit preview.
 
 Both `index.html` and `demo.html` are build entries. The existing `app/App.tsx`
 continues to compose the demo routes; subsequent feature tickets can consume the
 raw live resources without changing those preview behaviors.
+
+### API-07 warehouse list, create, and edit
+
+Open `/warehouses` for validated server-backed cards. Add warehouse opens
+`/warehouses/new`; Edit opens `/warehouses/:id/edit` and reads fresh detail before
+initializing the form. The backend's text IDs/counts are decoded without rounding
+large identifiers. Item-derived counts remain unavailable until item records are
+decoded by their integration ticket.
+
+POST sends trimmed name/location; PATCH sends changed fields only. A 201/200
+acknowledgement is sufficient even without a returned record. Saves refresh the
+warehouse collection and return to the actual origin. Rejected saves keep the
+draft; pending writes prevent duplicate submission and silent departure. Unknown
+write outcomes require explicit review and a fresh warehouse list before another
+attempt. A confirmed save followed by a failed refresh stays labeled as saved.
+
+See [the warehouse API handoff](../docs/frontend/API-07-warehouse-api.md) and
+[backend setup](../backend/README.md). No credentials are included; copy
+`backend/.env.example` to `backend/.env` and configure your local PostgreSQL database.
 
 ### Development tooling
 

@@ -63,11 +63,49 @@ export type WarehousePatchPayload = z.output<typeof warehousePatchSchema>;
 /**
  * Schema describing the warehouse data received from the API.
  */
+export const warehouseIdSchema = z.union([
+  z
+    .string()
+    .regex(/^[1-9]\d*$/)
+    .pipe(
+      z
+        .string()
+        .refine(
+          (value) => BigInt(value) <= 9223372036854775807n,
+          "Warehouse ID is outside the supported range",
+        ),
+    ),
+  z.number().int().positive().max(Number.MAX_SAFE_INTEGER).transform(String),
+]);
+
+const warehouseCountSchema = z.union([
+  z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  z
+    .string()
+    .regex(/^(0|[1-9]\d*)$/)
+    .pipe(
+      z
+        .string()
+        .refine(
+          (value) => BigInt(value) <= BigInt(Number.MAX_SAFE_INTEGER),
+          "Warehouse count is outside the supported range",
+        ),
+    )
+    .transform(Number),
+]);
+
 export const warehouseReadSchema = z.object({
-  id: z.union([z.string(), z.number()]),
-  name: z.string(),
-  location: z.string(),
-  itemCount: z.number().optional(),
+  id: warehouseIdSchema,
+  name: z
+    .string()
+    .refine((value) => value.trim().length > 0, "Warehouse name is missing"),
+  location: z
+    .string()
+    .refine(
+      (value) => value.trim().length > 0,
+      "Warehouse location is missing",
+    ),
+  itemCount: warehouseCountSchema,
 });
 
 /**

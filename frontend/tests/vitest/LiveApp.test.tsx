@@ -65,7 +65,20 @@ describe("API-01 live collections", () => {
         "/api/warehouses",
       ]);
       await act(async () => {
-        requests[successful].resolve(Response.json([{}]));
+        requests[successful].resolve(
+          Response.json(
+            successful === "warehouses"
+              ? [
+                  {
+                    id: "1",
+                    name: "API warehouse",
+                    location: "Helsinki",
+                    itemCount: "1",
+                  },
+                ]
+              : [{}],
+          ),
+        );
         requests[failed].resolve(
           new Response("private server error", { status: 503 }),
         );
@@ -96,7 +109,14 @@ describe("API-01 live collections", () => {
 
       // The owner stays mounted across collection navigation.
       await act(async () => router.navigate("/warehouses"));
-      expect(screen.getByText(`${successLabel} loaded: 1`)).toBeTruthy();
+      expect(
+        screen.getByRole("heading", { name: "Warehouses", exact: true }),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(
+          successful === "warehouses" ? "API warehouse" : "No warehouses yet",
+        ),
+      ).toBeTruthy();
       expect(fetchMock).toHaveBeenCalledTimes(3);
     },
   );

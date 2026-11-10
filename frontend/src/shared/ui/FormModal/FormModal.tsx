@@ -6,12 +6,14 @@ import "./forms.css";
 export function FormModal({
   title,
   compact = false,
+  busy = false,
   exit,
   onCancel,
   children,
 }: {
   readonly title: string;
   readonly compact?: boolean;
+  readonly busy?: boolean;
   readonly exit: ReturnType<typeof useFormExit>;
   readonly onCancel: () => void;
   readonly children: ReactNode;
@@ -30,10 +32,16 @@ export function FormModal({
   return (
     <ModalDialog
       open
-      title={exit.blocked ? "Discard unsaved changes?" : title}
+      title={
+        exit.blocked
+          ? exit.locked
+            ? "Please stay on this form"
+            : "Discard unsaved changes?"
+          : title
+      }
       titleId={titleId}
-      busy={false}
-      closePolicy="confirm-discard"
+      busy={busy}
+      closePolicy={exit.locked ? "blocked" : "confirm-discard"}
       onRequestClose={exit.blocked ? exit.keepEditing : onCancel}
     >
       <div className={`form-modal${compact ? " form-modal--compact" : ""}`}>
@@ -41,13 +49,18 @@ export function FormModal({
           <div>
             <p className="form-eyebrow">Inventory workspace</p>
             <h2 id={titleId} tabIndex={-1}>
-              {exit.blocked ? "Discard unsaved changes?" : title}
+              {exit.blocked
+                ? exit.locked
+                  ? "Please stay on this form"
+                  : "Discard unsaved changes?"
+                : title}
             </h2>
           </div>
           <button
             type="button"
             className="form-button"
             onClick={exit.blocked ? exit.keepEditing : onCancel}
+            disabled={!exit.blocked && exit.locked}
             aria-label={
               exit.blocked
                 ? "Close discard confirmation"
@@ -60,7 +73,9 @@ export function FormModal({
         {exit.blocked && (
           <section className="form-modal__discard stack">
             <p>
-              Your changes have not been saved. Discard them to leave this form.
+              {exit.locked
+                ? "Return to the form to check the save status before leaving. A save may still be in progress."
+                : "Your changes have not been saved. Discard them to leave this form."}
             </p>
             <div className="form-actions">
               <button
@@ -69,15 +84,17 @@ export function FormModal({
                 ref={keepRef}
                 onClick={exit.keepEditing}
               >
-                Keep editing
+                {exit.locked ? "Stay on this form" : "Keep editing"}
               </button>
-              <button
-                type="button"
-                className="form-button"
-                onClick={exit.discard}
-              >
-                Discard changes
-              </button>
+              {!exit.locked && (
+                <button
+                  type="button"
+                  className="form-button"
+                  onClick={exit.discard}
+                >
+                  Discard changes
+                </button>
+              )}
             </div>
           </section>
         )}
