@@ -41,6 +41,8 @@ export function LiveWarehouseFormRoute({
   );
 }
 
+// move to own file
+// import the tanstack query use hook (useWarehouse.new)
 function EditWarehouseForm({
   warehouseId,
   onClose,
@@ -48,6 +50,9 @@ function EditWarehouseForm({
   onSaved,
 }: FormProps & { readonly warehouseId: string }) {
   const { state, retry } = useWarehouse(warehouseId);
+  //const { data, isLoading, isError, error, refetch } = useWarehouse(warehouseId);
+
+  //if (data)
   if (state.phase === "ready")
     return (
       <WarehouseFormModal
@@ -59,6 +64,7 @@ function EditWarehouseForm({
         onSaved={() => onSaved("Warehouse changes saved.")}
       />
     );
+  // replace with missing = axioserror check or similar
   const missing =
     state.phase === "error" &&
     state.error.kind === "http" &&
@@ -89,6 +95,7 @@ function EditWarehouseForm({
   );
 }
 
+// move to own file
 function RecoveryModal({
   title,
   status,
