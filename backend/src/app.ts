@@ -6,6 +6,7 @@ import warehouseRouter from "./routes/warehouses.js";
 import devicetypesRouter from "./routes/devicetypes.js";
 import manufacturersRouter from "./routes/manufacturers.js";
 import createImagesRouter from "./routes/images.js";
+import locationsRouter from "./routes/locations.js";
 
 const imagesFolderPath = process.env.IMAGES_FOLDER_PATH;
 
@@ -21,6 +22,7 @@ app.use(express.json());
 app.use("/api/health", healthRouter);
 app.use("/api/items", itemsRouter);
 app.use("/api/warehouses", warehouseRouter);
+app.use("/api/locations", locationsRouter);
 app.use("/api/device-types", devicetypesRouter);
 app.use("/api/manufacturers", manufacturersRouter);
 app.use("/api/images", createImagesRouter(imagesFolderPath));
