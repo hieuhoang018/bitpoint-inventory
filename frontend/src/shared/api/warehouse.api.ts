@@ -1,4 +1,5 @@
 import { api } from "./client";
+import { toWarehouseView } from "@/features/warehouses/warehouse.mapper";
 import {
     warehouseCreateSchema,
     warehouseIdSchema,
