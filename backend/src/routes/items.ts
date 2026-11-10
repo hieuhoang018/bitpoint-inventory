@@ -1,7 +1,84 @@
 import { Router, type Request, type Response } from "express";
+import type { PoolClient } from "pg";
 import { pool } from "../database/db.js";
 
 const router = Router();
+
+type ItemLocation = { locationId: number; quantity: number | null };
+
+// validates an item's location list: [{ locationId, quantity? }, ...]
+// returns the parsed list, or an error message for a 400 response
+// an empty list is allowed, items can exist before they are stored anywhere
+function parseItemLocations(
+  locations: unknown,
+): { locations: ItemLocation[] } | { error: string } {
+  if (!Array.isArray(locations)) {
+    return { error: "Locations must be an array." };
+  }
+
+  const seen = new Set<number>();
+  const parsed: ItemLocation[] = [];
+
+  for (const [index, entry] of locations.entries()) {
+    const { locationId, quantity } = (entry ?? {}) as Record<string, unknown>;
+
+    if (
+      typeof locationId !== "number" ||
+      !Number.isSafeInteger(locationId) ||
+      locationId < 1
+    ) {
+      return {
+        error: `Location at index ${index} is invalid. locationId must be a positive integer.`,
+      };
+    }
+
+    if (
+      quantity !== undefined &&
+      quantity !== null &&
+      (typeof quantity !== "number" || !Number.isFinite(quantity))
+    ) {
+      return {
+        error: `Location at index ${index} is invalid. quantity must be a number or null.`,
+      };
+    }
+
+    if (seen.has(locationId)) {
+      return { error: `Location at index ${index} is listed more than once.` };
+    }
+    seen.add(locationId);
+
+    parsed.push({ locationId, quantity: quantity ?? null });
+  }
+
+  return { locations: parsed };
+}
+
+// returns the index of the first location that does not exist, or -1
+async function findMissingLocation(locations: ItemLocation[]): Promise<number> {
+  if (locations.length === 0) return -1;
+
+  const result = await pool.query(
+    "SELECT location_id FROM storage_location WHERE location_id = ANY($1::bigint[])",
+    [locations.map((l) => l.locationId)],
+  );
+  const existing = new Set(result.rows.map((row) => Number(row.location_id)));
+
+  return locations.findIndex((l) => !existing.has(l.locationId));
+}
+
+async function insertItemLocations(
+  client: PoolClient,
+  itemId: string | number,
+  locations: ItemLocation[],
+): Promise<void> {
+  for (const location of locations) {
+    await client.query(
+      `INSERT INTO item_location (item_id, location_id, quantity)
+       VALUES ($1, $2, $3)`,
+      [itemId, location.locationId, location.quantity],
+    );
+  }
+}
 
 // returns the select query for the item get methods, based on the search parameter provided
 // separate function so both / and /:id can use it
@@ -42,19 +119,25 @@ function getItemQuery(searchCondition: string): string {
           WHERE img.item_id = i.item_id
         ) AS images,
 
-        (
-           SELECT json_agg(
-              json_build_object(
-                  'id', l.location_id,
-                  'warehouseId', l.warehouse_id,
-                  'shelfRow', l.shelf_row,
-                  'shelfBay', l.shelf_bay,
-                  'shelfLocation', l.shelf_location,
-                  'quantity', l.quantity
+        -- items may have no locations yet, so default to an empty array
+        COALESCE(
+          (
+            SELECT json_agg(
+                json_build_object(
+                    'locationId', sl.location_id,
+                    'warehouseId', sl.warehouse_id,
+                    'shelfRow', sl.shelf_row,
+                    'shelfBay', sl.shelf_bay,
+                    'shelfLocation', sl.shelf_location,
+                    'quantity', il.quantity
+                )
+                ORDER BY sl.location_id
               )
-            )
-            FROM item_location l
-            WHERE l.item_id = i.item_id
+              FROM item_location il
+              JOIN storage_location sl ON sl.location_id = il.location_id
+              WHERE il.item_id = i.item_id
+          ),
+          '[]'::json
         ) AS locations
 
       FROM item i
@@ -200,27 +283,17 @@ router.post("/", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Name data is invalid or missing." });
   }
 
-  // Check locations only if provided
-  if (locations !== undefined) {
-    if (!Array.isArray(locations)) {
-      return res.status(400).json({
-        error: "Locations must be an array.",
-      });
-    }
+  // locations are optional, an item can be created before it is stored anywhere
+  const parsedLocations = parseItemLocations(locations ?? []);
+  if ("error" in parsedLocations) {
+    return res.status(400).json({ error: parsedLocations.error });
+  }
 
-    for (const location of locations) {
-      if (
-        typeof location.warehouseId !== "number" ||
-        typeof location.shelfRow !== "string" ||
-        typeof location.shelfBay !== "string" ||
-        typeof location.shelfLocation !== "string"
-      ) {
-        return res.status(400).json({
-          error:
-            "Location data is invalid. ID must be a number and shelf* fields must be strings.",
-        });
-      }
-    }
+  const missingLocation = await findMissingLocation(parsedLocations.locations);
+  if (missingLocation !== -1) {
+    return res.status(400).json({
+      error: `Location at index ${missingLocation} does not exist.`,
+    });
   }
 
   // Serial number requires manufacturer and device type
@@ -321,21 +394,8 @@ router.post("/", async (req: Request, res: Response) => {
       );
     }
 
-    // insert locations
-    for (const location of locations ?? []) {
-      await client.query(
-        `INSERT INTO item_location (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location, quantity)
-        VALUES ($1, $2, $3, $4, $5, $6)`,
-        [
-          itemId,
-          location.warehouseId,
-          location.shelfRow,
-          location.shelfBay,
-          location.shelfLocation,
-          location.quantity ?? null,
-        ],
-      );
-    }
+    // link the item to its locations
+    await insertItemLocations(client, itemId, parsedLocations.locations);
 
     // everything done
     await client.query("COMMIT");
@@ -374,38 +434,25 @@ router.patch("/:id", async (req: Request, res: Response) => {
     description: "description",
   };
 
-  // location fields that can be updated
-  const allowedLocationFields: Record<string, string> = {
-    warehouseId: "warehouse_id",
-    shelfRow: "shelf_row",
-    shelfBay: "shelf_bay",
-    shelfLocation: "shelf_location",
-    quantity: "quantity",
-  };
+  // if locations are provided, they replace the item's whole location list
+  let newLocations: ItemLocation[] | undefined;
 
-  // check whether to update locations
-  const updateLocations = req.body.locations !== undefined;
-
-  // validate locations
-  if (updateLocations) {
-    const locations = req.body.locations;
-
-    for (const [locationId, locationData] of Object.entries(locations)) {
-      // validate location ID
-      if (!/^[1-9]\d*$/.test(locationId) && locationId !== "new") {
-        return res.status(400).json({ error: "Bad Request" });
-      }
-
-      for (const [field, value] of Object.entries(locationData as object)) {
-        // reject unknown location fields and no values can be null except quantity
-        if (
-          !(field in allowedLocationFields) ||
-          (value === null && field !== "quantity")
-        ) {
-          return res.status(400).json({ error: "Bad Request" });
-        }
-      }
+  if (req.body.locations !== undefined) {
+    const parsedLocations = parseItemLocations(req.body.locations);
+    if ("error" in parsedLocations) {
+      return res.status(400).json({ error: parsedLocations.error });
     }
+
+    const missingLocation = await findMissingLocation(
+      parsedLocations.locations,
+    );
+    if (missingLocation !== -1) {
+      return res.status(400).json({
+        error: `Location at index ${missingLocation} does not exist.`,
+      });
+    }
+
+    newLocations = parsedLocations.locations;
   }
 
   const updates: string[] = [];
@@ -519,92 +566,10 @@ router.patch("/:id", async (req: Request, res: Response) => {
       }
     }
 
-    // update locations
-    if (updateLocations) {
-      for (const [locationId, locationData] of Object.entries(
-        req.body.locations,
-      )) {
-        const data = locationData as Record<string, unknown>;
-
-        // catch new locations
-        if (locationId === "new") {
-          // validate that all required fields are present
-          const requiredFields = [
-            "warehouseId",
-            "shelfRow",
-            "shelfBay",
-            "shelfLocation",
-          ];
-          for (const field of requiredFields) {
-            if (!(field in data)) {
-              await client.query("ROLLBACK");
-              return res.status(400).json({
-                error: `Bad request`,
-              });
-            }
-          }
-
-          // insert new location
-          const insertQuery = `
-            INSERT INTO item_location (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location, quantity)
-            VALUES ($1, $2, $3, $4, $5, $6)
-          `;
-          await client.query(insertQuery, [
-            id,
-            data.warehouseId,
-            data.shelfRow,
-            data.shelfBay,
-            data.shelfLocation,
-            data.quantity,
-          ]);
-
-          // don't add to updates or values since new
-          continue;
-        }
-
-        const locationUpdates: string[] = [];
-        const locationValues: unknown[] = [];
-
-        // build update for this location
-        for (const [field, value] of Object.entries(data)) {
-          locationValues.push(value);
-
-          locationUpdates.push(
-            `${allowedLocationFields[field]} = $${locationValues.length}`,
-          );
-        }
-
-        // check that location belongs to this item
-        const existingLocation = await client.query(
-          `SELECT location_id
-           FROM item_location
-           WHERE location_id = $1 AND item_id = $2`,
-          [locationId, id],
-        );
-
-        if (existingLocation.rows.length === 0) {
-          await client.query("ROLLBACK");
-
-          return res.status(404).json({
-            error: `Location does not exist for this item.`,
-          });
-        }
-
-        // update only if fields were provided
-        if (locationUpdates.length > 0) {
-          locationValues.push(locationId);
-          locationValues.push(id);
-
-          const locationQuery = `
-            UPDATE item_location
-            SET ${locationUpdates.join(", ")}
-            WHERE location_id = $${locationValues.length - 1}
-              AND item_id = $${locationValues.length};
-          `;
-
-          await client.query(locationQuery, locationValues);
-        }
-      }
+    // replace the item's locations if the field was provided
+    if (newLocations !== undefined) {
+      await client.query("DELETE FROM item_location WHERE item_id = $1", [id]);
+      await insertItemLocations(client, id, newLocations);
     }
 
     await client.query("COMMIT");
