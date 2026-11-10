@@ -77,20 +77,27 @@ VALUES
 (3, 'cat6-cable.jpg'),
 (4, 'samsung-990-pro.jpg');
 
-INSERT INTO item_location (
-    item_id,
+INSERT INTO storage_location (
     warehouse_id,
     shelf_row,
     shelf_bay,
-    shelf_location,
-    quantity
+    shelf_location
 )
 VALUES
-(1, 1, 'A', 1, 1, 3),
-(1, 2, 'B', 2, 1, 2),
-(2, 1, 'A', 2, 1, 15),
-(3, 1, 'C', 1, 2, 250.5),
-(4, 2, 'A', 3, 1, 8);
+(1, 'A', '1', '1'), 
+(2, 'B', '2', '1'),
+(1, 'A', '2', '1'), 
+(1, 'C', '1', '2'), 
+(2, 'A', '3', '1'), 
+(1, 'D', '1', '1');
+
+INSERT INTO item_location (item_id, location_id, quantity)
+VALUES
+(1, 1, 3),
+(1, 2, 2),
+(2, 3, 15),
+(3, 4, 250.5),
+(4, 5, 8);
 
 INSERT INTO item_nickname (item_id, nickname)
 VALUES

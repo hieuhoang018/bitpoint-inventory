@@ -32,16 +32,25 @@ CREATE TABLE item (
     )
 );
 
-CREATE TABLE item_location ( 
+-- A physical storage position inside a warehouse. Exists independently of
+-- items so a warehouse layout can be set up before anything is stored.
+CREATE TABLE storage_location (
     location_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    item_id BIGINT NOT NULL REFERENCES item(item_id), 
-    warehouse_id BIGINT NOT NULL REFERENCES warehouse(warehouse_id), 
-    shelf_row VARCHAR NOT NULL, 
-    shelf_bay VARCHAR NOT NULL, 
-    shelf_location VARCHAR NOT NULL, 
+    warehouse_id BIGINT NOT NULL REFERENCES warehouse(warehouse_id),
+    shelf_row VARCHAR NOT NULL,
+    shelf_bay VARCHAR NOT NULL,
+    shelf_location VARCHAR NOT NULL,
+    CONSTRAINT unique_storage_location
+            UNIQUE (warehouse_id, shelf_row, shelf_bay, shelf_location)
+);
+
+-- Links an item to a storage location with the quantity stored there.
+CREATE TABLE item_location (
+    item_id BIGINT NOT NULL REFERENCES item(item_id),
+    location_id BIGINT NOT NULL REFERENCES storage_location(location_id),
     quantity NUMERIC,
-    CONSTRAINT unique_item_location UNIQUE (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location)
-); 
+    PRIMARY KEY (item_id, location_id)
+);
 
 CREATE TABLE item_nickname ( 
     item_id BIGINT NOT NULL REFERENCES item(item_id), 
