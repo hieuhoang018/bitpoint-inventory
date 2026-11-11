@@ -289,7 +289,7 @@ export function ItemCreateModal({
                       <option value="">Choose a warehouse</option>
                       {warehouses.map((warehouse) => (
                         <option key={warehouse.id} value={warehouse.id}>
-                          {warehouse.name} · Warehouse ID {warehouse.id}
+                          {warehouse.name} · {warehouse.location}
                         </option>
                       ))}
                     </select>

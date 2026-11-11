@@ -30,7 +30,10 @@ export function LiveWarehouseFormRoute({
     );
   if (!warehouseIdSchema.safeParse(warehouseId).success)
     return (
-      <WarehouseRecoveryModal title="Invalid warehouse ID" onClose={onClose} />
+      <WarehouseRecoveryModal
+        title="Invalid warehouse link"
+        onClose={onClose}
+      />
     );
   return (
     <EditWarehouseForm

@@ -1,32 +1,33 @@
 # Live inventory integration
 
-`/items` now displays the backend inventory through the existing API-01 collection
-transport, replacing its raw loaded-count placeholders. The demo entry is unchanged.
-This ticket is independent of the warehouse create/edit API ticket.
+`/items` displays backend inventory through the existing item collection transport.
+Warehouse metadata uses the same TanStack Query cache as warehouse cards/forms.
+The demo entry stays local and independent of live requests.
 
 ## Behavior and ownership
 
 - `LiveApp` keeps independent `GET /api/items` and `GET /api/warehouses` resources
   mounted across navigation. No demo records are substituted on failure.
-- `features/inventory/api/inventoryRead.ts` validates complete responses and maps
-  them into `ItemView[]` and `WarehouseView[]`. One malformed record fails that
+- `features/inventory/api/inventoryRead.ts` validates item responses and maps them
+  into `ItemView[]`. Shared warehouse API functions validate warehouse records;
+  query selectors map them into `WarehouseView[]`. One malformed record fails its
   resource, with a safe message and Retry; raw backend errors are never displayed.
 - `LiveInventoryPage` supplies those models to `InventoryPageContainer`, reusing
   the table, stacked mobile records, URL search state, cascading location filters,
   name sorting, counts, and distinct empty/no-results feedback.
 - Each item appears once. Its matching locations retain coordinates and their own
   quantities. Locationless items remain visible in unfiltered inventory. Missing
-  warehouse metadata does not discard locations: warehouse IDs remain visible.
+  warehouse metadata does not discard locations: locations remain visible with “Warehouse name unavailable”.
 - Search, filters and sorting run on the complete loaded snapshot. They do not
   issue backend search requests. Existing query parameters and Back/Forward work.
 - Refresh inventory explicitly rereads items. Warehouse lookup failures have their
   own Retry without refetching items. Loading/error totals are unavailable rather
   than an invented zero. Successful empty data shows zero and No items yet.
-- This inherits API-01's loading/error policy: refresh replaces the displayed
-  snapshot with loading, then fresh data or error; there is no new stale cache.
+- Item refresh keeps its existing loading/error policy. Warehouse Query refreshes
+  retain the last successful snapshot and timestamp, labeling a failed refresh.
 - Live item create/edit/delete, item details, and image presentation are separate
-  tickets. No unusable detail links or write actions are enabled here. Warehouse
-  routes retain this branch's API-01 behavior until the warehouse ticket is merged.
+  tickets. This collection does not enable unusable item detail/write actions.
+  Warehouse routes now use the shared Axios/Query integration.
 
 ## Read compatibility
 

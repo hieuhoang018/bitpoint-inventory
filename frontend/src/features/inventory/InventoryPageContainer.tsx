@@ -55,11 +55,12 @@ export function InventoryPageContainer({
       return {
         label: labels[key],
         value:
-          formatFilterLabel(option?.label ?? value) +
-          (option?.unavailable
-            ? key === "warehouseId"
-              ? " — name unavailable"
-              : " — unavailable"
+          formatFilterLabel(
+            option?.label ??
+              (key === "warehouseId" ? "Warehouse name unavailable" : value),
+          ) +
+          (option?.unavailable && key !== "warehouseId"
+            ? " — unavailable"
             : ""),
       };
     });
@@ -126,11 +127,7 @@ export function InventoryPageContainer({
       status={status}
       search={searchPresentation}
       title={warehouseScope?.name}
-      description={
-        warehouseScope
-          ? `Warehouse ID ${warehouseScope.id} · ${warehouseScope.location}`
-          : undefined
-      }
+      description={warehouseScope?.location}
       emptyActions={emptyActions}
       getItemHref={getItemHref}
       onOpenItem={onOpenItem}

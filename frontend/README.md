@@ -252,8 +252,13 @@ for contracts, automated evidence and the pending native-browser checks.
 `/items` renders real item records and every recorded storage location. It reuses
 the inventory screen's local search, URL filters, sorting and responsive layout.
 Refresh inventory rereads the item collection; warehouse lookup errors have an
-independent Retry and retain warehouse IDs in the table. Loading, errors, empty
+independent Retry and retain locations when warehouse names are unavailable. Loading, errors, empty
 data and no matching results are distinct. No failure falls back to demo data.
 
 See [live inventory read contracts and verification](../docs/frontend/live-inventory.md)
 for nullable SQL aggregate handling, precision limitations and acceptance evidence.
+
+Warehouse IDs are retained only in API data, route parameters, option values and
+record keys. Visible cards, location groups, warehouse filters, scoped headings
+and item-create options use warehouse names/physical locations. Missing metadata
+shows “Warehouse name unavailable” without hiding the item's coordinates or quantity.

@@ -1,3 +1,4 @@
+import { liveItem } from "../fixtures/liveInventory";
 import { QueryClient } from "@tanstack/react-query";
 import { warehouseKeys } from "../../src/features/warehouses/warehouse.keys";
 import { queryWrapper, installFixtureAdapter } from "../fixtures/apiAdapter";
@@ -153,7 +154,7 @@ describe("live warehouse list/create/edit", () => {
     const requests = backend();
     mount("/warehouses/0/edit");
     expect(
-      await screen.findByRole("heading", { name: "Invalid warehouse ID" }),
+      await screen.findByRole("heading", { name: "Invalid warehouse link" }),
     ).toBeTruthy();
     expect(
       requests.some((request) => request.url === "/api/warehouses/0"),
@@ -277,6 +278,7 @@ describe("live warehouse list/create/edit", () => {
       name: "Warehouse name (required)",
     });
     expect((name as HTMLInputElement).value).toBe("Fresh detail");
+    expect(screen.queryByText(/Warehouse ID/)).toBeNull();
     expect(
       (
         screen.getByRole("button", {
@@ -510,5 +512,41 @@ describe("live warehouse list/create/edit", () => {
     await screen.findByText("Unable to load warehouses");
     expect(screen.getByRole("heading", { name: warehouse.name })).toBeTruthy();
     expect(screen.getByText(/Showing previously loaded data/)).toBeTruthy();
+  });
+  it("updates inventory warehouse labels after editing without rereading items", async () => {
+    let name = warehouse.name;
+    const requests = backend((url, options) => {
+      if (options.method === "PATCH") {
+        name = "Renamed warehouse";
+        return Response.json({ message: "updated" });
+      }
+      if (url === "/api/items")
+        return Response.json([
+          {
+            ...liveItem,
+            locations: [{ ...liveItem.locations[0], warehouseId: "1" }],
+          },
+        ]);
+      if (url.startsWith("/api/warehouses"))
+        return Response.json(
+          url === "/api/warehouses"
+            ? [{ ...warehouse, name }]
+            : { ...warehouse, name },
+        );
+    });
+    const router = mount();
+    fireEvent.click(
+      await screen.findByRole("link", { name: "Edit Central Depot" }),
+    );
+    await screen.findByRole("textbox", { name: "Warehouse name (required)" });
+    fill("Warehouse name (required)", "Renamed warehouse");
+    fireEvent.click(screen.getByRole("button", { name: "Save warehouse" }));
+    await screen.findByRole("heading", { name: "Renamed warehouse" });
+    await act(async () => router.navigate("/items"));
+    const row = await screen.findByRole("row", { name: /Live cable reel/ });
+    expect(within(row).getByText("Renamed warehouse")).toBeTruthy();
+    expect(
+      requests.filter((request) => request.url === "/api/items"),
+    ).toHaveLength(1);
   });
 });

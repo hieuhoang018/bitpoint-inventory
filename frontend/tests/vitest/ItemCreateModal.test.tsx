@@ -125,3 +125,13 @@ it("requires complete added locations and allows removing the last location", as
   await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   expect(onSave.mock.calls[0][0].locations).toEqual([]);
 });
+
+it("shows warehouse names and physical locations while submitting their internal IDs", () => {
+  mountForm();
+  fireEvent.click(screen.getByRole("button", { name: "+ Add location" }));
+  const option = screen.getByRole("option", {
+    name: "Main Warehouse · Helsinki",
+  }) as HTMLOptionElement;
+  expect(option.value).toBe("1");
+  expect(screen.queryByText(/Warehouse ID/)).toBeNull();
+});

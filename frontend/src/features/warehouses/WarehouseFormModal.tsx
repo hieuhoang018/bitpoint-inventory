@@ -115,8 +115,7 @@ export function WarehouseFormModal({
           </p>
           {baseline && (
             <p className="form-notice">
-              Warehouse ID {baseline.id} · Reported item count:{" "}
-              {baseline.reportedItemCount}
+              Reported item count: {baseline.reportedItemCount}
             </p>
           )}
           <FormField

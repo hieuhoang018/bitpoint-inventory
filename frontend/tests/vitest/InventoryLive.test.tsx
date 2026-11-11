@@ -56,7 +56,8 @@ describe("live inventory screen", () => {
     await screen.findByRole("table", { name: "Inventory" });
     const row = screen.getByRole("row", { name: /Live cable reel/ });
     expect(within(row).getByText(liveWarehouse.name)).toBeTruthy();
-    expect(within(row).getByText("Warehouse ID 17")).toBeTruthy();
+    expect(within(row).getByText("Warehouse name unavailable")).toBeTruthy();
+    expect(within(row).queryByText(/Warehouse ID/)).toBeNull();
     expect(within(row).getByText("Quantity: 2.500 kg")).toBeTruthy();
     expect(within(row).getByText("Quantity: 0 kg")).toBeTruthy();
     expect(within(row).getByText("00123456789")).toBeTruthy();
@@ -159,7 +160,9 @@ describe("live inventory screen", () => {
     vi.stubGlobal("fetch", fetchMock);
     mount();
     await screen.findByText(liveItem.name);
-    expect(screen.getByText(`Warehouse ID ${liveWarehouse.id}`)).toBeTruthy();
+    expect(
+      screen.getAllByText("Warehouse name unavailable").length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText("Unable to load warehouses")).toBeTruthy();
     expect(itemTotal()).toBe("1");
     fetchMock.mockImplementation(async () => Response.json([liveWarehouse]));
