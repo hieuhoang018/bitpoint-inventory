@@ -1,164 +1,148 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AxiosError, CanceledError, type AxiosAdapter } from "axios";
+import { api } from "../../src/shared/api/client";
 import {
+  getWarehouse,
+  getWarehouses,
   createWarehouse,
   updateWarehouse,
-  getWarehouse,
-  decodeWarehouseCollection,
-} from "../../src/features/warehouses/api/warehouseApi";
+} from "../../src/shared/api/warehouse.api";
 
+const initialAdapter = api.defaults.adapter;
+const warehouse = {
+  id: "9007199254740993",
+  name: "Depot",
+  location: "Espoo",
+  itemCount: "0",
+};
+function respond(status: number, data: unknown = "") {
+  const adapter = vi.fn<AxiosAdapter>(async (config) => {
+    const response = {
+      data: typeof data === "string" ? data : JSON.stringify(data),
+      status,
+      statusText: "",
+      headers: {},
+      config,
+    };
+    if (status >= 400)
+      throw new AxiosError(
+        "private server response",
+        undefined,
+        config,
+        {},
+        response,
+      );
+    return response;
+  });
+  api.defaults.adapter = adapter;
+  return adapter;
+}
+beforeEach(() => {
+  api.defaults.adapter = initialAdapter;
+});
 afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
+  api.defaults.adapter = initialAdapter;
+  vi.restoreAllMocks();
 });
 
-describe("warehouse HTTP boundary", () => {
-  it("maps backend records to views and rejects a malformed collection member", () => {
-    expect(
-      decodeWarehouseCollection([
-        { id: "1", name: "Depot", location: "Espoo", itemCount: "0" },
-      ]),
-    ).toEqual([
-      { id: "1", name: "Depot", location: "Espoo", reportedItemCount: 0 },
-    ]);
-    expect(decodeWarehouseCollection([])).toEqual([]);
-    expect(() =>
-      decodeWarehouseCollection([
-        { id: "1", name: "Depot", location: "Espoo", itemCount: "0" },
-        {},
-      ]),
-    ).toThrow();
-    expect(() => decodeWarehouseCollection({ warehouses: [] })).toThrow();
-  });
-
-  it("posts only normalized writable fields and accepts a bodyless 201", async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 201 }));
-    vi.stubGlobal("fetch", fetchMock);
-    await createWarehouse({ name: " Depot ", location: " Espoo " });
-    const [url, options] = fetchMock.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
-    expect(url).toBe("/api/warehouses");
-    expect(options.method).toBe("POST");
-    expect(new Headers(options.headers).get("Content-Type")).toBe(
-      "application/json",
-    );
-    expect(JSON.parse(options.body as string)).toEqual({
-      name: "Depot",
-      location: "Espoo",
+describe("warehouse Axios boundary", () => {
+  it("uses the shared /api client and validated read data without rounding IDs", async () => {
+    const adapter = respond(200, [warehouse]);
+    expect(await getWarehouses()).toEqual([{ ...warehouse, itemCount: 0 }]);
+    expect(adapter.mock.calls[0][0]).toMatchObject({
+      baseURL: "/api",
+      url: "/warehouses",
+      timeout: 30_000,
     });
   });
-
-  it("patches the exact textual id and accepts acknowledgement without a record", async () => {
-    const fetchMock = vi.fn(async () =>
-      Response.json({ message: "Warehouse updated" }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    await updateWarehouse("9007199254740993", { name: " Renamed " });
-    const [url, options] = fetchMock.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
-    expect(url).toBe("/api/warehouses/9007199254740993");
-    expect(options.method).toBe("PATCH");
-    expect(JSON.parse(options.body as string)).toEqual({ name: "Renamed" });
-  });
-
-  it("reads a fresh warehouse record and does not accept malformed detail", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        Response.json({
-          id: "1",
-          name: "Fresh",
-          location: "Espoo",
-          itemCount: "2",
-        }),
-      ),
-    );
-    expect(await getWarehouse("1")).toEqual({
-      id: "1",
-      name: "Fresh",
-      location: "Espoo",
-      reportedItemCount: 2,
-    });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => Response.json({ id: "1" })),
-    );
+  it.each(["", "not JSON", JSON.stringify([{}])])(
+    "rejects malformed successful GET body %s",
+    async (body) => {
+      respond(200, body);
+      await expect(getWarehouses()).rejects.toMatchObject({
+        failure: { kind: "decode" },
+      });
+    },
+  );
+  it("verifies a detail belongs to the requested warehouse", async () => {
+    respond(200, warehouse);
     await expect(getWarehouse("1")).rejects.toMatchObject({
       failure: { kind: "decode" },
     });
   });
-
-  it("validates ids and writable fields before sending requests", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(getWarehouse("01")).rejects.toThrow();
+  it("posts normalized fields and accepts a bodyless acknowledgement", async () => {
+    const adapter = respond(201);
+    await expect(
+      createWarehouse({ name: " Depot ", location: " Espoo " }),
+    ).resolves.toBeUndefined();
+    const config = adapter.mock.calls[0][0];
+    expect(config).toMatchObject({
+      url: "/warehouses",
+      method: "post",
+      data: JSON.stringify({ name: "Depot", location: "Espoo" }),
+    });
+    expect(config.headers.getContentType()).toContain("application/json");
+  });
+  it("accepts a message-only PATCH acknowledgement using the exact ID", async () => {
+    const adapter = respond(200, { message: "updated" });
+    await expect(
+      updateWarehouse(warehouse.id, { name: " Renamed " }),
+    ).resolves.toBeUndefined();
+    expect(adapter.mock.calls[0][0]).toMatchObject({
+      url: `/warehouses/${warehouse.id}`,
+      data: JSON.stringify({ name: "Renamed" }),
+    });
+  });
+  it("validates before dispatch", async () => {
+    const adapter = respond(201);
     await expect(
       createWarehouse({ name: "", location: "Espoo" }),
     ).rejects.toThrow();
     await expect(updateWarehouse("1", {})).rejects.toThrow();
-    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(getWarehouse("01")).rejects.toThrow();
+    expect(adapter).not.toHaveBeenCalled();
   });
-
-  it.each([400, 404])(
-    "treats HTTP %i as a rejected write and never exposes response bodies",
+  it.each([400, 404, 409])(
+    "keeps HTTP %i a definite rejection and hides the body",
     async (status) => {
-      const fetchMock = vi.fn(
-        async () => new Response("private server body", { status }),
-      );
-      vi.stubGlobal("fetch", fetchMock);
+      const adapter = respond(status, "private server response");
       await expect(
         createWarehouse({ name: "Depot", location: "Espoo" }),
       ).rejects.toMatchObject({
         uncertain: false,
         failure: { kind: "http", status },
       });
-      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(adapter).toHaveBeenCalledTimes(1);
     },
   );
-
-  it.each([500, 503, 204])(
-    "keeps an unexpected HTTP %i write outcome uncertain without retrying",
+  it.each([204, 500, 503])(
+    "treats unexpected status %i after a write as uncertain",
     async (status) => {
-      const fetchMock = vi.fn(async () => new Response(null, { status }));
-      vi.stubGlobal("fetch", fetchMock);
+      respond(status);
       await expect(
         createWarehouse({ name: "Depot", location: "Espoo" }),
       ).rejects.toMatchObject({ uncertain: true });
-      expect(fetchMock).toHaveBeenCalledOnce();
     },
   );
-
-  it("does not repeat a write after connection loss", async () => {
-    const fetchMock = vi.fn(async () => {
-      throw new TypeError("connection failed");
+  it.each([
+    ["ERR_NETWORK", "network"],
+    ["ECONNABORTED", "timeout"],
+  ])("classifies %s without retrying the write", async (code, kind) => {
+    const adapter = vi.fn(async () => {
+      throw new AxiosError("private detail", code);
     });
-    vi.stubGlobal("fetch", fetchMock);
+    api.defaults.adapter = adapter;
     await expect(
       createWarehouse({ name: "Depot", location: "Espoo" }),
-    ).rejects.toMatchObject({ uncertain: true, failure: { kind: "network" } });
-    expect(fetchMock).toHaveBeenCalledOnce();
+    ).rejects.toMatchObject({ uncertain: true, failure: { kind } });
+    expect(adapter).toHaveBeenCalledTimes(1);
   });
-
-  it("times out one pending write and reports uncertainty", async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        (_url: string, options: RequestInit) =>
-          new Promise((_resolve, reject) => {
-            options.signal?.addEventListener("abort", () =>
-              reject(new DOMException("Aborted", "AbortError")),
-            );
-          }),
-      ),
+  it("preserves obsolete read cancellation", async () => {
+    api.defaults.adapter = async () => {
+      throw new CanceledError();
+    };
+    await expect(getWarehouse("1")).rejects.toSatisfy(
+      (error: unknown) => error instanceof CanceledError,
     );
-    const outcome = expect(
-      createWarehouse({ name: "Depot", location: "Espoo" }),
-    ).rejects.toMatchObject({ uncertain: true, failure: { kind: "timeout" } });
-    await vi.advanceTimersByTimeAsync(30_000);
-    await outcome;
   });
 });

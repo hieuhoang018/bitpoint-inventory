@@ -1,7 +1,6 @@
 import { z } from "zod";
-import type { ItemView, WarehouseView } from "@/shared/model";
+import type { ItemView } from "@/shared/model";
 import { itemReadSchema } from "@/shared/utils/schemas/item.schema";
-import { warehouseReadSchema } from "@/shared/utils/schemas/warehouse.schema";
 
 const idSchema = z.union([
   z
@@ -19,18 +18,6 @@ const coordinateSchema = z.union([
   z.number().int().transform(String),
 ]);
 const nameSchema = z.string().refine((value) => value.trim().length > 0);
-const countSchema = z.union([
-  z.number().int().nonnegative(),
-  z
-    .string()
-    .regex(/^(0|[1-9]\d*)$/)
-    .pipe(
-      z
-        .string()
-        .refine((value) => BigInt(value) <= BigInt(Number.MAX_SAFE_INTEGER)),
-    )
-    .transform(Number),
-]);
 const locationSchema = z.object({
   warehouseId: idSchema,
   shelfRow: z.string(),
@@ -47,13 +34,6 @@ const itemSchema = itemReadSchema.extend({
   images: z.array(z.string()).nullish(),
   locations: z.array(locationSchema).nullable(),
 });
-const warehouseSchema = warehouseReadSchema.extend({
-  id: idSchema,
-  name: nameSchema,
-  location: nameSchema,
-  itemCount: countSchema,
-});
-
 export function decodeInventoryItems(data: unknown): readonly ItemView[] {
   return z
     .array(itemSchema)
@@ -83,19 +63,5 @@ export function decodeInventoryItems(data: unknown): readonly ItemView[] {
         warehouseName: null,
         quantity: location.quantity ?? null,
       })),
-    }));
-}
-
-export function decodeInventoryWarehouses(
-  data: unknown,
-): readonly WarehouseView[] {
-  return z
-    .array(warehouseSchema)
-    .parse(data)
-    .map((warehouse) => ({
-      id: warehouse.id,
-      name: warehouse.name,
-      location: warehouse.location,
-      reportedItemCount: warehouse.itemCount,
     }));
 }

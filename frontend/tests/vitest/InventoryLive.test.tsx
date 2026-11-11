@@ -1,3 +1,4 @@
+import { queryWrapper, installFixtureAdapter } from "../fixtures/apiAdapter";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -19,7 +20,7 @@ function mount(entry = "/items") {
   const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
     initialEntries: [entry],
   });
-  render(<RouterProvider router={router} />);
+  render(<RouterProvider router={router} />, { wrapper: queryWrapper() });
   return router;
 }
 function mockCollections(
@@ -36,8 +37,13 @@ function itemTotal() {
   return screen.getByText("Item records").nextElementSibling?.textContent;
 }
 
-beforeEach(() => vi.spyOn(window, "scrollTo").mockImplementation(() => {}));
+let restoreAdapter: () => void;
+beforeEach(() => {
+  restoreAdapter = installFixtureAdapter();
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
 afterEach(() => {
+  restoreAdapter();
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();

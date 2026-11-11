@@ -1,59 +1,62 @@
-import { api } from "./client";
-import { toWarehouseView } from "@/features/warehouses/warehouse.mapper";
 import {
-    warehouseCreateSchema,
-    warehouseIdSchema,
-    warehousePatchSchema,
-    warehouseReadSchema
+  warehouseCreateSchema,
+  warehouseIdSchema,
+  warehousePatchSchema,
+  warehouseReadSchema,
+  type WarehouseRead,
 } from "@/shared/utils/schemas/warehouse.schema";
+import { decodeResponse, invalidResponse, requestApi } from "./request";
 
-export async function getWarehouses() {
-    const response = await api.get("/warehouses");
-
-    const warehouses = warehouseReadSchema.array().parse(response.data);
-
-    return warehouses.map(toWarehouseView);
+export async function getWarehouses(
+  signal?: AbortSignal,
+): Promise<readonly WarehouseRead[]> {
+  const data = await requestApi({
+    path: "/warehouses",
+    method: "GET",
+    expectedStatus: 200,
+    response: "json",
+    signal,
+  });
+  return decodeResponse(warehouseReadSchema.array(), data, "listWarehouses");
 }
 
-export async function getWarehouse(id: string) {
-    const warehouseId = warehouseIdSchema.parse(id);
-
-    const response = await api.get(`/warehouses/${warehouseId}`);
-
-    const warehouse = warehouseReadSchema.parse(response.data);
-
-    return toWarehouseView(warehouse);
+export async function getWarehouse(
+  id: string,
+  signal?: AbortSignal,
+): Promise<WarehouseRead> {
+  const warehouseId = warehouseIdSchema.parse(id);
+  const data = await requestApi({
+    path: `/warehouses/${encodeURIComponent(warehouseId)}`,
+    method: "GET",
+    expectedStatus: 200,
+    response: "json",
+    signal,
+  });
+  const warehouse = decodeResponse(warehouseReadSchema, data, "readWarehouse");
+  if (warehouse.id !== warehouseId) throw invalidResponse("readWarehouse");
+  return warehouse;
 }
 
-export async function createWarehouse(values: unknown) {
-    const payload = warehouseCreateSchema.parse(values);
-
-    const response = await api.post("/warehouses", payload);
-
-    const warehouse = warehouseReadSchema.parse(response.data);
-
-    return toWarehouseView(warehouse);
+export async function createWarehouse(values: unknown): Promise<void> {
+  await requestApi({
+    path: "/warehouses",
+    method: "POST",
+    body: warehouseCreateSchema.parse(values),
+    expectedStatus: 201,
+    response: "ack",
+  });
 }
 
 export async function updateWarehouse(
-    id: string,
-    values: unknown
-) {
-    const warehouseId = warehouseIdSchema.parse(id);
-    const payload = warehousePatchSchema.parse(values);
-
-    const response = await api.patch(
-        `/warehouses/${warehouseId}`,
-        payload
-    );
-
-    const warehouse = warehouseReadSchema.parse(response.data);
-
-    return toWarehouseView(warehouse);
-}
-
-export async function deleteWarehouse(id: string) {
-    const warehouseId = warehouseIdSchema.parse(id);
-
-    await api.delete(`/warehouses/${warehouseId}`);
+  id: string,
+  values: unknown,
+): Promise<void> {
+  const warehouseId = warehouseIdSchema.parse(id);
+  await requestApi({
+    path: `/warehouses/${encodeURIComponent(warehouseId)}`,
+    method: "PATCH",
+    body: warehousePatchSchema.parse(values),
+    expectedStatus: 200,
+    response: "ack",
+  });
 }

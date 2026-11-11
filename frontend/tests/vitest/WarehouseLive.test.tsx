@@ -1,3 +1,6 @@
+import { QueryClient } from "@tanstack/react-query";
+import { warehouseKeys } from "../../src/features/warehouses/warehouse.keys";
+import { queryWrapper, installFixtureAdapter } from "../fixtures/apiAdapter";
 import {
   act,
   cleanup,
@@ -45,20 +48,23 @@ afterAll(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
+let restoreAdapter: () => void;
 beforeEach(() => {
+  restoreAdapter = installFixtureAdapter();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {
+  restoreAdapter();
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-function mount(entry = "/warehouses") {
+function mount(entry = "/warehouses", client = new QueryClient()) {
   const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
     initialEntries: [entry],
   });
-  render(<RouterProvider router={router} />);
+  render(<RouterProvider router={router} />, { wrapper: queryWrapper(client) });
   return router;
 }
 
@@ -445,5 +451,64 @@ describe("live warehouse list/create/edit", () => {
     expect(
       await screen.findByRole("heading", { name: "Central Depot" }),
     ).toBeTruthy();
+  });
+  it("waits for a fresh read despite a cached detail and keeps the form closed after failure", async () => {
+    const client = new QueryClient();
+    client.setQueryData(warehouseKeys.detail("1"), {
+      ...warehouse,
+      name: "Cached",
+      itemCount: 2,
+    });
+    let resolve!: (response: Response) => void;
+    const pending = new Promise<Response>((done) => {
+      resolve = done;
+    });
+    let ready = false;
+    backend((url) =>
+      url === "/api/warehouses/1"
+        ? ready
+          ? Response.json({ ...warehouse, name: "Fresh" })
+          : pending
+        : undefined,
+    );
+    mount("/warehouses/1/edit", client);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await act(async () => resolve(new Response(null, { status: 503 })));
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    expect(screen.queryByRole("textbox")).toBeNull();
+    ready = true;
+    fireEvent.click(retry);
+    const name = await screen.findByRole("textbox", {
+      name: "Warehouse name (required)",
+    });
+    expect((name as HTMLInputElement).value).toBe("Fresh");
+    fill("Warehouse name (required)", "My unsaved draft");
+    await act(async () =>
+      client.setQueryData(warehouseKeys.detail("1"), {
+        ...warehouse,
+        name: "External change",
+        itemCount: 2,
+      }),
+    );
+    expect((name as HTMLInputElement).value).toBe("My unsaved draft");
+  });
+
+  it("retains the last successful warehouse cards and timestamp after a failed refresh", async () => {
+    const client = new QueryClient();
+    let fail = false;
+    backend((url) =>
+      url === "/api/warehouses" && fail
+        ? new Response(null, { status: 503 })
+        : undefined,
+    );
+    mount("/warehouses", client);
+    await screen.findByRole("heading", { name: warehouse.name });
+    fail = true;
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: warehouseKeys.list });
+    });
+    await screen.findByText("Unable to load warehouses");
+    expect(screen.getByRole("heading", { name: warehouse.name })).toBeTruthy();
+    expect(screen.getByText(/Showing previously loaded data/)).toBeTruthy();
   });
 });

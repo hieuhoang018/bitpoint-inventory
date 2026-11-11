@@ -1,20 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
-import { getWarehouses } from "@/shared/api/warehouse.api";
-import { warehouseKeys } from "./warehouse.keys";
+import type { WarehouseView } from "@/shared/model";
+import type { ApiRequestError } from "@/shared/api/errors";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { warehouseListOptions } from "./warehouse.queries";
+import { toWarehouseView } from "./warehouse.mapper";
+import type { WarehouseRead } from "@/shared/utils/schemas/warehouse.schema";
 
-export function useWarehouses() {
-    return useQuery({
-        queryKey: warehouseKeys.list,
-        queryFn: getWarehouses,
+const toViews = (rows: readonly WarehouseRead[]) => rows.map(toWarehouseView);
 
-        staleTime: 30_000,
-        gcTime: 300_000,
-
-        retry: false,
-        networkMode: "always",
-
-        refetchOnWindowFocus: false,
-        refetchOnMount: true,
-        refetchOnReconnect: true
-    });
+export function useWarehouses(): UseQueryResult<
+  readonly WarehouseView[],
+  ApiRequestError
+> {
+  return useQuery({ ...warehouseListOptions, select: toViews });
 }
+
+export type WarehousesQuery = ReturnType<typeof useWarehouses>;

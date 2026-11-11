@@ -19,43 +19,32 @@ local forms/actions, uses in-memory navigation, makes no API requests, and reset
 to the fixtures on reload. `/screens.html` remains the development presentation
 preview. Live request failures never fall back to demo records.
 
-### API-01 integration boundary
+### Live data boundary
 
-`main.tsx` mounts `LiveApp`. `app/useLiveInventory.ts` owns independent reads for
-`/api/items` and `/api/warehouses` using `shared/api/useCollection.ts`. Each exposes
-`state` (`loading`, `ready` with raw `data`, or `error`) and `retry()`. Retrying one
-collection leaves the other alone; navigation keeps both resources mounted and
-unmounting cancels outstanding reads. HTTP, network, JSON and non-array response
-failures are shown with a retry action. A successful empty array is a loaded
-collection with count zero.
+`main.tsx` mounts `LiveApp` inside a `QueryClientProvider`. The existing item
+collection transport remains in `shared/api/useCollection.ts`; warehouse lists,
+lookups and edit reads use the shared TanStack Query cache. The demo entry keeps
+local data and does not require the backend or a QueryClient.
 
-API-01 supplies raw collections. The inventory integration now decodes those responses into the live
-inventory screen described below. Warehouse cards/forms belong to a separate integration ticket; this
-branch retains the warehouse collection foundation. Live backend search, item
-details, photos and item writes remain separate tickets. Item editing and warehouse
-deletion remain visibly disabled; their demo behaviors remain available.
+`shared/api/client.ts` owns the Axios `/api` client and 30-second timeout.
+`shared/api/request.ts` handles expected statuses, safe errors, cancellation and
+unparsed acknowledgements. Warehouse resource functions validate unknown JSON
+with Zod; the cache stores validated read records and selectors derive views.
 
-Both `index.html` and `demo.html` are build entries. The existing `app/App.tsx`
-continues to compose the demo routes; subsequent feature tickets can consume the
-raw live resources without changing those preview behaviors.
+Warehouse queries use a 30-second stale time, five-minute garbage collection,
+explicit Retry and no focus refetch. Failed same-key refreshes retain previous
+data with a timestamp. Entering an edit form always waits for a fresh detail read;
+cached data cannot initialize it after a failed read. Drafts remain fixed while
+editing, including when the cache updates in the background.
 
-### Warehouse list, create, and edit integration
+Create/edit mutations do not retry or queue offline. Bodyless POST 201 and PATCH
+200 acknowledgements succeed without a returned record. Confirmed saves invalidate
+warehouse lists/details; a failed refresh stays distinct from a failed save.
+Unknown outcomes require explicit collection review before another attempt.
 
-Open `/warehouses` for validated server-backed cards. Add warehouse opens
-`/warehouses/new`; Edit opens `/warehouses/:id/edit` and reads fresh detail before
-initializing the form. The backend's text IDs/counts are decoded without rounding
-large identifiers. Item-derived counts remain unavailable until item records are
-decoded by their integration ticket.
-
-POST sends trimmed name/location; PATCH sends changed fields only. A 201/200
-acknowledgement is sufficient even without a returned record. Saves refresh the
-warehouse collection and return to the actual origin. Rejected saves keep the
-draft; pending writes prevent duplicate submission and silent departure. Unknown
-write outcomes require explicit review and a fresh warehouse list before another
-attempt. A confirmed save followed by a failed refresh stays labeled as saved.
-
-See [backend setup](../backend/README.md). No credentials are included; copy
-`backend/.env.example` to `backend/.env` and configure your local PostgreSQL database.
+Live warehouse deletion and item writes remain outside this integration. Vili's
+live item-detail entry remains separate from the demo details. Both `index.html`
+and `demo.html` are build entries; API failures never fall back to demo fixtures.
 
 ### Development tooling
 

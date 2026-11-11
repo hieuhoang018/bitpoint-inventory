@@ -17,7 +17,7 @@ import {
   focusErrorSummary,
 } from "@/shared/ui/FormModal/FormFields";
 import { useFormExit } from "@/shared/ui/FormModal/useFormExit";
-import { WarehouseApiError } from "./api/warehouseApi";
+import { ApiRequestError } from "@/shared/api/errors";
 
 export function WarehouseFormModal({
   warehouse,
@@ -65,6 +65,34 @@ export function WarehouseFormModal({
     location.trim() === baseline.location.trim();
   const busy = isSubmitting || pending;
   const exit = useFormExit(isDirty, busy || uncertain);
+  async function handleFormSubmit(
+    values: WarehouseCreatePayload,
+  ): Promise<void> {
+    if (saving.current || unchanged || uncertain) return;
+    saving.current = true;
+    setPending(true);
+    setSaveError("");
+    try {
+      await onSave(baseline ? buildWarehousePatch(values, baseline) : values);
+    } catch (error) {
+      saving.current = false;
+      const unknownOutcome =
+        error instanceof ApiRequestError && error.uncertain;
+      setUncertain(unknownOutcome);
+      setSaveError(
+        unknownOutcome
+          ? "The warehouse may have been saved, but confirmation was not received. Review the warehouse list before attempting another save. Reviewing closes this form and discards its draft."
+          : error instanceof ApiRequestError
+            ? error.message
+            : "The warehouse could not be saved. Your entries are still here; review them and try again.",
+      );
+      requestAnimationFrame(() => errorRef.current?.focus());
+      return;
+    } finally {
+      setPending(false);
+    }
+    exit.complete(onSaved);
+  }
   return (
     <FormModal
       title={baseline ? "Edit warehouse" : "Add warehouse"}
@@ -77,34 +105,7 @@ export function WarehouseFormModal({
         className="record-form"
         noValidate
         onSubmit={(event) =>
-          handleSubmit(async (values) => {
-            if (saving.current || unchanged || uncertain) return;
-            saving.current = true;
-            setPending(true);
-            setSaveError("");
-            try {
-              await onSave(
-                baseline ? buildWarehousePatch(values, baseline) : values,
-              );
-            } catch (error) {
-              saving.current = false;
-              const unknownOutcome =
-                error instanceof WarehouseApiError && error.uncertain;
-              setUncertain(unknownOutcome);
-              setSaveError(
-                unknownOutcome
-                  ? "The warehouse may have been saved, but confirmation was not received. Review the warehouse list before attempting another save. Reviewing closes this form and discards its draft."
-                  : error instanceof WarehouseApiError
-                    ? error.message
-                    : "The warehouse could not be saved. Your entries are still here; review them and try again.",
-              );
-              requestAnimationFrame(() => errorRef.current?.focus());
-              return;
-            } finally {
-              setPending(false);
-            }
-            exit.complete(onSaved);
-          }, focusErrorSummary)(event)
+          handleSubmit(handleFormSubmit, focusErrorSummary)(event)
         }
       >
         <div className="record-form__body">

@@ -1,97 +1,80 @@
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createWarehouse, updateWarehouse } from "@/shared/api/warehouse.api";
+import { warehouseDetailOptions } from "../warehouse.queries";
 import { warehouseKeys } from "../warehouse.keys";
-import {
-    getWarehouse,
-    getWarehouses,
-    createWarehouse,
-    updateWarehouse,
-    deleteWarehouse
-} from "@/shared/api/warehouse.api";
-import { WarehouseView } from "@/shared/model/views";
-import { WarehouseApiError } from "../api/warehouseApi";
+import { toWarehouseView } from "../warehouse.mapper";
 
-const warehouseQueryOptions = {
-    staleTime: 30_000,
-    gcTime: 300_000,
-    retry: false,
-    networkMode: "always",
-    refetchOnWindowFocus: false,
-    refetchOnMount: true,
-    refetchOnReconnect: true
-} as const;
-
+/** Cached data cannot authorize an edit; each entry waits for a completed read. */
 export function useWarehouse(id: string) {
-    return useQuery<WarehouseView, WarehouseApiError>({
-        queryKey: warehouseKeys.detail(id),
-        queryFn: () => getWarehouse(id),
-        enabled: !!id,
-        ...warehouseQueryOptions
-    });
-}
-
-export function useWarehouses() {
-    return useQuery<readonly WarehouseView[], WarehouseApiError>({
-        queryKey: warehouseKeys.list,
-        queryFn: getWarehouses,
-        ...warehouseQueryOptions
-    });
+  const client = useQueryClient();
+  const [entry, setEntry] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
+  const query = useQuery({
+    ...warehouseDetailOptions(id),
+    enabled: false,
+    select: toWarehouseView,
+  });
+  useEffect(() => {
+    let active = true;
+    const options = warehouseDetailOptions(id);
+    void (async () => {
+      await client.cancelQueries({ queryKey: options.queryKey, exact: true });
+      if (!active) return;
+      try {
+        await client.fetchQuery({ ...options, staleTime: 0 });
+        if (active) setEntry("ready");
+      } catch {
+        if (active) setEntry("error");
+      }
+    })();
+    return () => {
+      active = false;
+      void client.cancelQueries({ queryKey: options.queryKey, exact: true });
+    };
+  }, [client, id, attempt]);
+  return {
+    ...query,
+    entry,
+    retry: () => {
+      setEntry("loading");
+      setAttempt((value) => value + 1);
+    },
+  };
 }
 
 export function useCreateWarehouse() {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: createWarehouse,
-
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: warehouseKeys.all
-            });
-        }
-    });
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: createWarehouse,
+    retry: false,
+    networkMode: "always",
+    onSuccess: async () => {
+      // A refresh failure must not revoke an acknowledged save; queries show it.
+      await client
+        .invalidateQueries(
+          { queryKey: warehouseKeys.all },
+          { throwOnError: true },
+        )
+        .catch(() => {});
+    },
+  });
 }
 
 export function useUpdateWarehouse() {
-    const queryClient = useQueryClient();
-
-    return useMutation<
-            WarehouseView,
-            Error,
-            {
-                id: string;
-                values: unknown;
-            }
-        >({
-        mutationFn: ({
-            id,
-            values,
-        }: {
-            id: string;
-            values: unknown;
-        }) => updateWarehouse(id, values),
-
-        onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({
-                queryKey: warehouseKeys.all
-            });
-
-            queryClient.invalidateQueries({
-                queryKey: warehouseKeys.detail(variables.id)
-            });
-        }
-    });
-}
-
-export function useDeleteWarehouse() {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: deleteWarehouse,
-
-        onSuccess: () => {
-            queryClient.invalidateQueries({
-                queryKey: warehouseKeys.all,
-            });
-        }
-    });
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, values }: { id: string; values: unknown }) =>
+      updateWarehouse(id, values),
+    retry: false,
+    networkMode: "always",
+    onSuccess: async () => {
+      await client
+        .invalidateQueries(
+          { queryKey: warehouseKeys.all },
+          { throwOnError: true },
+        )
+        .catch(() => {});
+    },
+  });
 }
