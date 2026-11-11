@@ -22,7 +22,7 @@ interface LiveAppRoutesProps {
   onOpenForm: (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
 }
 
-export function AppRoutes({
+export function LiveAppRoutes({
   items: itemCollection,
   warehouses,
   title,

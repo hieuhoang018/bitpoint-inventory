@@ -248,3 +248,10 @@ export const itemReadSchemaNew = z.object({
  * type consistent with the fields accepted by the schema.
  */
 export type ItemReadDto = z.output<typeof itemReadSchemaNew>;
+
+export const itemIdSchema = z
+  .union([
+    z.string().regex(/^[1-9]\d*$/),
+    z.number().int().positive(),
+  ])
+  .transform(String);

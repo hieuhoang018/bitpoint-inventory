@@ -24,6 +24,7 @@ export function InventoryTableRow({
   otherLocationCount = 0,
   onOpenItem,
 }: InventoryTableRowProps) {
+  console.log(href)
   return (
     <tr role="row">
       <th scope="row" role="rowheader">

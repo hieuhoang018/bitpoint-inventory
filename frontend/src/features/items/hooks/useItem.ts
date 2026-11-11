@@ -1,5 +1,5 @@
 import { getItem } from "@/shared/api/details.api";
-import { itemKeys } from "./item.keys";
+import { itemKeys } from "../item.keys";
 import { useQuery } from "@tanstack/react-query";
 
 export function useItem(id: string) {

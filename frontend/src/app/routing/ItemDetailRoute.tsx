@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ItemDetailScreen } from "@/app/routing/ItemDetailScreen";
-import { useItem } from "@/features/items/useItem";
+import { useItem } from "@/features/items/hooks/useItem";
 import { toItemView } from "@/features/items/item.mapper";
 import { useWarehouses } from "@/features/warehouses/useWarehouses";
 import axios from "axios";
@@ -65,7 +65,6 @@ export function ItemDetailRoute({
       itemId={itemId}
       state={state}
       warehouses={warehouses}
-      deleteItem={() => false}
       overlay
       onClose={onClose}
       onEdit={onEdit}

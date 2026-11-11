@@ -3,6 +3,7 @@ import { ItemDetailsContent, ItemDetailState } from "@/features/inventory";
 import { ModalDialog } from "@/shared/ui";
 import { DeleteConfirmation } from "@/features/inventory/components/DeleteConfirmation";
 import { ItemView, WarehouseView } from "@/shared/model";
+import { useDeleteItem } from "@/features/items/hooks/useDeleteItem";
 
 type DetailView = "details" | "delete-confirmation";
 
@@ -11,7 +12,6 @@ export interface ItemDetailScreenProps {
   readonly state: ItemDetailState;
   readonly warehouses: readonly WarehouseView[];
   readonly overlay: boolean; // True if shown modal/overlay
-  readonly deleteItem: (id: string) => boolean;
   readonly onClose: () => void;
   readonly onEdit?: () => void;
   readonly onDelete: () => void;
@@ -30,7 +30,6 @@ export function ItemDetailScreen({
   state,
   warehouses,
   overlay,
-  deleteItem,
   onClose,
   onEdit,
   onDelete,
@@ -40,20 +39,23 @@ export function ItemDetailScreen({
   const [view, setView] = useState<DetailView>("details");
   const [error, setError] = useState<string | null>(null);
 
+  const deleteMutation = useDeleteItem();
+
   const item: ItemView | undefined = state.kind === "ready"
     ? state.item
     : undefined;
 
-  function confirmDelete() {
-    if (!item) return;
+  async function confirmDelete() {
+    if (!item || deleteMutation.isPending) return;
 
-    const deleted = deleteItem(itemId);
-    if (deleted) {
+    setError(null);
+
+    try {
+      await deleteMutation.mutateAsync(itemId);
       onDelete();
-      return;
+    } catch {
+      setError("This item could not be deleted. Please try again.")
     }
-
-    setError("This item could not be deleted. It may already be absent.");
   }
 
   
@@ -103,19 +105,21 @@ export function ItemDetailScreen({
           open
           title="Delete item"
           titleId="delete-confirmation-title"
-          busy={false}
+          busy={deleteMutation.isPending}
           closePolicy="allow"
           onRequestClose={() => {
+            if(deleteMutation.isPending) return;
             setError(null);
             setView("details");
           }}
         >
           <DeleteConfirmation
             itemName={item.name}
-            pending={false}
+            pending={deleteMutation.isPending}
             error={error}
             needsReconciliation={false}
             onKeep={() => {
+              if(deleteMutation.isPending) return;
               setError(null);
               setView("details");
             }}

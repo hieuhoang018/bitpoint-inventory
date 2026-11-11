@@ -3,7 +3,7 @@ import { warehouseQueryStatus } from "@/features/warehouses/lib/warehouseQuerySt
 import type { ApiFailure, ItemView } from "@/shared/model";
 import type { useCollection } from "@/shared/api/useCollection";
 import { StatusPanel, type StatusPanelProps } from "@/shared/ui";
-import { InventoryPageContainer } from "./InventoryPageContainer";
+import { InventoryPageContainer, InventoryPageContainerProps } from "./InventoryPageContainer";
 import { decodeInventoryItems } from "./api/inventoryRead";
 
 type Collection = ReturnType<typeof useCollection>;
@@ -15,14 +15,19 @@ const decodeFailure = (resource: string): ApiFailure => ({
   userMessage: `The ${resource} response contained invalid records. Try loading it again.`,
 });
 
-/** Read adapters own record validation; the existing container owns URL criteria. */
-export function LiveInventoryPage({
-  items: collection,
-  warehouses: warehouseCollection,
-}: {
+interface LiveInventoryPageProps {
   readonly items: Collection;
   readonly warehouses: WarehousesQuery;
-}) {
+  readonly openItem: (itemId: string) => void;
+  readonly getItemHref: NonNullable<InventoryPageContainerProps["getItemHref"]>;
+}
+
+/** Read adapters own record validation; the existing container owns URL criteria. */
+export function LiveInventoryPage({
+  items: colletion,
+  warehouses: warehouseCollection,
+  openItem
+}: LiveInventoryPageProps) {
   let items: readonly ItemView[] = [];
   let status: StatusPanelProps | undefined;
   let itemFailure: ApiFailure | undefined;
@@ -84,6 +89,7 @@ export function LiveInventoryPage({
             </div>
           }
           emptyActions={null}
+          onOpenItem={openItem}
         />
       </section>
     </>
