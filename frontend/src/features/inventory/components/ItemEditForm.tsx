@@ -28,12 +28,12 @@ export interface ItemEditFormProps {
   readonly item: ItemView;
   readonly warehouses?: readonly WarehouseView[];
   readonly overlay: boolean;
-  readonly onSave: (changes: ItemScalarChanges) => void;
+  readonly onSave: (changes: ItemScalarChanges) => Promise<void>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
   readonly onClose: () => void;
   /** Presentation only until live mutation integration. */
-  readonly operation?: "pending" | "rejected" | "uncertain";
+  readonly operation?: "pending" | "rejected" | "uncertain" ;
 }
 
 const fields = [
@@ -129,6 +129,7 @@ export function ItemEditForm({
     try {
       await handleSubmit((draft) => {
         const changes = buildItemChanges(draft, baseline);
+
         if (!Object.keys(changes).length) return;
         try {
           onSave(changes);
@@ -213,7 +214,7 @@ export function ItemEditForm({
       >
         <div className="item-edit__body">
           {overlay && (
-            <p className="text-muted">Demo data — changes reset on reload</p>
+            <></>
           )}
           {stale && (
             <section className="item-edit__notice" role="status">
@@ -385,7 +386,7 @@ export function ItemEditForm({
                 ? "Save outcome needs review."
                 : !hasChanges
                   ? "No changes to save."
-                  : "Save changes to update this demo session."}
+                  : "Save changes to update."}
           </p>
         </footer>
       </form>

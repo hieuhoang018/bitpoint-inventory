@@ -25,7 +25,6 @@ export function InventoryTable({
   getOtherLocationCount,
   onOpenItem,
 }: InventoryTableProps) {
-  console.log(items[0]);
   return (
     <div className="inventory-page__table-scroll">
       <table

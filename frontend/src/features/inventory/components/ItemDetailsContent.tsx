@@ -92,11 +92,6 @@ export function ItemDetailsContent({
         tabIndex={presentation === "dialog" ? 0 : undefined}
       >
         {feedback}
-        {presentation === "dialog" && (
-          <p className="item-details__demo text-muted">
-            Demo data — changes reset on reload
-          </p>
-        )}
         {state.kind === "loading" && (
           <StatusPanel
             kind="loading"

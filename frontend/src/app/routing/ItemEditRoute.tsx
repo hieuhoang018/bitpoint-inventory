@@ -1,10 +1,13 @@
 import { useId } from "react";
-import { useDemoInventory } from "@/demo/useDemoInventory";
 import { ItemEditForm } from "@/features/inventory";
 import { ModalDialog } from "@/shared/ui";
+import { useUpdateItem } from "@/features/items/hooks/useUpdateItem";
+import { ItemView, WarehouseView } from "@/shared/model";
 
 interface ItemEditRouteProps {
   itemId: string;
+  item?: ItemView;
+  warehouses: readonly WarehouseView[];
   onClose: () => void;
   onCancel: () => void;
   onSaved: () => void;
@@ -12,13 +15,14 @@ interface ItemEditRouteProps {
 
 export function ItemEditRoute({
   itemId,
+  item,
+  warehouses,
   onClose,
   onCancel,
   onSaved,
 }: ItemEditRouteProps) {
-  const { items, warehouses, actions } = useDemoInventory();
   const titleId = useId();
-  const item = items.find((record) => record.id === itemId);
+  const updateItem = useUpdateItem();
 
   if (!item) {
     return (
@@ -51,7 +55,9 @@ export function ItemEditRoute({
       item={item}
       warehouses={warehouses}
       overlay
-      onSave={(changes) => actions.updateItem(itemId, changes)}
+      onSave={(changes) => 
+        updateItem.mutateAsync({ id: itemId, values: changes })
+      }
       onSaved={onSaved}
       onCancel={onCancel ?? (() => {})}
       onClose={onClose}

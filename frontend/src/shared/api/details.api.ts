@@ -1,4 +1,4 @@
-import { itemIdSchema, itemReadSchemaNew } from "../utils/schemas/item.schema";
+import { itemIdSchema, itemPatchSchema, itemReadSchemaNew } from "../utils/schemas/item.schema";
 import { api } from "./client";
 import { requestApi } from "./request";
 
@@ -26,7 +26,13 @@ export async function updateItem(
     values: unknown,
 ): Promise<void> {
     const itemId = itemIdSchema.parse(id);
+    const patch = itemPatchSchema.parse(values);
 
-    
+    await requestApi({
+        path: `/items/${encodeURIComponent(itemId)}`,
+        method: "PATCH",
+        body: patch,
+        expectedStatus: 200,
+        response: "ack"
+    });
 }
-

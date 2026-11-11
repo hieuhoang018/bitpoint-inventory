@@ -19,6 +19,7 @@ import "./App.css";
 import { useNotice } from "./useNotice";
 import { FormRoute } from "./routing/FormRoute";
 import { ItemEditRoute } from "./routing/ItemEditRoute";
+import { LiveItemEditFormRoute } from "./routing/LiveItemEditRoute";
 
 /** Live resources stay mounted while warehouse modals open and close. */
 export function LiveApp() {
@@ -70,7 +71,7 @@ export function LiveApp() {
   );
 
   function savedItem() {
-    showNotice("Item changes saved in demo");
+    showNotice("Item changed.");
     returnToDetail?.();
   }
 
@@ -131,8 +132,10 @@ export function LiveApp() {
         />
       )}
       {route.name === "item-edit" && (
-        <ItemEditRoute
+        <LiveItemEditFormRoute
           itemId={route.itemId}
+          collection ={data.items}
+          warehouses={data.warehouses.data ?? []}
           onClose={closeItem}
           onCancel={returnToDetail}
           onSaved={savedItem}

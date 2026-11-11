@@ -18,15 +18,16 @@ const decodeFailure = (resource: string): ApiFailure => ({
 interface LiveInventoryPageProps {
   readonly items: Collection;
   readonly warehouses: WarehousesQuery;
-  readonly openItem: (itemId: string) => void;
+  readonly openItem: NonNullable<InventoryPageContainerProps["onOpenItem"]>;
   readonly getItemHref: NonNullable<InventoryPageContainerProps["getItemHref"]>;
 }
 
 /** Read adapters own record validation; the existing container owns URL criteria. */
 export function LiveInventoryPage({
-  items: colletion,
+  items: collection,
   warehouses: warehouseCollection,
-  openItem
+  openItem,
+  getItemHref
 }: LiveInventoryPageProps) {
   let items: readonly ItemView[] = [];
   let status: StatusPanelProps | undefined;
@@ -90,6 +91,7 @@ export function LiveInventoryPage({
           }
           emptyActions={null}
           onOpenItem={openItem}
+          getItemHref={getItemHref}
         />
       </section>
     </>
