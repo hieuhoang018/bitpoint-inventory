@@ -1,0 +1,151 @@
+import { Router, type Request, type Response } from "express";
+import { pool } from "../database/db.js";
+
+const router = Router();
+
+router.get("/", async (req: Request, res: Response) => {
+  try {
+    const result = await pool.query("SELECT * FROM manufacturer");
+
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/:id", async (req: Request, res: Response) => {
+  const id = req.params.id;
+
+  // validate id
+  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+    return res
+      .status(400)
+      .json({ error: "The ID is invalid. ID must be integer." });
+  }
+
+  try {
+    const result = await pool.query(
+      "SELECT * FROM manufacturer WHERE manufacturer_id = $1",
+      [id],
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Manufacturer not found." });
+    }
+
+    return res.status(200).json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      error: "Internal server error",
+    });
+  }
+});
+
+router.post("/", async (req: Request, res: Response) => {
+  const { name } = req.body;
+
+  if (typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({ error: "Name data is invalid or missing." });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("INSERT INTO manufacturer (name) VALUES ($1)", [name]);
+
+    res
+      .status(201)
+      .json({ message: "The manufacturer was successfully created." });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Internal server error" });
+  } finally {
+    client.release();
+  }
+});
+
+router.patch("/:id", async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { name } = req.body;
+
+  // validate ID
+  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      error: "The ID is invalid. ID must be integer.",
+    });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    // check whether exists
+    const existingItem = await client.query(
+      "SELECT * FROM manufacturer WHERE manufacturer_id = $1",
+      [id],
+    );
+
+    if (existingItem.rows.length === 0) {
+      return res.status(404).json({
+        error: "No manufacturer exists with the specified ID.",
+      });
+    }
+
+    await client.query(
+      "UPDATE manufacturer SET name = $1 WHERE manufacturer_id = $2",
+      [name, id],
+    );
+
+    return res.status(200).json({
+      message: "The manufacturer was successfully updated.",
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      error: "Internal server error",
+    });
+  } finally {
+    client.release();
+  }
+});
+
+router.delete("/:id", async (req: Request, res: Response) => {
+  const id = req.params.id;
+
+  const client = await pool.connect();
+  try {
+    // check if exists
+    const itemResult = await client.query(
+      "SELECT manufacturer_id FROM manufacturer WHERE manufacturer_id = $1",
+      [id],
+    );
+
+    if (itemResult.rowCount === 0) {
+      return res.status(404).json({
+        error: "No manufacturer exists with the specified ID.",
+      });
+    }
+
+    // delete manufacturer
+    await client.query("DELETE FROM manufacturer WHERE manufacturer_id = $1", [
+      id,
+    ]);
+
+    return res
+      .status(204)
+      .json({ message: "The manufacturer was successfully deleted." });
+  } catch (error) {
+    // somethign went wrong with query
+
+    console.error(error);
+
+    return res.status(500).json({
+      error: "Internal server error",
+    });
+  } finally {
+    client.release();
+  }
+});
+
+export default router;
