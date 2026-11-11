@@ -14,12 +14,12 @@ function WarehouseFormRoute({ route, onClose, onSaved }: FormRouteProps) {
   if (route.name === "warehouse-new")
     return (
       <WarehouseFormModal
-        onSave={(values) =>
+        onSave={(values) => {
           actions.createWarehouse({
             name: values.name!,
             location: values.location!,
-          })
-        }
+          });
+        }}
         onSaved={() => onSaved("Warehouse created in demo data.")}
         onCancel={onClose}
       />

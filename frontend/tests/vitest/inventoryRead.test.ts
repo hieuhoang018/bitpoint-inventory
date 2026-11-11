@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  decodeInventoryItems,
-  decodeInventoryWarehouses,
-} from "../../src/features/inventory/api/inventoryRead";
+import { decodeInventoryItems } from "../../src/features/inventory/api/inventoryRead";
 import {
   liveItem,
   liveWarehouse,
@@ -106,26 +103,4 @@ describe("live inventory response decoding", () => {
       decodeInventoryItems([locationlessItem, { ...liveItem, ...patch }]),
     ).toThrow();
   });
-
-  it("decodes warehouse text counts and IDs without changing source records", () => {
-    expect(decodeInventoryWarehouses([liveWarehouse])).toEqual([
-      {
-        id: liveWarehouse.id,
-        name: liveWarehouse.name,
-        location: "Tampere",
-        reportedItemCount: 1,
-      },
-    ]);
-    expect(liveWarehouse.itemCount).toBe("1");
-    expect(decodeInventoryItems([])).toEqual([]);
-  });
-
-  it.each(["-1", "1.5", "9007199254740992", undefined])(
-    "rejects invalid warehouse counts %s",
-    (itemCount) => {
-      expect(() =>
-        decodeInventoryWarehouses([{ ...liveWarehouse, itemCount }]),
-      ).toThrow();
-    },
-  );
 });

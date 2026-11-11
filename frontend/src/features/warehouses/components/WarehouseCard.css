@@ -14,15 +14,6 @@
   color: var(--color-warehouse-badge-text);
 }
 
-.warehouse-card__id {
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-field);
-  color: var(--color-warehouse-badge-text);
-  background: var(--color-warehouse-badge-background);
-  font-size: var(--font-size-secondary);
-  font-weight: 600;
-}
-
 .warehouse-card__name {
   margin: 0;
   font-size: 1.25rem;

@@ -4,12 +4,34 @@ Node.js + Express API, written in TypeScript.
 
 ## Getting started
 
+Run commands from the repository root. Install/start PostgreSQL first. For a new,
+empty local development database:
+
 ```sh
 npm install
-npm run dev
+createdb -h localhost -U postgres bitpoint
+psql -h localhost -U postgres -d bitpoint -f backend/src/database/sql/table_creation.sql
+cp backend/.env.example backend/.env
+mkdir -p /tmp/bitpoint-images
 ```
 
-For production: `npm run build` compiles to `dist/`, then `npm start` runs it.
+Edit `backend/.env`: set `DB_USER` and `DB_PASSWORD` to your PostgreSQL credentials,
+and change host/port/database if needed. `IMAGES_FOLDER_PATH` is required at startup,
+including for warehouse endpoints; the example uses a temporary development folder.
+Use a permanent image directory when image persistence is needed. Keep `.env` local.
+
+```sh
+npm run dev -w backend
+```
+
+Check `http://localhost:3000/api/health` and
+`http://localhost:3000/api/warehouses`. A newly initialized database returns `[]`
+for warehouses. Optional sample records can be loaded into that new database with
+`psql -h localhost -U postgres -d bitpoint -f backend/src/database/sql/test_data.sql`.
+Do not initialize existing populated databases with these setup scripts.
+
+`npm run dev` from the root starts both frontend and backend. For production,
+`npm run build -w backend` compiles to `dist/`, then `npm start` runs the backend.
 
 ## Structure
 
@@ -23,9 +45,14 @@ src/
 
 ## Endpoints
 
-| Method | Path          | Description  |
-| ------ | ------------- | ------------ |
-| GET    | `/api/health` | Health check |
+| Method | Path                  | Description                                |
+| ------ | --------------------- | ------------------------------------------ |
+| GET    | `/api/health`         | Health check                               |
+| GET    | `/api/warehouses`     | Warehouse list with textual IDs/counts     |
+| GET    | `/api/warehouses/:id` | Warehouse detail                           |
+| POST   | `/api/warehouses`     | Create using required name/location        |
+| PATCH  | `/api/warehouses/:id` | Update changed name/location fields        |
+| DELETE | `/api/warehouses/:id` | Delete; referenced warehouses are rejected |
 
 ## Tests
 

@@ -38,8 +38,8 @@ export function buildFilterOptions(
     return {
       value,
       label: warehouse
-        ? `${warehouse.name} · Warehouse ID ${value}`
-        : `Warehouse ID ${value}`,
+        ? `${warehouse.name} · ${warehouse.location}`
+        : "Warehouse name unavailable",
       unavailable: warehouse === undefined,
     };
   });

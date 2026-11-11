@@ -5,7 +5,7 @@ import { useRouteFocus } from "./useRouteFocus";
 import { AppRoutes } from "./routing/AppRoutes";
 import { matchAppRoute } from "./routing/routes";
 import { useItemDetailNavigation } from "./routing/useItemDetailNavigation";
-import { ItemDetailRoute } from "./routing/ItemDetailRoute";
+import { DemoItemDetailRoute } from "@/demo/DemoItemDetailRoute";
 import { ItemEditRoute } from "./routing/ItemEditRoute";
 import { FormRoute, isFormRoute } from "./routing/FormRoute";
 import { useNotice } from "@/app/useNotice";
@@ -112,7 +112,7 @@ function App() {
         />
       )}
       {currentRoute.name === "item-detail" && (
-        <ItemDetailRoute
+        <DemoItemDetailRoute
           itemId={currentRoute.itemId}
           onClose={closeItem}
           onEdit={editItem}

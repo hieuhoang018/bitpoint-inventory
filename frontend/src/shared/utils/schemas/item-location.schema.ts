@@ -86,6 +86,14 @@ export const locationDraftSchema = z.object({
   quantity: z.string(),
 });
 
+export const locationReadSchema = z.object({
+  warehouseId: z.union([z.string(), z.number()]),
+  shelfRow: z.string(),
+  shelfBay: z.union([z.string(), z.number()]),
+  shelfLocation: z.union([z.string(), z.number()]),
+  quantity: z.union([z.string(), z.number()]).nullable().optional(),
+});
+
 /**
  * Schema for one location entry when creating an item.
  *

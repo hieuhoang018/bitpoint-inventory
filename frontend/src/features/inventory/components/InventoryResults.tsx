@@ -161,7 +161,7 @@ export function InventoryResults({
             tone="warning"
             announcement="off"
             title="Warehouse names unavailable"
-            message="Storage locations remain visible by warehouse ID. The warehouse total is unavailable."
+            message="Storage locations remain visible without warehouse names. The warehouse total is unavailable."
           />
         )}
         {showItems &&

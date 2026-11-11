@@ -74,7 +74,7 @@ describe("connected inventory filters", () => {
     expect(screen.getByRole("table").textContent).toContain("Fasteners");
     expect(
       screen.getByRole("option", {
-        name: "Warehouse ID 999 — name unavailable",
+        name: "Warehouse name unavailable",
       }),
     ).toBeTruthy();
     rendered.unmount();

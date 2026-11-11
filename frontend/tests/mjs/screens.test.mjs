@@ -94,7 +94,7 @@ test("inventory retains every location, precise values, missing metadata, and un
   assert.equal((html.match(/00123456789/g) ?? []).length, 2);
   assert.match(html, /Item ID 9007199254740993/);
   assert.match(html, /No storage locations recorded/);
-  assert.equal((html.match(/Warehouse ID 999/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /Warehouse ID/);
   assert.equal((html.match(/Warehouse name unavailable/g) ?? []).length, 2);
   assert.doesNotMatch(html, /href=/);
 });
@@ -143,7 +143,8 @@ test("partial data keeps inventory locations and warehouse metadata without inve
   assert.equal((inventory.match(/Quantity: /g) ?? []).length, 7);
   assert.match(inventory, /<dt>Warehouses<\/dt><dd>Unavailable<\/dd>/);
   assert.match(inventory, /Warehouse names unavailable/);
-  assert.match(inventory, /Warehouse ID 1/);
+  assert.doesNotMatch(inventory, /Warehouse ID/);
+  assert.match(inventory, /Warehouse name unavailable/);
   const warehouses = render(WarehousesPage, { warehouses: demoWarehouses });
   assert.match(warehouses, /Main Warehouse/);
   assert.match(warehouses, /Helsinki/);
@@ -257,7 +258,8 @@ test("details explain locationless items, null metadata, zero price and unknown 
   assert.match(empty, /No photograph available for Service kit/);
   assert.equal((empty.match(/<dd>Not set<\/dd>/g) ?? []).length, 4);
   const unknown = detail(demoItems[3]);
-  assert.equal((unknown.match(/Warehouse ID 999/g) ?? []).length, 2);
+  assert.doesNotMatch(unknown, /Warehouse ID/);
+  assert.equal((unknown.match(/Warehouse name unavailable/g) ?? []).length, 2);
   assert.match(unknown, /<dt>Price<\/dt><dd>0<\/dd>/);
   const partial = detail(demoItems[0], { warehouses: undefined });
   assert.equal((partial.match(/Quantity: /g) ?? []).length, 3);

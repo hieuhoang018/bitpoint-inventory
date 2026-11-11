@@ -1,11 +1,10 @@
-import type { ApiFailure, ItemView, WarehouseView } from "@/shared/model";
+import type { WarehousesQuery } from "@/features/warehouses/useWarehouses";
+import { warehouseQueryStatus } from "@/features/warehouses/lib/warehouseQueryStatus";
+import type { ApiFailure, ItemView } from "@/shared/model";
 import type { useCollection } from "@/shared/api/useCollection";
 import { StatusPanel, type StatusPanelProps } from "@/shared/ui";
 import { InventoryPageContainer } from "./InventoryPageContainer";
-import {
-  decodeInventoryItems,
-  decodeInventoryWarehouses,
-} from "./api/inventoryRead";
+import { decodeInventoryItems } from "./api/inventoryRead";
 
 type Collection = ReturnType<typeof useCollection>;
 
@@ -22,7 +21,7 @@ export function LiveInventoryPage({
   warehouses: warehouseCollection,
 }: {
   readonly items: Collection;
-  readonly warehouses: Collection;
+  readonly warehouses: WarehousesQuery;
 }) {
   let items: readonly ItemView[] = [];
   let status: StatusPanelProps | undefined;
@@ -49,39 +48,16 @@ export function LiveInventoryPage({
     };
   }
 
-  let warehouses: readonly WarehouseView[] | undefined;
-  let warehouseFailure: ApiFailure | undefined;
-  if (warehouseCollection.state.phase === "error") {
-    warehouseFailure = warehouseCollection.state.error;
-  } else if (warehouseCollection.state.phase === "ready") {
-    try {
-      warehouses = decodeInventoryWarehouses(warehouseCollection.state.data);
-    } catch {
-      warehouseFailure = decodeFailure("warehouses");
-    }
-  }
+  const warehouses = warehouseCollection.data;
+  const warehouseStatus = warehouseQueryStatus(warehouseCollection, "list");
 
   return (
     <>
-      <section aria-label="Warehouses data">
-        {warehouseCollection.state.phase === "loading" && (
-          <StatusPanel
-            kind="loading"
-            label="Loading warehouses"
-            variant="list"
-          />
-        )}
-        {warehouseFailure && (
-          <StatusPanel
-            kind="error"
-            title="Unable to load warehouses"
-            failure={warehouseFailure}
-            onRetry={warehouseCollection.retry}
-            retrying={false}
-            stale={false}
-          />
-        )}
-      </section>
+      {warehouseStatus && (
+        <section aria-label="Warehouses data">
+          <StatusPanel {...warehouseStatus} />
+        </section>
+      )}
       <section aria-label="Items data">
         <InventoryPageContainer
           items={items}

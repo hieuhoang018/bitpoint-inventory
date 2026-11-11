@@ -1,3 +1,4 @@
+import { queryWrapper, installFixtureAdapter } from "../fixtures/apiAdapter";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -14,7 +15,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { LiveApp } from "../../src/app/LiveApp";
 import App from "../../src/app/App";
 import { DemoInventoryProvider } from "../../src/demo/DemoInventoryProvider";
-import { useLiveInventory } from "../../src/app/useLiveInventory";
+import { useCollection } from "../../src/shared/api/useCollection";
 import { liveItem, liveWarehouse } from "../fixtures/liveInventory";
 
 function deferredResponse() {
@@ -29,15 +30,18 @@ function mountLive(entry = "/") {
   const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
     initialEntries: [entry],
   });
-  render(<RouterProvider router={router} />);
+  render(<RouterProvider router={router} />, { wrapper: queryWrapper() });
   return router;
 }
 
+let restoreAdapter: () => void;
 beforeEach(() => {
+  restoreAdapter = installFixtureAdapter();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 
 afterEach(() => {
+  restoreAdapter();
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -83,8 +87,8 @@ describe("API-01 live collections", () => {
               .nextElementSibling?.textContent,
           ).toBe("1");
       };
-      expectSuccessful();
-      expect(screen.getByText(`Unable to load ${failed}`)).toBeTruthy();
+      await waitFor(expectSuccessful);
+      await screen.findByText(`Unable to load ${failed}`);
       expect(screen.queryByText("private server error")).toBeNull();
       expect(screen.queryByText("Cordless Drill")).toBeNull();
 
@@ -95,16 +99,18 @@ describe("API-01 live collections", () => {
           screen.getByRole("region", { name: `${failedLabel} data` }),
         ).getByRole("button", { name: "Retry" }),
       );
-      expect(screen.getByText(`Loading ${failed}`)).toBeTruthy();
+      await screen.findByText(`Loading ${failed}`);
       expectSuccessful();
       await act(async () => retryResponse.resolve(Response.json([])));
       if (failed === "items")
         expect(screen.getByText("No items yet")).toBeTruthy();
       else
-        expect(
-          screen.getByText("Warehouses", { selector: "dt" }).nextElementSibling
-            ?.textContent,
-        ).toBe("0");
+        await waitFor(() =>
+          expect(
+            screen.getByText("Warehouses", { selector: "dt" })
+              .nextElementSibling?.textContent,
+          ).toBe("0"),
+        );
       expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
         "/api/items",
         "/api/warehouses",
@@ -113,9 +119,11 @@ describe("API-01 live collections", () => {
 
       // The owner stays mounted across collection navigation.
       await act(async () => router.navigate("/warehouses"));
-      expect(
-        screen.getByText(`Items loaded: ${successful === "items" ? 1 : 0}`),
-      ).toBeTruthy();
+      if (successful === "warehouses")
+        expect(
+          screen.getByRole("heading", { name: liveWarehouse.name }),
+        ).toBeTruthy();
+      else expect(screen.getByText("No warehouses yet")).toBeTruthy();
       await act(async () => router.navigate("/items"));
       expectSuccessful();
       expect(fetchMock).toHaveBeenCalledTimes(3);
@@ -168,32 +176,28 @@ describe("API-01 live collections", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("exposes raw collections and ignores cancelled StrictMode reads", async () => {
+  it("keeps item transport cancellation independent of the warehouse query", async () => {
     const cancelled = deferredResponse();
     const current = deferredResponse();
     const signals: AbortSignal[] = [];
-    const fetchMock = vi.fn((_url: string, options: RequestInit) => {
-      signals.push(options.signal as AbortSignal);
-      return signals.length <= 2 ? cancelled.promise : current.promise;
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const { result, unmount } = renderHook(useLiveInventory, {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, options: RequestInit) => {
+        signals.push(options.signal as AbortSignal);
+        return signals.length === 1 ? cancelled.promise : current.promise;
+      }),
+    );
+    const { result, unmount } = renderHook(() => useCollection("/api/items"), {
       wrapper: StrictMode,
     });
-    expect(signals.slice(0, 2).every((signal) => signal.aborted)).toBe(true);
+    expect(signals[0].aborted).toBe(true);
     const raw = [{ backendOnly: "unchanged", locations: null }];
-    // Supply a fresh Response to each fetch; both reads may consume their body.
-    const response = { ok: true, json: async () => raw } as Response;
-    await act(async () => current.resolve(response));
-    expect(result.current.items.state).toEqual({ phase: "ready", data: raw });
-    expect(result.current.warehouses.state).toEqual({
-      phase: "ready",
-      data: raw,
-    });
+    await act(async () => current.resolve(Response.json(raw)));
+    expect(result.current.state).toEqual({ phase: "ready", data: raw });
     await act(async () =>
-      cancelled.resolve(new Response("late failure", { status: 500 })),
+      cancelled.resolve(new Response(null, { status: 500 })),
     );
-    expect(result.current.items.state).toEqual({ phase: "ready", data: raw });
+    expect(result.current.state).toEqual({ phase: "ready", data: raw });
     unmount();
     expect(signals.every((signal) => signal.aborted)).toBe(true);
   });

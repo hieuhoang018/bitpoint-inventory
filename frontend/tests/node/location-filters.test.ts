@@ -182,7 +182,7 @@ test("warehouse options include empty warehouses and unresolved references, usin
     options.warehouseId.find((option) => option.value === "3"),
     {
       value: "3",
-      label: "Empty Warehouse · Warehouse ID 3",
+      label: `Empty Warehouse · ${filterWarehouses.find((entry) => entry.id === "3")!.location}`,
       unavailable: false,
     },
   );
@@ -190,7 +190,7 @@ test("warehouse options include empty warehouses and unresolved references, usin
     options.warehouseId.find((option) => option.value === "999"),
     {
       value: "999",
-      label: "Warehouse ID 999",
+      label: "Warehouse name unavailable",
       unavailable: true,
     },
   );
@@ -206,7 +206,7 @@ test("warehouse options include empty warehouses and unresolved references, usin
   );
   assert.equal(
     renamed.warehouseId.find((option) => option.value === "1")?.label,
-    "Renamed · Warehouse ID 1",
+    `Renamed · ${filterWarehouses[0].location}`,
   );
 });
 
@@ -220,7 +220,7 @@ test("unknown selections stay visible without widening their child scope", () =>
     unknownWarehouse.warehouseId.find((option) => option.value === "404"),
     {
       value: "404",
-      label: "Warehouse ID 404",
+      label: "Warehouse name unavailable",
       unavailable: true,
     },
   );

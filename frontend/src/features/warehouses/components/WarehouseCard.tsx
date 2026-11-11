@@ -26,7 +26,6 @@ export function WarehouseCard({
   return (
     <li className="warehouse-card panel">
       <WarehouseIcon className="warehouse-card__icon" />
-      <p className="warehouse-card__id">Warehouse ID {warehouse.id}</p>
       <h3 className="warehouse-card__name">{warehouse.name}</h3>
       <p className="text-muted">{warehouse.location}</p>
       <dl className="warehouse-card__counts">
