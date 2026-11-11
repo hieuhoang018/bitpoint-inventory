@@ -5,7 +5,7 @@ import { ApiRequestError } from "./errors";
 
 interface RequestOptions {
   readonly path: string;
-  readonly method: "GET" | "POST" | "PATCH";
+  readonly method: "GET" | "POST" | "PATCH" | "DELETE";
   readonly expectedStatus: number;
   readonly response: "json" | "ack";
   readonly body?: unknown;
