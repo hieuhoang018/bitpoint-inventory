@@ -1,3 +1,4 @@
 export const itemKeys = {
-    detail: (id: string) => ["item", id]
+    all: ["items"] as const,
+    detail: (id: string) => ["items", "detail", id] as const
 };
