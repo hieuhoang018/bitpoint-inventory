@@ -226,12 +226,21 @@ router.post("/", async (req: Request, res: Response) => {
   // Serial number requires manufacturer and device type
   if (
     serialNumber != null &&
-    (typeof manufacturerId == null || typeof deviceTypeId == null)
+    (manufacturerId == null || deviceTypeId == null)
   ) {
     return res.status(400).json({
       error:
         "Manufacturer and device type are required when a serial number is provided.",
     });
+  }
+
+  if (serialNumber != null && locations != null) {
+    if (locations.length > 1) {
+      return res.status(400).json({
+        error:
+          "If serial number is provided an item can only have one location.",
+      });
+    }
   }
 
   if (!Array.isArray(nicknames) || !Array.isArray(images)) {
