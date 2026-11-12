@@ -124,13 +124,12 @@ describe("DELETE /api/device-types/:id", () => {
     });
   });
 
-  it("returns 400 when ID is invalid", async () => {
-    const response = await request(app).delete("/api/device-types/abc");
+  it("returns 409 when manufacturer is referenced by items", async () => {
+    const response = await request(app).delete(
+      `/api/device-types/${deviceTypesData[0].device_type_id}`,
+    );
 
-    expect(response.status).toBe(400);
-    expect(response.body).toEqual({
-      error: "The ID is invalid. ID must be integer.",
-    });
+    expect(response.status).toBe(409);
   });
 
   it("deletes device type successfully", async () => {
