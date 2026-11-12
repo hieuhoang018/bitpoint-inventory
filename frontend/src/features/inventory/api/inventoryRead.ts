@@ -34,34 +34,41 @@ const itemSchema = itemReadSchema.extend({
   images: z.array(z.string()).nullish(),
   locations: z.array(locationSchema).nullable(),
 });
+export const inventoryItemsReadSchema = z.array(itemSchema);
+export type InventoryItemRead = z.output<typeof itemSchema>;
+
 export function decodeInventoryItems(data: unknown): readonly ItemView[] {
-  return z
-    .array(itemSchema)
-    .parse(data)
-    .map((item) => ({
-      id: item.id,
-      name: item.name,
-      nicknames: item.nicknames ?? [],
-      barcode: item.barcode ?? null,
-      serialNumber: item.serialNumber ?? null,
-      price: item.price ?? null,
-      unit: item.unit ?? null,
-      photographPath:
-        item.photographPath ??
-        (item.images?.[0]
-          ? `/api/images/${item.id}/${encodeURIComponent(item.images[0])}`
-          : null),
-      locations: (item.locations ?? []).map((location) => ({
-        ...location,
-        key: JSON.stringify([
-          item.id,
-          location.warehouseId,
-          location.shelfRow,
-          location.shelfBay,
-          location.shelfLocation,
-        ]),
-        warehouseName: null,
-        quantity: location.quantity ?? null,
-      })),
-    }));
+  return toInventoryViews(inventoryItemsReadSchema.parse(data));
+}
+
+/** Derive presentation outside the cache; warehouse names stay in their own query. */
+export function toInventoryViews(
+  items: readonly InventoryItemRead[],
+): readonly ItemView[] {
+  return items.map((item) => ({
+    id: item.id,
+    name: item.name,
+    nicknames: item.nicknames ?? [],
+    barcode: item.barcode ?? null,
+    serialNumber: item.serialNumber ?? null,
+    price: item.price ?? null,
+    unit: item.unit ?? null,
+    photographPath:
+      item.photographPath ??
+      (item.images?.[0]
+        ? `/api/images/${item.id}/${encodeURIComponent(item.images[0])}`
+        : null),
+    locations: (item.locations ?? []).map((location) => ({
+      ...location,
+      key: JSON.stringify([
+        item.id,
+        location.warehouseId,
+        location.shelfRow,
+        location.shelfBay,
+        location.shelfLocation,
+      ]),
+      warehouseName: null,
+      quantity: location.quantity ?? null,
+    })),
+  }));
 }
