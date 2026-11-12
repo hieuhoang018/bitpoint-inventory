@@ -102,8 +102,7 @@ describe("API-01 live collections", () => {
       await screen.findByText(`Loading ${failed}`);
       expectSuccessful();
       await act(async () => retryResponse.resolve(Response.json([])));
-      if (failed === "items")
-        expect(screen.getByText("No items yet")).toBeTruthy();
+      if (failed === "items") await screen.findByText("No items yet");
       else
         await waitFor(() =>
           expect(

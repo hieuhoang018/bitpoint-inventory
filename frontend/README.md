@@ -21,17 +21,17 @@ preview. Live request failures never fall back to demo records.
 
 ### Live data boundary
 
-`main.tsx` mounts `LiveApp` inside a `QueryClientProvider`. The existing item
-collection transport remains in `shared/api/useCollection.ts`; warehouse lists,
-lookups and edit reads use the shared TanStack Query cache. The demo entry keeps
+`main.tsx` mounts `LiveApp` inside a `QueryClientProvider`. Item lists/searches and
+warehouse lists, lookups and edit reads use the shared Axios client and TanStack
+Query cache. The demo entry keeps
 local data and does not require the backend or a QueryClient.
 
 `shared/api/client.ts` owns the Axios `/api` client and 30-second timeout.
 `shared/api/request.ts` handles expected statuses, safe errors, cancellation and
-unparsed acknowledgements. Warehouse resource functions validate unknown JSON
+unparsed acknowledgements. Item and warehouse resource functions validate unknown JSON
 with Zod; the cache stores validated read records and selectors derive views.
 
-Warehouse queries use a 30-second stale time, five-minute garbage collection,
+Item list/search and warehouse queries use a 30-second stale time, five-minute garbage collection,
 explicit Retry and no focus refetch. Failed same-key refreshes retain previous
 data with a timestamp. Entering an edit form always waits for a fresh detail read;
 cached data cannot initialize it after a failed read. Drafts remain fixed while
@@ -249,16 +249,66 @@ for contracts, automated evidence and the pending native-browser checks.
 
 ## Live inventory integration
 
-`/items` renders real item records and every recorded storage location. It reuses
-the inventory screen's local search, URL filters, sorting and responsive layout.
-Refresh inventory rereads the item collection; warehouse lookup errors have an
+`/items` renders real item records and every recorded storage location. Text search
+uses the backend; location filters, sorting and the responsive layout remain local.
+Refresh inventory rereads the full collection and the active search (once each);
+warehouse lookup errors have an
 independent Retry and retain locations when warehouse names are unavailable. Loading, errors, empty
 data and no matching results are distinct. No failure falls back to demo data.
 
 See [live inventory read contracts and verification](../docs/frontend/live-inventory.md)
 for nullable SQL aggregate handling, precision limitations and acceptance evidence.
+That document records the earlier collection-only integration; the live search
+behavior below supersedes its local-search and item-refresh descriptions.
 
 Warehouse IDs are retained only in API data, route parameters, option values and
 record keys. Visible cards, location groups, warehouse filters, scoped headings
 and item-create options use warehouse names/physical locations. Missing metadata
 shows “Warehouse name unavailable” without hiding the item's coordinates or quantity.
+
+### Live backend search
+
+The search API functions and query options live in `src/features/inventory/api/`.
+`useInventoryItems` observes validated records and derives display models outside
+the cache. `useInventorySearch` owns Router criteria and the committed request key;
+it retains the existing submission-only behavior for the explicit demo.
+
+| UI mode        | GET `/api/items` parameter |
+| -------------- | -------------------------- |
+| All properties | `search`                   |
+| Name           | `searchByName`             |
+| Nickname       | `searchByNickname`         |
+| Barcode        | `searchByBarcode`          |
+| Serial number  | `searchBySerialNumber`     |
+
+- Typing and mode changes replace URL state and debounce the request for 300 ms.
+  Enter/Search commits immediately and cancels the pending timer. Back/Forward
+  restores the saved criteria immediately. Inputs remain usable while loading.
+- Each request builds fresh `URLSearchParams` with one search parameter. Query
+  edges are trimmed; leading zeros and special characters remain text. Blank
+  queries omit parameters and observe `['items', 'list']`. Nonempty queries use
+  `['items', 'search', mode, trimmedQuery]`.
+- Query functions read their immutable keys and pass TanStack's AbortSignal to
+  Axios. Obsolete reads cannot overwrite the active search. No previous-key
+  placeholder data or client text matching is applied to backend results.
+- Warehouse/shelf filtering and sorting run on server matches. Filter options
+  and global totals use a separate complete inventory snapshot, sharing the list
+  cache with empty search. A failed snapshot leaves totals unavailable while a
+  successful search remains usable. Each affected resource has its own Retry.
+- Pending input, initial loading/error, successful no-results, and failed
+  same-key refreshes are distinct. Refreshes retain same-key records; failures
+  display the last successful timestamp. Reads have no automatic retries or
+  persisted cache. No error substitutes demo records or an empty success.
+
+The frontend tests cover HTTP parameter mapping/encoding, Zod response rejection,
+debounce/Enter/history, cancellation and late responses, cached empty-search
+reuse, local filters, independent failures, and stale refresh recovery. Run
+`npm test -w frontend`, `npm run build -w frontend`, and frontend ESLint checks.
+HTTP tests use an Axios adapter; populated real-service acceptance still requires
+a running backend/database.
+
+Backend behavior is unchanged. Its matching rules remain authoritative, and the
+existing nested numeric ID/quantity precision limitation still applies. The
+design's server/reverse-proxy `Cache-Control: no-store` setting is a deployment
+follow-up; this frontend change neither sets server headers nor adds cache-busting
+query parameters.

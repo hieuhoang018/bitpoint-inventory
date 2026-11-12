@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -28,7 +29,15 @@ function mockCollections(
   warehouses: unknown = [liveWarehouse],
 ) {
   const fetchMock = vi.fn(async (url: string) =>
-    Response.json(url === "/api/items" ? items : warehouses),
+    Response.json(
+      url === "/api/items"
+        ? items
+        : url === "/api/items?search=001234" || url === "/api/items?search=Live"
+          ? [liveItem]
+          : url.startsWith("/api/items?")
+            ? []
+            : warehouses,
+    ),
   );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -70,7 +79,7 @@ describe("live inventory screen", () => {
     ]);
   });
 
-  it("searches, filters and sorts the loaded records with URL history", async () => {
+  it("requests server matches, then filters and sorts locally with URL history", async () => {
     const fetchMock = mockCollections();
     const router = mount();
     await screen.findByText(liveItem.name);
@@ -78,6 +87,7 @@ describe("live inventory screen", () => {
     fireEvent.change(input, { target: { value: "001234" } });
     fireEvent.submit(input.closest("form")!);
     expect(router.state.location.search).toContain("q=001234");
+    await screen.findByText(liveItem.name);
     expect(screen.queryByText(locationlessItem.name)).toBeNull();
     fireEvent.change(screen.getByLabelText("Warehouse"), {
       target: { value: "value:17" },
@@ -98,7 +108,10 @@ describe("live inventory screen", () => {
     expect(screen.getAllByRole("rowheader")[0].textContent).toContain(
       locationlessItem.name,
     );
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(
+      "/api/items?search=001234",
+    );
   });
 
   it("distinguishes a successful empty inventory from no matching records", async () => {
@@ -137,7 +150,7 @@ describe("live inventory screen", () => {
     await act(async () =>
       resolveItems(new Response("private database error", { status: 500 })),
     );
-    expect(screen.getByText("Unable to load items")).toBeTruthy();
+    await screen.findByText("Unable to load items");
     expect(itemTotal()).toBe("Unavailable");
     expect(screen.queryByText("No items yet")).toBeNull();
     expect(screen.queryByText("private database error")).toBeNull();
@@ -208,11 +221,20 @@ describe("live inventory screen", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Refresh inventory" }));
     await screen.findByText("Live updated from server");
+    await waitFor(() =>
+      expect(
+        (
+          screen.getByRole("button", {
+            name: "Refresh inventory",
+          }) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false),
+    );
     expect(screen.queryByText(liveItem.name)).toBeNull();
     await act(async () => router.navigate("/warehouses"));
     await act(async () => router.navigate(-1));
     expect(router.state.location.search).toBe("?q=Live&sort=name-desc");
     expect(screen.getByText("Live updated from server")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 });

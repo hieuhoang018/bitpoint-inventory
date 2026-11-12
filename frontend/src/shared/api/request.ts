@@ -9,6 +9,7 @@ interface RequestOptions {
   readonly expectedStatus: number;
   readonly response: "json" | "ack";
   readonly body?: unknown;
+  readonly params?: URLSearchParams;
   readonly signal?: AbortSignal;
 }
 
@@ -26,6 +27,7 @@ export async function requestApi(options: RequestOptions): Promise<unknown> {
       url: path,
       method,
       data: body,
+      params: options.params,
       signal,
       responseType: "text",
       transformResponse: [(text: string) => text],
