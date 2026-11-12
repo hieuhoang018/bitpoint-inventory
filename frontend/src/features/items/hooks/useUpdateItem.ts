@@ -11,12 +11,14 @@ export function useUpdateItem() {
         retry: false,
         networkMode: "always",
         onSuccess: async () => {
-            await client.invalidateQueries(
-                { queryKey: itemKeys.all },
-                { throwOnError: true }
-            ).catch(
-                () => {}
-            );
+            await Promise.all([
+                client.invalidateQueries({
+                    queryKey: itemKeys.all
+                }),
+                client.invalidateQueries({
+                    queryKey: ["collection", "/api/items"]
+                })
+            ]);
         }
     });
 }
