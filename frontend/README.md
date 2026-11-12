@@ -57,11 +57,11 @@ read-only during editing. Item and warehouse deletion remain outside the live
 integration. Both `index.html`
 and `demo.html` are build entries; API failures never fall back to demo fixtures.
 
-Use the backend team's `develop` API and migrated database for live item writes;
-this frontend ticket changes no backend files or database schema. Older local
-item tables with text catalog columns need the backend team's migration before
-they can persist catalog IDs. Run a separate `develop` backend checkout on port
-3000 when testing this frontend branch.
+This checkout includes the backend team's APIs synchronized from `develop`.
+Run `npm run dev` from the repository root to start both workspaces, using your
+local backend configuration and a migrated database. Older local item tables
+with text catalog columns need the backend team's migration before they can
+persist catalog IDs; merging backend source does not migrate the database.
 
 ### Development tooling
 

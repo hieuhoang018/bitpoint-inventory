@@ -64,6 +64,7 @@ describe("POST /api/warehouses - valid warehouse", () => {
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
       message: "Warehouse created.",
+      warehouseId: "3",
     });
   });
 });

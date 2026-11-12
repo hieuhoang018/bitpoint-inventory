@@ -15,8 +15,19 @@ function getItemQuery(searchCondition: string): string {
         i.price,
         i.serial_number AS "serialNumber",
         i.unit,
-        i.manufacturer,
-        i.device_type as "deviceType",
+
+        (
+            SELECT m.name
+            FROM manufacturer m
+            WHERE m.manufacturer_id = i.manufacturer_id
+        ) AS "manufacturer",
+
+        (
+            SELECT dt.name
+            FROM device_type dt
+            WHERE dt.device_type_id = i.device_type_id
+        ) AS "deviceType",
+
         i.description,
 
         (
@@ -32,14 +43,15 @@ function getItemQuery(searchCondition: string): string {
         ) AS images,
 
         (
-            SELECT json_agg(
-                json_build_object(
-                    'warehouseId', l.warehouse_id,
-                    'shelfRow', l.shelf_row,
-                    'shelfBay', l.shelf_bay,
-                    'shelfLocation', l.shelf_location,
-                    'quantity', l.quantity
-                )
+           SELECT json_agg(
+              json_build_object(
+                  'id', l.location_id,
+                  'warehouseId', l.warehouse_id,
+                  'shelfRow', l.shelf_row,
+                  'shelfBay', l.shelf_bay,
+                  'shelfLocation', l.shelf_location,
+                  'quantity', l.quantity
+              )
             )
             FROM item_location l
             WHERE l.item_id = i.item_id
@@ -173,8 +185,8 @@ router.post("/", async (req: Request, res: Response) => {
     price,
     serialNumber,
     unit,
-    manufacturer,
-    deviceType,
+    manufacturerId,
+    deviceTypeId,
     description,
     nicknames = [],
     images = [],
@@ -214,10 +226,7 @@ router.post("/", async (req: Request, res: Response) => {
   // Serial number requires manufacturer and device type
   if (
     serialNumber != null &&
-    (typeof manufacturer !== "string" ||
-      !manufacturer.trim() ||
-      typeof deviceType !== "string" ||
-      !deviceType.trim())
+    (manufacturerId == null || deviceTypeId == null)
   ) {
     return res.status(400).json({
       error:
@@ -225,10 +234,56 @@ router.post("/", async (req: Request, res: Response) => {
     });
   }
 
+  if (serialNumber != null && locations != null) {
+    if (locations.length > 1) {
+      return res.status(400).json({
+        error:
+          "If serial number is provided an item can only have one location.",
+      });
+    }
+  }
+
   if (!Array.isArray(nicknames) || !Array.isArray(images)) {
     return res.status(400).json({
       error: "Nicknames and image paths must be arrays.",
     });
+  }
+
+  // manufacturer and device type must be numbers if provided
+  if (
+    (manufacturerId !== undefined && typeof manufacturerId !== "number") ||
+    (deviceTypeId !== undefined && typeof deviceTypeId !== "number")
+  ) {
+    return res.status(400).json({
+      error: "Invalid manufacturer or device type ID.",
+    });
+  }
+
+  // check if manufactuturer and device type exist if provided
+  if (manufacturerId !== undefined) {
+    const manufacturerResult = await pool.query(
+      "SELECT manufacturer_id FROM manufacturer WHERE manufacturer_id = $1",
+      [manufacturerId],
+    );
+
+    if (manufacturerResult.rows.length === 0) {
+      return res.status(400).json({
+        error: "The specified manufacturer does not exist.",
+      });
+    }
+  }
+
+  if (deviceTypeId !== undefined) {
+    const deviceTypeResult = await pool.query(
+      "SELECT device_type_id FROM device_type WHERE device_type_id = $1",
+      [deviceTypeId],
+    );
+
+    if (deviceTypeResult.rows.length === 0) {
+      return res.status(400).json({
+        error: "The specified device type does not exist.",
+      });
+    }
   }
 
   const client = await pool.connect();
@@ -240,7 +295,7 @@ router.post("/", async (req: Request, res: Response) => {
     //create the actual item
     // returns item id to use in storing nikcnames and locations
     const insertItemQuery = `
-      INSERT INTO item (name, barcode, price, serial_number, unit, manufacturer, device_type, description)
+      INSERT INTO item (name, barcode, price, serial_number, unit, manufacturer_id, device_type_id, description)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING item_id;
     `;
@@ -250,8 +305,8 @@ router.post("/", async (req: Request, res: Response) => {
       price ?? null,
       serialNumber ?? null,
       unit ?? null,
-      manufacturer ?? null,
-      deviceType ?? null,
+      manufacturerId ?? null,
+      deviceTypeId ?? null,
       description ?? null,
     ];
     const itemResult = await client.query(insertItemQuery, insertItemValues);
@@ -305,8 +360,288 @@ router.post("/", async (req: Request, res: Response) => {
   }
 });
 
+router.patch("/:id", async (req: Request, res: Response) => {
+  const { id } = req.params;
+
+  // validate ID
+  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      error: "The ID is invalid. ID must be integer.",
+    });
+  }
+
+  // normal fields that can be updated
+  // needs to be record because API uses camelCase and database uses snake_case
+  const allowedFields: Record<string, string> = {
+    name: "name",
+    barcode: "barcode",
+    price: "price",
+    serialNumber: "serial_number",
+    unit: "unit",
+    manufacturerId: "manufacturer_id",
+    deviceTypeId: "device_type_id",
+    description: "description",
+  };
+
+  // location fields that can be updated
+  const allowedLocationFields: Record<string, string> = {
+    warehouseId: "warehouse_id",
+    shelfRow: "shelf_row",
+    shelfBay: "shelf_bay",
+    shelfLocation: "shelf_location",
+    quantity: "quantity",
+  };
+
+  // check whether to update locations
+  const updateLocations = req.body.locations !== undefined;
+
+  // validate locations
+  if (updateLocations) {
+    const locations = req.body.locations;
+
+    for (const [locationId, locationData] of Object.entries(locations)) {
+      // validate location ID
+      if (!/^[1-9]\d*$/.test(locationId) && locationId !== "new") {
+        return res.status(400).json({ error: "Bad Request" });
+      }
+
+      for (const [field, value] of Object.entries(locationData as object)) {
+        // reject unknown location fields and no values can be null except quantity
+        if (
+          !(field in allowedLocationFields) ||
+          (value === null && field !== "quantity")
+        ) {
+          return res.status(400).json({ error: "Bad Request" });
+        }
+      }
+    }
+  }
+
+  const updates: string[] = [];
+  const values: unknown[] = [];
+
+  // build query
+  for (const [field, value] of Object.entries(req.body)) {
+    // nicknames and locations are handled separately
+    if (field === "nicknames" || field === "locations") {
+      continue;
+    }
+
+    // reject unknown fields
+    if (!(field in allowedFields)) {
+      return res.status(400).json({
+        error: "Bad Request",
+      });
+    }
+
+    // name cannot be empty
+    if (field === "name" && (typeof value !== "string" || !value.trim())) {
+      return res.status(400).json({
+        error: "Name cannot be null or empty.",
+      });
+    }
+
+    // check device type exists
+    if (field === "deviceTypeId" && value !== null) {
+      const deviceTypeResult = await pool.query(
+        "SELECT device_type_id FROM device_type WHERE device_type_id = $1",
+        [value],
+      );
+
+      if (deviceTypeResult.rows.length === 0) {
+        return res.status(400).json({
+          error: "The specified device type does not exist.",
+        });
+      }
+    }
+
+    // check manufacturer exists
+    if (field === "manufacturerId" && value !== null) {
+      const manufacturerResult = await pool.query(
+        "SELECT manufacturer_id FROM manufacturer WHERE manufacturer_id = $1",
+        [value],
+      );
+
+      if (manufacturerResult.rows.length === 0) {
+        return res.status(400).json({
+          error: "The specified manufacturer does not exist.",
+        });
+      }
+    }
+
+    values.push(value);
+
+    updates.push(`${allowedFields[field]} = $${values.length}`);
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // check whether item exists
+    const existingItem = await client.query(
+      "SELECT item_id FROM item WHERE item_id = $1 FOR UPDATE",
+      [id],
+    );
+
+    if (existingItem.rows.length === 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(404).json({
+        error: "No item exists with the specified ID.",
+      });
+    }
+
+    // update normal item fields if any were provided
+    if (updates.length > 0) {
+      values.push(id);
+
+      const query = `
+        UPDATE item
+        SET ${updates.join(", ")}
+        WHERE item_id = $${values.length};
+      `;
+
+      await client.query(query, values);
+    }
+
+    // replace nicknames if the field was provided
+    if (req.body.nicknames !== undefined) {
+      if (!Array.isArray(req.body.nicknames)) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({
+          error: "Bad request",
+        });
+      }
+
+      // delete all existing nicknames
+      await client.query("DELETE FROM item_nickname WHERE item_id = $1", [id]);
+
+      // insert new nicknames
+      for (const nickname of req.body.nicknames) {
+        await client.query(
+          `INSERT INTO item_nickname (item_id, nickname)
+            VALUES ($1, $2)`,
+          [id, nickname],
+        );
+      }
+    }
+
+    // update locations
+    if (updateLocations) {
+      for (const [locationId, locationData] of Object.entries(
+        req.body.locations,
+      )) {
+        const data = locationData as Record<string, unknown>;
+
+        // catch new locations
+        if (locationId === "new") {
+          // validate that all required fields are present
+          const requiredFields = [
+            "warehouseId",
+            "shelfRow",
+            "shelfBay",
+            "shelfLocation",
+          ];
+          for (const field of requiredFields) {
+            if (!(field in data)) {
+              await client.query("ROLLBACK");
+              return res.status(400).json({
+                error: `Bad request`,
+              });
+            }
+          }
+
+          // insert new location
+          const insertQuery = `
+            INSERT INTO item_location (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location, quantity)
+            VALUES ($1, $2, $3, $4, $5, $6)
+          `;
+          await client.query(insertQuery, [
+            id,
+            data.warehouseId,
+            data.shelfRow,
+            data.shelfBay,
+            data.shelfLocation,
+            data.quantity,
+          ]);
+
+          // don't add to updates or values since new
+          continue;
+        }
+
+        const locationUpdates: string[] = [];
+        const locationValues: unknown[] = [];
+
+        // build update for this location
+        for (const [field, value] of Object.entries(data)) {
+          locationValues.push(value);
+
+          locationUpdates.push(
+            `${allowedLocationFields[field]} = $${locationValues.length}`,
+          );
+        }
+
+        // check that location belongs to this item
+        const existingLocation = await client.query(
+          `SELECT location_id
+           FROM item_location
+           WHERE location_id = $1 AND item_id = $2`,
+          [locationId, id],
+        );
+
+        if (existingLocation.rows.length === 0) {
+          await client.query("ROLLBACK");
+
+          return res.status(404).json({
+            error: `Location does not exist for this item.`,
+          });
+        }
+
+        // update only if fields were provided
+        if (locationUpdates.length > 0) {
+          locationValues.push(locationId);
+          locationValues.push(id);
+
+          const locationQuery = `
+            UPDATE item_location
+            SET ${locationUpdates.join(", ")}
+            WHERE location_id = $${locationValues.length - 1}
+              AND item_id = $${locationValues.length};
+          `;
+
+          await client.query(locationQuery, locationValues);
+        }
+      }
+    }
+
+    await client.query("COMMIT");
+
+    return res.status(200).json({
+      message: "The item was successfully updated.",
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error(error);
+
+    return res.status(500).json({
+      error: "Internal server error",
+    });
+  } finally {
+    client.release();
+  }
+});
+
 router.delete("/:id", async (req: Request, res: Response) => {
   const id = req.params.id;
+
+  // id needs to be positive integer
+  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      error: "The ID is invalid. ID must be integer.",
+    });
+  }
 
   // do the deletion
   const client = await pool.connect();
