@@ -262,3 +262,20 @@ Warehouse IDs are retained only in API data, route parameters, option values and
 record keys. Visible cards, location groups, warehouse filters, scoped headings
 and item-create options use warehouse names/physical locations. Missing metadata
 shows “Warehouse name unavailable” without hiding the item's coordinates or quantity.
+
+## Manufacturer and device-type creation forms
+
+On the development server, open `/screens.html` and choose **Manufacturer form**
+or **Device type form**. Choose ready, pending, rejected, or uncertain, then click
+**Add manufacturer** or **Add device type**. Preview saves make no API requests
+and do not add records to item dropdowns.
+
+The two modal components accept `onSave({ name }): Promise<void>`, `onSaved()`,
+`onCancel()`, and optional `onReview()` callbacks. Names are required and trimmed.
+The parent owns persistence and should refresh its collection after a successful
+save. `onCancel` must navigate through a React Router data router so the shared
+unsaved-draft guard can run. An uncertain `ApiRequestError` blocks further saves
+until the user reviews the collection through `onReview` (defaults to `onCancel`).
+
+This is create-form UI only. Separate resource APIs, duplicate-name rules,
+manufacturer/device-type relationships, and item dropdown wiring remain pending.
