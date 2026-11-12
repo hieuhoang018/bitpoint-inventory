@@ -13,6 +13,7 @@ export const itemsData = [
     nicknames: ["Laptop", "Dell Laptop"],
     locations: [
       {
+        id: 1,
         warehouseId: 1,
         shelfRow: "A",
         shelfBay: "1",
@@ -20,6 +21,7 @@ export const itemsData = [
         quantity: 3,
       },
       {
+        id: 2,
         warehouseId: 2,
         shelfRow: "B",
         shelfBay: "2",
@@ -42,6 +44,7 @@ export const itemsData = [
     nicknames: ["MX Master", "Mouse"],
     locations: [
       {
+        id: 3,
         warehouseId: 1,
         shelfRow: "A",
         shelfBay: "2",
@@ -64,6 +67,7 @@ export const itemsData = [
     nicknames: ["Network Cable", "LAN Cable"],
     locations: [
       {
+        id: 4,
         warehouseId: 1,
         shelfRow: "C",
         shelfBay: "1",
@@ -86,6 +90,7 @@ export const itemsData = [
     nicknames: ["NVMe", "SSD"],
     locations: [
       {
+        id: 5,
         warehouseId: 2,
         shelfRow: "A",
         shelfBay: "3",
