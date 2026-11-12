@@ -9,6 +9,7 @@ import {
   type InventoryItemsQuery,
 } from "./hooks/useInventoryItems";
 import { inventoryQueryStatus } from "./lib/inventoryQueryStatus";
+import { Link } from "react-router";
 
 interface LiveInventoryPageProps {
   readonly items: InventoryItemsQuery;
@@ -74,6 +75,14 @@ export function LiveInventoryPage({
           status={status}
           actions={
             <div className="stack">
+              <Link
+                id="add-item"
+                className="form-button form-button--primary"
+                to="/items/new"
+                onClick={(event) => onOpenForm(event, "/items/new")}
+              >
+                + Add item
+              </Link>
               <button
                 type="button"
                 className="form-button"
@@ -85,14 +94,6 @@ export function LiveInventoryPage({
                 }
               >
                 Refresh inventory
-              </button>
-              <button
-                type="button"
-                className="form-button"
-                disabled
-                title="Unavailable in live mode"
-              >
-                Edit item
               </button>
             </div>
           }

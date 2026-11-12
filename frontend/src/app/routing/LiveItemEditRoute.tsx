@@ -1,15 +1,15 @@
 import { useId, useMemo } from "react";
-import type { WarehouseView } from "@/shared/model";
 import { ItemEditForm } from "@/features/inventory";
 import { useUpdateItem } from "@/features/items/hooks/useUpdateItem";
 import { ModalDialog } from "@/shared/ui";
 import { decodeInventoryItems } from "@/features/inventory/api/inventoryRead";
-import type { useCollection } from "@/shared/api/useCollection";
+import { InventoryItemsQuery } from "@/features/inventory/hooks/useInventoryItems";
+import { WarehousesQuery } from "@/features/warehouses/useWarehouses";
 
 interface LiveItemEditFormRouteProps {
   readonly itemId: string;
-  readonly collection: ReturnType<typeof useCollection>;
-  readonly warehouses: readonly WarehouseView[];
+  readonly collection: InventoryItemsQuery;
+  readonly warehouses: WarehousesQuery;
   readonly onClose: () => void;
   readonly onCancel: () => void;
   readonly onSaved: () => void;
@@ -87,7 +87,7 @@ export function LiveItemEditFormRoute({
     <ItemEditForm
       key={itemId}
       item={item}
-      warehouses={warehouses}
+      warehouses={warehouses.data}
       overlay
       onSave={(changes) =>
         update.mutateAsync({ id: itemId, values: changes })

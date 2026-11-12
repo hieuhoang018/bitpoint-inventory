@@ -22,7 +22,6 @@ export async function requestApi(options: RequestOptions): Promise<unknown> {
   };
   const writing = method !== "GET";
   let response;
-  console.log(path);
   try {
     response = await api.request<string>({
       url: path,

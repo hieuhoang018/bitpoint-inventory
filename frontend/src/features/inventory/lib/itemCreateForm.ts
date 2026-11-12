@@ -62,21 +62,27 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
 export type ItemFormDraft = z.input<ReturnType<typeof createItemFormSchema>>;
 export type ItemFormValues = z.output<ReturnType<typeof createItemFormSchema>>;
 
+
 /** Convert validated form values to the POST body; transport is owned by the caller. */
+/*
 export function buildItemCreatePayload(values: ItemFormValues) {
   return itemCreateSchema.parse({
     ...values,
-    barcode: values.barcode ?? "",
-    price: values.price ?? "",
-    serialNumber: values.serialNumber ?? "",
-    manufacturer: values.manufacturer ?? "",
-    deviceType: values.deviceType ?? "",
-    unit: values.unit ?? "",
+    barcode: values.barcode ?? null,
+    price: values.price ?? null,
+    serialNumber: values.serialNumber ?? null,
+    manufacturer: values.manufacturer ?? null,
+    deviceType: values.deviceType ?? null,
+    unit: values.unit ?? null,
     locations: values.locations.map((location) => ({
       ...location,
-      quantity: location.quantity ?? "",
+      quantity: location.quantity ?? null,
     })),
   });
+} */
+
+export function buildItemCreatePayload(values: ItemFormValues) {
+  return itemCreateSchema.parse(values);
 }
 
 export const emptyLocation = (warehouseId = "") => ({

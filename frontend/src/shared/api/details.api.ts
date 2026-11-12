@@ -1,17 +1,23 @@
-import { itemIdSchema, itemPatchSchema, itemReadSchemaNew } from "../utils/schemas/item.schema";
+import { itemCreateSchema, itemIdSchema, itemPatchSchema, itemReadSchemaNew } from "../utils/schemas/item.schema";
 import { api } from "./client";
 import { requestApi } from "./request";
 
 export async function getItem(id: string) {
     const response = await api.get(`/items/${id}`);
 
-    console.log(response);
-
     return itemReadSchemaNew.parse(response.data);
 }
 
 export async function createItem(values: unknown): Promise<void> {
-    
+    const payload = itemCreateSchema.parse(values);
+
+    await requestApi({
+        path: "items",
+        method: "POST",
+        body: payload,
+        expectedStatus: 201,
+        response: "ack"
+    });
 }
 
 export async function deleteItem(id: string): Promise<void> {

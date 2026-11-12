@@ -49,7 +49,7 @@ export function ItemCreateModal({
   readonly contextWarehouseId?: string;
   /** Supply only when warehouse creation is implemented by the parent. */
   readonly createWarehouseHref?: string;
-  readonly onSave: (values: ItemFormValues) => void;
+  readonly onSave: (values: ItemFormValues) => Promise<void>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
 }) {
@@ -126,22 +126,26 @@ export function ItemCreateModal({
       <form
         className="record-form"
         noValidate
-        onSubmit={(event) =>
-          handleSubmit((values) => {
-            if (saving.current) return;
-            saving.current = true;
-            setSaveError("");
-            try {
-              onSave(values);
-              exit.complete(onSaved);
-            } catch {
-              saving.current = false;
-              setSaveError(
-                "The item could not be saved. Check that its warehouses are still available, then try again. Your entries have been kept.",
-              );
-            }
-          }, focusErrorSummary)(event)
-        }
+        onSubmit={handleSubmit(async (values) => {
+          if (saving.current) return;
+
+          saving.current = true;
+          setSaveError("");
+
+          try {
+            await onSave(values);
+            exit.complete(onSaved);
+          } catch (error) {
+            console.log(error);
+            console.log(warehouses)
+            setSaveError(
+              "The item could not be saved. Check that its warehouses are still\
+              available, then try again. Your entries have been kept."
+            );
+          } finally {
+            saving.current = false
+          }
+        }, focusErrorSummary)}
       >
         <div className="record-form__body">
           <p className="form-hint">
@@ -364,8 +368,7 @@ export function ItemCreateModal({
             </p>
           </fieldset>
           <p className="form-hint">
-            Photograph upload is not available. Demo data — changes reset on
-            reload.
+            Photograph upload is not available.
           </p>
           <ErrorSummary issues={issues} />
           {saveError && (

@@ -1,4 +1,4 @@
-import {
+  import {
   useId,
   useLayoutEffect,
   useMemo,
@@ -126,6 +126,7 @@ export function ItemEditForm({
     event.preventDefault();
     if (submitLock.current || protectedOperation || !hasChanges) return;
     submitLock.current = true;
+    setSaveError(null);
     try {
       await handleSubmit((draft) => {
         const changes = buildItemChanges(draft, baseline);

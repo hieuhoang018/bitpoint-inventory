@@ -14,6 +14,7 @@ import "@/shared/ui/FormModal/forms.css";
 import "./App.css";
 import { useNotice } from "./useNotice";
 import { LiveItemEditFormRoute } from "./routing/LiveItemEditRoute";
+import { LiveFormRoute } from "./routing/LiveFormRoute";
 
 /** Live resources stay mounted while warehouse modals open and close. */
 export function LiveApp() {
@@ -24,7 +25,12 @@ export function LiveApp() {
   
   const route = matchAppRoute(location.pathname);
   
-  const formOpen = route.name === "warehouse-new" || route.name === "warehouse-edit";
+  const formOpen = 
+    route.name === "warehouse-new" || 
+    route.name === "warehouse-edit" ||
+    route.name === "item-new" ||
+    route.name === "item-edit";
+  
   const isItem = route.name === "item-detail" || route.name === "item-edit";
   const modalOpen = formOpen || isItem;
 
@@ -93,14 +99,13 @@ export function LiveApp() {
 
       {/* Warehouse create/edit modal */}
       {formOpen && (
-        <LiveWarehouseFormRoute
+        <LiveFormRoute
           key={location.pathname}
-          warehouseId={
-            route.name === "warehouse-edit"
-              ? route.warehouseId
-              : undefined
-          }
+          route={route}
+          items={data.items}
+          warehouses={data.warehouses}
           onClose={closeItem}
+          onCancel={returnToDetail}
           onReview={() => {
             void client.invalidateQueries({
               queryKey: warehouseKeys.all
@@ -109,32 +114,15 @@ export function LiveApp() {
           }}
           onSaved={(message) => {
             showNotice(message);
-            closeItem();
+
+            if (route.name === "item-edit") {
+              returnToDetail?.();
+            } else {
+              closeItem();
+            }
           }}
         />
       )}
-      {route.name === "item-detail" && (
-        <ItemDetailRoute
-          itemId={route.itemId}
-          onClose={closeItem}
-          onEdit={editItem}
-          feedback={feedback}
-          onDelete={async () => {
-            await data.items.refetch();
-            returnAfterDelete();
-          }}
-        />
-      )}
-      {route.name === "item-edit" && (
-        <LiveItemEditFormRoute
-          itemId={route.itemId}
-          collection ={data.items}
-          warehouses={data.warehouses.data ?? []}
-          onClose={closeItem}
-          onCancel={returnToDetail}
-          onSaved={savedItem}
-        />
-      )}      
       </AppShell>
   );
 }
