@@ -1,19 +1,14 @@
-import { Link, Navigate, Route, Routes, type Location } from "react-router";
+import { Navigate, Route, Routes, type Location } from "react-router";
 import type { MouseEvent } from "react";
-import { InventoryPageContainer } from "@/features/inventory";
 import { LiveWarehousesPage } from "@/features/warehouses/LiveWarehousesPage";
 import { FallbackPage } from "../FallbackPage";
-import type { useCollection } from "@/shared/api/useCollection";
 import type { WarehousesQuery } from "@/features/warehouses/useWarehouses";
-import type { ItemView } from "@/shared/model";
-import { decodeInventoryItems } from "@/features/inventory/api/inventoryRead";
 import { ROUTES, hrefForRoute, matchAppRoute, toRouterPath } from "./routes";
-import { StatusPanelProps } from "@/shared/ui";
-
-type Collection = ReturnType<typeof useCollection>;
+import { InventoryItemsQuery } from "@/features/inventory/hooks/useInventoryItems";
+import { LiveInventoryPage } from "@/features/inventory/LiveInventoryPage";
 
 interface LiveAppRoutesProps {
-  items: Collection;
+  items: InventoryItemsQuery;
   warehouses: WarehousesQuery;
   title: string;
   description?: string;
@@ -45,45 +40,6 @@ export function LiveAppRoutes({
     );
   }
 
-  let decodedItems: readonly ItemView[] = [];
-  let itemStatus: StatusPanelProps | undefined;
-  
-  if (itemCollection.isPending) {
-    itemStatus = {
-      kind: "loading",
-      label: "Loading items",
-      variant: "list"
-    };
-  } else if (itemCollection.isError) {
-    itemStatus = {
-      kind: "error",
-      title: "Unable to load items",
-      failure: itemCollection.error.failure,
-      onRetry: () => void itemCollection.refetch(),
-      retrying: itemCollection.isFetching,
-      stale: false
-    };
-  } else {
-    try {
-      decodedItems = decodeInventoryItems(itemCollection.data);
-    } catch {
-      itemStatus = {
-        kind: "error",
-        title: "Unable to load items",
-        failure: {
-          kind: "decode",
-          operation: "GET /api/items",
-          fieldPath: null,
-          userMessage:
-            "The items response contained invalid records. Try loading it again.",
-        },
-        onRetry: () => void itemCollection.refetch(),
-        retrying: itemCollection.isFetching,
-        stale: false
-      };
-    }
-  }
-
   // Normal UI action routes
   return (
     <Routes location={location}>
@@ -95,31 +51,12 @@ export function LiveAppRoutes({
       <Route
         path={ROUTES.items.path}
         element={
-          <InventoryPageContainer
-            items={decodedItems}
-            warehouses={warehouses.data}
-            actions={
-                <>
-                    <Link
-                      id="add-item"
-                      className="form-button form-button--primary"
-                      to="/items/new"
-                      onClick={(event) => {console.log(event); onOpenForm(event, "/items/new")}}
-                    >
-                      + Add item
-                    </Link>
-                    <button
-                        type="button"
-                        className="form-button"
-                        onClick={() => void itemCollection.refetch()}
-                        disabled={itemCollection.isFetching}
-                        >
-                        Refresh inventory
-                    </button>
-                </>
-            }
+          <LiveInventoryPage
+            items={itemCollection}
+            warehouses={warehouses}
             onOpenItem={onOpenItem}
-            getItemHref={(id: string) =>
+            onOpenForm={onOpenForm}
+            getItemHref={(id: string) => 
               hrefForRoute({ name: "item-detail", itemId: id })
             }
           />

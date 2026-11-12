@@ -19,7 +19,7 @@ import { LiveItemEditFormRoute } from "./routing/LiveItemEditRoute";
 export function LiveApp() {
   const data = useLiveInventory();
   const client = useQueryClient();
-
+  
   const { location, origin, backgroundLocation, openItem, openForm, closeItem, editItem, returnToDetail, returnAfterDelete } = useItemDetailNavigation();
   
   const route = matchAppRoute(location.pathname);
@@ -64,7 +64,7 @@ export function LiveApp() {
   );
 
   async function savedItem() {
-    await data.items.refetch();
+    //await data.items.refetch();
     showNotice("Item changed.");
     returnToDetail?.();
   }

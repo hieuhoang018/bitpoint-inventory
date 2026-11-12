@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import type { WarehousesQuery } from "@/features/warehouses/useWarehouses";
 import { warehouseQueryStatus } from "@/features/warehouses/lib/warehouseQueryStatus";
 import { StatusPanel, type StatusPanelProps } from "@/shared/ui";
@@ -9,14 +10,28 @@ import {
 } from "./hooks/useInventoryItems";
 import { inventoryQueryStatus } from "./lib/inventoryQueryStatus";
 
+interface LiveInventoryPageProps {
+  readonly items: InventoryItemsQuery;
+  readonly warehouses: WarehousesQuery;
+  readonly onOpenItem: (
+    event: MouseEvent<HTMLAnchorElement>,
+    itemId: string,
+  ) => void;
+  readonly onOpenForm: (
+    event: MouseEvent<HTMLAnchorElement>,
+    path: string,
+  ) => void;
+  readonly getItemHref: (id: string) => string;
+}
+
 /** The complete snapshot supplies options/totals; the active query supplies matches. */
 export function LiveInventoryPage({
   items: collection,
   warehouses: warehouseCollection,
-}: {
-  readonly items: InventoryItemsQuery;
-  readonly warehouses: WarehousesQuery;
-}) {
+  onOpenItem,
+  onOpenForm,
+  getItemHref,
+}: LiveInventoryPageProps) {
   const search = useInventorySearch(undefined, true);
   const results = useInventoryItems(
     search.committedMode,
@@ -82,8 +97,8 @@ export function LiveInventoryPage({
             </div>
           }
           emptyActions={null}
-          //onOpenItem={openItem}
-          //getItemHref={getItemHref}
+          onOpenItem={onOpenItem}
+          getItemHref={getItemHref}
         />
       </section>
     </>
