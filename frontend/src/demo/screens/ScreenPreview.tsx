@@ -4,6 +4,10 @@ import { demoItems, demoWarehouses } from "@/demo/fixtures";
 import { InventoryPage, ItemDetailsContent } from "@/features/inventory";
 import { WarehousesPage } from "@/features/warehouses";
 import { AppShell, type StatusPanelProps } from "@/shared/ui";
+import {
+  ReferenceFormsPreview,
+  referenceExamples,
+} from "./ReferenceFormsPreview";
 import { ItemEditPreview } from "./ItemEditPreview";
 import {
   SearchResultsPreview,
@@ -35,8 +39,15 @@ export function ScreenPreview() {
   const { pathname: page } = useLocation();
   const navigate = useNavigate();
   const [example, setExample] = useState<PreviewExample>("ready");
-  const availableExamples: readonly PreviewExample[] =
-    page === "/search-results"
+  const referenceResource =
+    page === "/manufacturers"
+      ? "manufacturer"
+      : page === "/device-types"
+        ? "device type"
+        : undefined;
+  const availableExamples: readonly PreviewExample[] = referenceResource
+    ? referenceExamples
+    : page === "/search-results"
       ? searchExamples
       : page === "/items/123/edit"
         ? [...examples, "pending", "rejected", "uncertain"]
@@ -72,8 +83,9 @@ export function ScreenPreview() {
       breadcrumbs={[
         { label: "Screen preview" },
         {
-          label:
-            page === "/items"
+          label: referenceResource
+            ? `Add ${referenceResource}`
+            : page === "/items"
               ? "All items"
               : page === "/search-results"
                 ? "Search results"
@@ -97,6 +109,8 @@ export function ScreenPreview() {
               navigate(event.target.value);
             }}
           >
+            <option value="/manufacturers">Manufacturer form</option>
+            <option value="/device-types">Device type form</option>
             <option value="/items">All items</option>
             <option value="/search-results">Search results and feedback</option>
             <option value="/warehouses">Warehouses</option>
@@ -131,7 +145,13 @@ export function ScreenPreview() {
       <p className="screen-preview__notice text-muted">
         Demo data — changes reset on reload
       </p>
-      {page === "/search-results" ? (
+      {referenceResource ? (
+        <ReferenceFormsPreview
+          key={`${referenceResource}-${example}`}
+          resource={referenceResource}
+          example={example}
+        />
+      ) : page === "/search-results" ? (
         <SearchResultsPreview
           key={example}
           example={searchExamples.find((entry) => entry === example) ?? "ready"}

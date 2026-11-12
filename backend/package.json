@@ -11,7 +11,8 @@
     "start": "node --env-file-if-exists=.env dist/server.js",
     "typecheck": "tsc --noEmit",
     "test:reset": "node --env-file=.env.test --import tsx src/scripts/reset_test_db.ts",
-    "test": "npm run test:reset && node --env-file=.env.test ../node_modules/vitest/vitest.mjs & npm run test:reset"
+    "test": "npm run test:reset && node --env-file=.env.test ../node_modules/vitest/vitest.mjs & npm run test:reset",
+    "db:migrate:references": "tsx --env-file-if-exists=.env src/scripts/migrate_reference_data.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
