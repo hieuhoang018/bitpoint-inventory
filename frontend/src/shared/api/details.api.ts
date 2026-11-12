@@ -10,6 +10,10 @@ export async function getItem(id: string) {
     return itemReadSchemaNew.parse(response.data);
 }
 
+export async function createItem(values: unknown): Promise<void> {
+    
+}
+
 export async function deleteItem(id: string): Promise<void> {
     const itemId = itemIdSchema.parse(id);
 

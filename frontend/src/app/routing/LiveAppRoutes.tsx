@@ -104,7 +104,7 @@ export function LiveAppRoutes({
                       id="add-item"
                       className="form-button form-button--primary"
                       to="/items/new"
-                      onClick={(event) => onOpenForm(event, "/items/new")}
+                      onClick={(event) => {console.log(event); onOpenForm(event, "/items/new")}}
                     >
                       + Add item
                     </Link>

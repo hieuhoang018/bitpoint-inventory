@@ -134,8 +134,7 @@ export function LiveApp() {
           onCancel={returnToDetail}
           onSaved={savedItem}
         />
-      )}
-      
+      )}      
       </AppShell>
   );
 }
