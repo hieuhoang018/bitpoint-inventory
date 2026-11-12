@@ -64,21 +64,24 @@
   gap: var(--space-2);
   min-width: 0;
 }
-.item-edit__field:first-of-type,
+.item-edit__catalogs,
+.item-edit__field--name,
 .item-edit__field:last-of-type {
   grid-column: 1 / -1;
 }
 .item-edit__field label {
   font-weight: 600;
 }
-.item-edit input {
+.item-edit input,
+.item-edit select {
   min-width: 0;
   width: 100%;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-shelf-divider);
   border-radius: var(--radius-field);
 }
-.item-edit input[aria-invalid="true"] {
+.item-edit input[aria-invalid="true"],
+.item-edit select[aria-invalid="true"] {
   border-color: var(--color-error);
 }
 .item-edit__field p,

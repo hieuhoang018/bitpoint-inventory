@@ -22,7 +22,7 @@ preview. Live request failures never fall back to demo records.
 ### Live data boundary
 
 `main.tsx` mounts `LiveApp` inside a `QueryClientProvider`. Item lists/searches and
-warehouse lists, lookups and edit reads use the shared Axios client and TanStack
+warehouse lists, lookups, catalog lists and edit reads use the shared Axios client and TanStack
 Query cache. The demo entry keeps
 local data and does not require the backend or a QueryClient.
 
@@ -39,12 +39,29 @@ editing, including when the cache updates in the background.
 
 Create/edit mutations do not retry or queue offline. Bodyless POST 201 and PATCH
 200 acknowledgements succeed without a returned record. Confirmed saves invalidate
-warehouse lists/details; a failed refresh stays distinct from a failed save.
+item and warehouse lists/details; a failed refresh stays distinct from a failed save.
 Unknown outcomes require explicit collection review before another attempt.
 
-Live warehouse deletion and item writes remain outside this integration. Vili's
-live item-detail entry remains separate from the demo details. Both `index.html`
+Live Add/Edit item forms use `POST /api/items` and `PATCH /api/items/:id`.
+Manufacturer and device-type dropdowns share the management page's catalog
+queries, display names, and submit numeric IDs. To add an option while drafting,
+open **Manage manufacturers and device types** in the form, save the record in
+the new tab, then use the corresponding **Refresh** button in the item form.
+Refreshing preserves the draft and selection.
+
+Current item GET responses supply catalog names without IDs. Edit preselection
+uses one exact name match in the corresponding catalog; unresolved or unchanged
+metadata is never silently cleared. A serial number requires both selections
+and at most one storage location. Locations, nicknames and photographs remain
+read-only during editing. Item and warehouse deletion remain outside the live
+integration. Both `index.html`
 and `demo.html` are build entries; API failures never fall back to demo fixtures.
+
+Use the backend team's `develop` API and migrated database for live item writes;
+this frontend ticket changes no backend files or database schema. Older local
+item tables with text catalog columns need the backend team's migration before
+they can persist catalog IDs. Run a separate `develop` backend checkout on port
+3000 when testing this frontend branch.
 
 ### Development tooling
 

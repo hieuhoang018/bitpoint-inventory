@@ -4,7 +4,7 @@ export const referenceCreateSchema = z.object({
   name: z.string().trim().min(1, "Enter a name."),
 });
 
-const idSchema = z.union([
+export const referenceIdSchema = z.union([
   z
     .string()
     .regex(/^[1-9]\d*$/)
@@ -16,10 +16,10 @@ const nameSchema = z.string().refine((name) => name.trim().length > 0);
 // develop returns resource-specific column names; the UI uses one display shape.
 export const referenceReadSchemas = {
   manufacturers: z
-    .object({ manufacturer_id: idSchema, name: nameSchema })
+    .object({ manufacturer_id: referenceIdSchema, name: nameSchema })
     .transform(({ manufacturer_id, name }) => ({ id: manufacturer_id, name })),
   "device-types": z
-    .object({ device_type_id: idSchema, name: nameSchema })
+    .object({ device_type_id: referenceIdSchema, name: nameSchema })
     .transform(({ device_type_id, name }) => ({ id: device_type_id, name })),
 };
 

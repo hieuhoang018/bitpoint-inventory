@@ -1,6 +1,10 @@
 import type { SearchMode } from "@/app/routing/navigation.contract";
 import { decodeResponse, requestApi } from "@/shared/api/request";
-import { inventoryItemsReadSchema } from "./inventoryRead";
+import {
+  inventoryItemsReadSchema,
+  inventoryItemReadSchema,
+  inventoryIdSchema,
+} from "./inventoryRead";
 
 const searchParameters: Record<SearchMode, string> = {
   all: "search",
@@ -27,4 +31,19 @@ export async function getInventoryItems(
     signal,
   });
   return decodeResponse(inventoryItemsReadSchema, data, "readInventoryItems");
+}
+
+export async function getInventoryItem(id: string, signal?: AbortSignal) {
+  const itemId = inventoryIdSchema.parse(id);
+  return decodeResponse(
+    inventoryItemReadSchema,
+    await requestApi({
+      path: `/items/${encodeURIComponent(itemId)}`,
+      method: "GET",
+      expectedStatus: 200,
+      response: "json",
+      signal,
+    }),
+    "readItem",
+  );
 }

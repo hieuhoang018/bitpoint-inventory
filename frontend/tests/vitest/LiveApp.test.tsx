@@ -146,14 +146,15 @@ describe("API-01 live collections", () => {
     },
   );
 
-  it("keeps edit/delete disabled and links explicitly to the preview", async () => {
+  it("enables live creation, keeps warehouse deletion disabled and links to the preview", async () => {
     const fetchMock = vi.fn(async () => Response.json([]));
     vi.stubGlobal("fetch", fetchMock);
     const router = mountLive("/items");
     expect(
-      (screen.getByRole("button", { name: "Edit item" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+      screen
+        .getByRole("link", { name: "Add item", exact: true })
+        .getAttribute("href"),
+    ).toBe("/items/new");
     expect(
       screen
         .getByRole("link", { name: "Open demo preview" })
@@ -167,11 +168,6 @@ describe("API-01 live collections", () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
-    await act(async () => router.navigate("/items/123/edit"));
-    expect(
-      screen.getByText("This screen is available in the demo preview."),
-    ).toBeTruthy();
-    expect(screen.queryByRole("textbox")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

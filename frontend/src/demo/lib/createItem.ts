@@ -29,6 +29,12 @@ export function createItem(
     price: values.price,
     serialNumber: values.serialNumber,
     unit: values.unit,
+    ...(values.manufacturerId === undefined
+      ? {}
+      : { manufacturerId: values.manufacturerId }),
+    ...(values.deviceTypeId === undefined
+      ? {}
+      : { deviceTypeId: values.deviceTypeId }),
     photographPath: null,
     nicknames: [...values.nicknames],
     locations: values.locations.map((location) => ({

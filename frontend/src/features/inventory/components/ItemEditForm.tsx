@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,12 +24,19 @@ import { useItemEditGuard } from "../hooks/useItemEditGuard";
 import { LocationList } from "./LocationList";
 import { Photograph } from "./Photograph";
 import "./ItemEditForm.css";
+import { ItemCatalogSelect } from "./ItemCatalogSelect";
+import type { ItemCatalogs } from "@/features/reference-data/reference.queries";
+import { ApiRequestError } from "@/shared/api/errors";
 
 export interface ItemEditFormProps {
+  readonly catalogs?: ItemCatalogs;
+  readonly catalogFeedback?: ReactNode;
+  readonly live?: boolean;
+  readonly onReview?: () => void;
   readonly item: ItemView;
   readonly warehouses?: readonly WarehouseView[];
   readonly overlay: boolean;
-  readonly onSave: (changes: ItemScalarChanges) => void;
+  readonly onSave: (changes: ItemScalarChanges) => void | Promise<void>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
   readonly onClose: () => void;
@@ -42,11 +50,17 @@ const fields = [
   { name: "price", label: "Price" },
   { name: "serialNumber", label: "Serial number" },
   { name: "unit", label: "Quantity unit" },
+  { name: "manufacturerId", label: "Manufacturer" },
+  { name: "deviceTypeId", label: "Device type" },
 ] as const;
 
 export function ItemEditForm({
   item,
   warehouses,
+  catalogs = { manufacturers: [], deviceTypes: [] },
+  catalogFeedback,
+  live = false,
+  onReview,
   overlay,
   onSave,
   onSaved,
@@ -56,8 +70,8 @@ export function ItemEditForm({
 }: ItemEditFormProps) {
   const [baseline, setBaseline] = useState(item);
   const schema = useMemo(
-    () => itemEditSchema(baseline.price),
-    [baseline.price],
+    () => itemEditSchema(baseline.price, baseline),
+    [baseline],
   );
   const {
     register,
@@ -77,6 +91,8 @@ export function ItemEditForm({
   const values = useWatch({ control });
   const [saveError, setSaveError] = useState<string | null>(null);
   const submitLock = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -84,7 +100,11 @@ export function ItemEditForm({
   const id = useId();
   const titleId = `${id}-title`;
   const protectedOperation =
-    isSubmitting || operation === "pending" || operation === "uncertain";
+    pending ||
+    uncertain ||
+    isSubmitting ||
+    operation === "pending" ||
+    operation === "uncertain";
   const { blocker, returnFocus, release } = useItemEditGuard(
     isDirty,
     protectedOperation,
@@ -127,17 +147,23 @@ export function ItemEditForm({
     if (submitLock.current || protectedOperation || !hasChanges) return;
     submitLock.current = true;
     try {
-      await handleSubmit((draft) => {
+      await handleSubmit(async (draft) => {
         const changes = buildItemChanges(draft, baseline);
         if (!Object.keys(changes).length) return;
         try {
-          onSave(changes);
-        } catch {
+          setPending(true);
+          await onSave(changes);
+        } catch (error) {
+          setUncertain(error instanceof ApiRequestError && error.uncertain);
           setSaveError(
-            "The changes could not be saved. Your entries have been kept. Review them and try again.",
+            error instanceof ApiRequestError
+              ? error.message
+              : "The changes could not be saved. Your entries have been kept. Review them and try again.",
           );
+          setPending(false);
           return;
         }
+        setPending(false);
         release();
         reset(draft);
         onSaved();
@@ -212,7 +238,7 @@ export function ItemEditForm({
         aria-busy={protectedOperation || undefined}
       >
         <div className="item-edit__body">
-          {overlay && (
+          {overlay && !live && (
             <p className="text-muted">Demo data — changes reset on reload</p>
           )}
           {stale && (
@@ -237,6 +263,11 @@ export function ItemEditForm({
           )}
           <fieldset className="item-edit__fields" disabled={protectedOperation}>
             <legend>Item information</legend>
+            {catalogFeedback && (
+              <section className="item-edit__catalogs">
+                {catalogFeedback}
+              </section>
+            )}
             {fields.map(({ name, label }) => {
               const hintId =
                 name === "price" || name === "unit"
@@ -244,24 +275,49 @@ export function ItemEditForm({
                   : undefined;
               const error = errors[name];
               return (
-                <div className="item-edit__field" key={name}>
+                <div
+                  className={`item-edit__field${name === "name" ? " item-edit__field--name" : ""}`}
+                  key={name}
+                >
                   <label htmlFor={`${id}-${name}`}>
                     {label}
                     {name === "name" ? " (required)" : " (optional)"}
                   </label>
-                  <input
-                    {...register(name)}
-                    id={`${id}-${name}`}
-                    type="text"
-                    required={name === "name"}
-                    inputMode={name === "price" ? "decimal" : undefined}
-                    aria-invalid={!!error}
-                    aria-describedby={
-                      [hintId, error ? `${id}-${name}-error` : null]
-                        .filter(Boolean)
-                        .join(" ") || undefined
-                    }
-                  />
+                  {name === "manufacturerId" || name === "deviceTypeId" ? (
+                    <ItemCatalogSelect
+                      {...register(name)}
+                      id={`${id}-${name}`}
+                      aria-invalid={!!error}
+                      aria-describedby={
+                        error ? `${id}-${name}-error` : undefined
+                      }
+                      currentValue={values[name] ?? ""}
+                      currentName={
+                        name === "manufacturerId"
+                          ? baseline.manufacturer
+                          : baseline.deviceType
+                      }
+                      options={
+                        name === "manufacturerId"
+                          ? catalogs.manufacturers
+                          : catalogs.deviceTypes
+                      }
+                    />
+                  ) : (
+                    <input
+                      {...register(name)}
+                      id={`${id}-${name}`}
+                      type="text"
+                      required={name === "name"}
+                      inputMode={name === "price" ? "decimal" : undefined}
+                      aria-invalid={!!error}
+                      aria-describedby={
+                        [hintId, error ? `${id}-${name}-error` : null]
+                          .filter(Boolean)
+                          .join(" ") || undefined
+                      }
+                    />
+                  )}
                   {name === "price" && (
                     <p id={hintId} className="text-muted">
                       Use a dot as the decimal separator.
@@ -351,7 +407,19 @@ export function ItemEditForm({
               {failure}
             </p>
           )}
-          {operation === "uncertain" && (
+          {uncertain && (
+            <button
+              className="form-button"
+              type="button"
+              onClick={() => {
+                release();
+                (onReview ?? onCancel)();
+              }}
+            >
+              Review inventory
+            </button>
+          )}
+          {(operation === "uncertain" || uncertain) && (
             <p className="item-edit__notice" role="status">
               The result could not be confirmed. Check the current record before
               retrying. Saving and leaving are unavailable until the outcome is
@@ -373,7 +441,7 @@ export function ItemEditForm({
               className="item-edit__primary"
               disabled={protectedOperation || !hasChanges}
             >
-              {isSubmitting || operation === "pending"
+              {pending || isSubmitting || operation === "pending"
                 ? "Saving…"
                 : "Save changes"}
             </button>
@@ -385,7 +453,9 @@ export function ItemEditForm({
                 ? "Save outcome needs review."
                 : !hasChanges
                   ? "No changes to save."
-                  : "Save changes to update this demo session."}
+                  : live
+                    ? "Save changes to update this item on the server."
+                    : "Save changes to update this demo session."}
           </p>
         </footer>
       </form>

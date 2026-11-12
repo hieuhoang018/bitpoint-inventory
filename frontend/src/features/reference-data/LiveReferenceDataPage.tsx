@@ -1,7 +1,8 @@
+import { referenceKeys, referenceListOptions } from "./reference.queries";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createReference, getReferences } from "@/shared/api/reference.api";
+import { createReference } from "@/shared/api/reference.api";
 import type {
   ReferenceCreateValues,
   ReferenceKind,
@@ -21,13 +22,8 @@ function Collection({
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const queryKey = ["reference-data", kind];
-  const query = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => getReferences(kind, signal),
-    retry: false,
-    staleTime: 30_000,
-  });
+  const queryKey = referenceKeys.list(kind);
+  const query = useQuery(referenceListOptions(kind));
   const [saved, setSaved] = useState(false);
   const create = useMutation({
     mutationFn: (values: ReferenceCreateValues) =>

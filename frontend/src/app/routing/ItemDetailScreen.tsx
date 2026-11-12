@@ -7,6 +7,8 @@ import { ItemView, WarehouseView } from "@/shared/model";
 type DetailView = "details" | "delete-confirmation";
 
 export interface ItemDetailScreenProps {
+  readonly live?: boolean;
+  readonly canDelete?: boolean;
   readonly itemId: string;
   readonly state: ItemDetailState;
   readonly warehouses: readonly WarehouseView[];
@@ -26,7 +28,9 @@ export interface ItemDetailScreenProps {
  * components and handlers.
  */
 export function ItemDetailScreen({
+  live = false,
   itemId,
+  canDelete = true,
   state,
   warehouses,
   overlay,
@@ -40,9 +44,8 @@ export function ItemDetailScreen({
   const [view, setView] = useState<DetailView>("details");
   const [error, setError] = useState<string | null>(null);
 
-  const item: ItemView | undefined = state.kind === "ready"
-    ? state.item
-    : undefined;
+  const item: ItemView | undefined =
+    state.kind === "ready" ? state.item : undefined;
 
   function confirmDelete() {
     if (!item) return;
@@ -56,11 +59,10 @@ export function ItemDetailScreen({
     setError("This item could not be deleted. It may already be absent.");
   }
 
-  
-
   // Item details content that's used as part of returnal later
   const content = (
     <ItemDetailsContent
+      live={live}
       itemId={itemId}
       state={state}
       warehouses={warehouses}
@@ -71,7 +73,7 @@ export function ItemDetailScreen({
       editHref={onEdit ? `/items/${itemId}/edit` : undefined}
       feedback={feedback}
       onDelete={
-        item
+        item && canDelete
           ? () => {
               setError(null);
               setView("delete-confirmation");
@@ -86,7 +88,12 @@ export function ItemDetailScreen({
       {overlay ? (
         <ModalDialog
           open
-          title={item?.name ?? (state.kind === "missing" ? "Item no longer exists" : "Item details")}
+          title={
+            item?.name ??
+            (state.kind === "missing"
+              ? "Item no longer exists"
+              : "Item details")
+          }
           titleId={titleId}
           busy={false}
           closePolicy="allow"
