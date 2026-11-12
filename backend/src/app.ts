@@ -5,8 +5,6 @@ import itemsRouter from "./routes/items.js";
 import warehouseRouter from "./routes/warehouses.js";
 import createImagesRouter from "./routes/images.js";
 
-import referenceDataRouter from "./routes/referenceData.js";
-
 const imagesFolderPath = process.env.IMAGES_FOLDER_PATH;
 
 if (!imagesFolderPath) {
@@ -19,7 +17,6 @@ app.use(cors());
 app.use(express.json());
 
 app.use("/api/health", healthRouter);
-app.use("/api", referenceDataRouter);
 app.use("/api/items", itemsRouter);
 app.use("/api/warehouses", warehouseRouter);
 app.use("/api/images", createImagesRouter(imagesFolderPath));

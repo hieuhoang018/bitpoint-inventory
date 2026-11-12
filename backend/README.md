@@ -69,28 +69,3 @@ If only the database reset is required, run only the command below. The reset wi
 ```sh
 npm run test:reset
 ```
-
-### Manufacturer and device-type catalogs
-
-After creating the existing item tables, run this additive migration once (safe to
-rerun). It uses `backend/.env`, preserves item records and copies existing nonblank
-manufacturer/device-type text into the new catalogs:
-
-```sh
-npm run db:migrate:references -w backend
-```
-
-The fresh database schema also includes these tables. Restart the backend to load
-the new routes. Both catalogs are independent lists with a required trimmed name;
-name uniqueness is case-insensitive. Existing item text fields remain unchanged.
-
-- `GET /api/manufacturers` and `GET /api/device-types`: `200`, `[{ id: string, name: string }]`.
-- `POST` to either collection with `{ "name": "Example" }`: `201`, `{ id: string, name: string }`.
-- Invalid/blank names return `400`; duplicate names return `409`.
-
-In the live frontend use **Manage manufacturers and device types** or open
-`/reference-data`. The item-form dropdown ticket can reuse these GET endpoints;
-no item foreign-key or dropdown migration is included here.
-
-The isolated route tests use mocked database queries and do not reset a database:
-`npx vitest run backend/src/test/unit/referenceData.test.ts` (from the repository root).

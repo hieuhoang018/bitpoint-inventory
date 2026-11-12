@@ -277,18 +277,19 @@ save. `onCancel` must navigate through a React Router data router so the shared
 unsaved-draft guard can run. An uncertain `ApiRequestError` blocks further saves
 until the user reviews the collection through `onReview` (defaults to `onCancel`).
 
-The preview remains UI-only. Live catalog APIs are described below. Catalogs are
-independent and names are unique ignoring case; item dropdown wiring is separate.
+The previews use isolated callbacks without API requests. Catalog creation in the
+live app depends on the backend team's existing APIs; this branch does not add
+backend routes, schemas, or migration commands.
 
-### Live catalog integration
+### Live catalog integration status
 
 The live app links to **Manage manufacturers and device types** (`/reference-data`).
-The page loads both collections from the backend and opens the same creation modals.
-Successful writes invalidate the corresponding TanStack Query collection. Duplicate
-names retain the form with an error; uncertain saves require reviewing the collection.
-A failed refresh does not turn a confirmed save into a failed save.
+Its frontend mutations and query refresh behavior are implemented, but its read
+adapter currently expects `{ id, name }`. Before using it with `develop`, adapt
+manufacturer responses from `{ manufacturer_id, name }` and device-type responses
+from `{ device_type_id, name }`. Name uniqueness and error responses follow the
+backend team's contract. Item dropdown wiring remains a separate ticket.
 
-Run `npm run db:migrate:references -w backend` before using these routes against an
-existing database, then restart the backend. Catalog creation is persistent; item
-form dropdown replacement remains a separate ticket. The `/screens.html` examples
-continue to use isolated preview callbacks without any API requests.
+No backend migration from this feature branch is required or supported. Use the
+backend team's database setup instructions. The `/screens.html` examples remain
+available independently of backend integration.
