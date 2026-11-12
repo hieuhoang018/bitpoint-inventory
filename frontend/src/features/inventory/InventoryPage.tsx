@@ -54,7 +54,11 @@ export function InventoryPage({
       />
 
       <InventorySummary
-        itemCount={allItems?.length ?? (countAvailable ? items.length : null)}
+        itemCount={
+          allItems === null
+            ? null
+            : (allItems?.length ?? (countAvailable ? items.length : null))
+        }
         warehouseCount={warehouses === undefined ? null : warehouses.length}
       />
 
