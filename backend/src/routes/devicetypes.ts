@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { pool } from "../database/db.js";
+import { isValidId } from "../common/common.js";
 
 const router = Router();
 
@@ -14,11 +15,11 @@ router.get("/", async (req: Request, res: Response) => {
   }
 });
 
-router.get("/:id", async (req: Request, res: Response) => {
+router.get("/:id", async (req: Request<{id: string}>, res: Response) => {
   const id = req.params.id;
 
   // validate id
-  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+  if (!isValidId(id)) {
     return res
       .status(400)
       .json({ error: "The ID is invalid. ID must be integer." });
@@ -52,6 +53,15 @@ router.post("/", async (req: Request, res: Response) => {
 
   const client = await pool.connect();
   try {
+    const existingDevice = await client.query(
+      "SELECT * FROM device_type WHERE name = $1", [name]
+    )
+    if (existingDevice.rows.length !== 0) {
+      return res.status(400).json({
+        error: "Device type with this name already exists."
+      });
+    }
+
     await client.query("INSERT INTO device_type (name) VALUES ($1)", [name]);
 
     res
@@ -65,12 +75,12 @@ router.post("/", async (req: Request, res: Response) => {
   }
 });
 
-router.patch("/:id", async (req: Request, res: Response) => {
+router.patch("/:id", async (req: Request<{id: string, name: string}>, res: Response) => {
   const { id } = req.params;
   const { name } = req.body;
 
   // validate ID
-  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+  if (!isValidId(id)) {
     return res.status(400).json({
       error: "The ID is invalid. ID must be integer.",
     });
@@ -113,6 +123,12 @@ router.patch("/:id", async (req: Request, res: Response) => {
 router.delete("/:id", async (req: Request, res: Response) => {
   const id = req.params.id;
 
+  if (!isValidId) {
+    return res.status(400).json({
+      error: "The ID is invalid. ID must be integer.",
+    });
+  }
+
   const client = await pool.connect();
   try {
     // check if exists
@@ -136,7 +152,7 @@ router.delete("/:id", async (req: Request, res: Response) => {
       .status(204)
       .json({ message: "The device type was successfully deleted." });
   } catch (error) {
-    // somethign went wrong with query
+    // something went wrong with query
 
     console.error(error);
 
