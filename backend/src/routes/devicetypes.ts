@@ -62,11 +62,11 @@ router.post("/", async (req: Request, res: Response) => {
       });
     }
 
-    await client.query("INSERT INTO device_type (name) VALUES ($1)", [name]);
+    const result = await client.query("INSERT INTO device_type (name) VALUES ($1) RETURNING device_type_id, name" , [name]);
 
     res
       .status(201)
-      .json({ message: "The device type was successfully created." });
+      .json(result.rows[0]);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Internal server error" });
@@ -120,10 +120,10 @@ router.patch("/:id", async (req: Request<{id: string, name: string}>, res: Respo
   }
 });
 
-router.delete("/:id", async (req: Request, res: Response) => {
+router.delete("/:id", async (req: Request<{id: string}>, res: Response) => {
   const id = req.params.id;
 
-  if (!isValidId) {
+  if (!isValidId(id)) {
     return res.status(400).json({
       error: "The ID is invalid. ID must be integer.",
     });
@@ -152,7 +152,15 @@ router.delete("/:id", async (req: Request, res: Response) => {
       .status(204)
       .json({ message: "The device type was successfully deleted." });
   } catch (error) {
-    // something went wrong with query
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "23503"
+    ) {
+      return res.status(409).json({
+        error: "Cannot delete device type because it is referenced by existing items.",
+      });
+    }
 
     console.error(error);
 

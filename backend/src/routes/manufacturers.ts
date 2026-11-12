@@ -62,11 +62,11 @@ router.post("/", async (req: Request, res: Response) => {
       });
     }
 
-    await client.query("INSERT INTO manufacturer (name) VALUES ($1)", [name]);
+    const result = await client.query("INSERT INTO manufacturer (name) VALUES ($1) RETURNING manufacturer_id, name", [name]);
 
     res
       .status(201)
-      .json({ message: "The manufacturer was successfully created." });
+      .json(result.rows[0]);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Internal server error" });
@@ -152,7 +152,15 @@ router.delete("/:id", async (req: Request<{id: string}>, res: Response) => {
       .status(204)
       .json({ message: "The manufacturer was successfully deleted." });
   } catch (error) {
-    // somethign went wrong with query
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "23503"
+    ) {
+      return res.status(409).json({
+        error: "Cannot delete manufacturer because it is referenced by existing items.",
+      });
+    }
 
     console.error(error);
 
