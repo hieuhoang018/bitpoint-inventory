@@ -281,15 +281,31 @@ The previews use isolated callbacks without API requests. Catalog creation in th
 live app depends on the backend team's existing APIs; this branch does not add
 backend routes, schemas, or migration commands.
 
-### Live catalog integration status
+### Live catalog integration
 
 The live app links to **Manage manufacturers and device types** (`/reference-data`).
-Its frontend mutations and query refresh behavior are implemented, but its read
-adapter currently expects `{ id, name }`. Before using it with `develop`, adapt
-manufacturer responses from `{ manufacturer_id, name }` and device-type responses
-from `{ device_type_id, name }`. Name uniqueness and error responses follow the
-backend team's contract. Item dropdown wiring remains a separate ticket.
+It uses the backend team's existing endpoints on `develop`:
 
-No backend migration from this feature branch is required or supported. Use the
-backend team's database setup instructions. The `/screens.html` examples remain
-available independently of backend integration.
+| Operation            | Endpoint                                 | Response                      |
+| -------------------- | ---------------------------------------- | ----------------------------- |
+| List manufacturers   | `GET /api/manufacturers`                 | `[{ manufacturer_id, name }]` |
+| List device types    | `GET /api/device-types`                  | `[{ device_type_id, name }]`  |
+| Create either record | `POST` to its collection with `{ name }` | `201` acknowledgement         |
+
+The frontend maps resource-specific IDs to internal string IDs and displays names.
+Successful creation refreshes the corresponding list. A rejected save retains the
+draft; an uncertain outcome requires reviewing the collection before another save.
+The backend currently returns `500` for some constraint violations, so the frontend
+does not guess that a server error means a duplicate name. A failed list refresh
+remains separate from a confirmed save.
+
+Run the backend from a **separate checkout of `develop`** on port 3000 using the
+backend team's database setup/configuration. Run this branch's frontend with
+`npm run dev -w frontend`; Vite forwards `/api` to `http://localhost:3000`.
+This feature branch does not add or modify backend files. Its older bundled backend
+snapshot does not contain the catalog endpoints, so running that snapshot will
+return 404 for these requests.
+
+No backend migration from this feature branch is required or supported. Item
+form dropdown wiring remains a separate ticket. The `/screens.html` examples use
+isolated preview callbacks and make no API requests.
