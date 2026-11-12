@@ -1,31 +1,24 @@
 import { Navigate, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ItemDetailRoute } from "./routing/ItemDetailRoute";
-import { LiveInventoryPage } from "@/features/inventory/LiveInventoryPage";
 import { warehouseKeys } from "@/features/warehouses/warehouse.keys";
-import { useState } from "react";
 import { AppShell } from "@/shared/ui";
-import { FallbackPage } from "./FallbackPage";
 import { getPageMeta } from "./pageMeta";
 import { matchAppRoute } from "./routing/routes";
 import { useLiveInventory } from "./useLiveInventory";
 import { useRouteFocus } from "./useRouteFocus";
 import { useItemDetailNavigation } from "./routing/useItemDetailNavigation";
-import { LiveWarehousesPage } from "@/features/warehouses/LiveWarehousesPage";
 import { LiveWarehouseFormRoute } from "@/features/warehouses/LiveWarehouseFormRoute";
 import  { LiveAppRoutes } from "./routing/LiveAppRoutes";
 import "@/shared/ui/FormModal/forms.css";
 import "./App.css";
 import { useNotice } from "./useNotice";
-import { FormRoute } from "./routing/FormRoute";
-import { ItemEditRoute } from "./routing/ItemEditRoute";
 import { LiveItemEditFormRoute } from "./routing/LiveItemEditRoute";
 
 /** Live resources stay mounted while warehouse modals open and close. */
 export function LiveApp() {
   const data = useLiveInventory();
   const client = useQueryClient();
-  const navigate = useNavigate();
 
   const { location, origin, backgroundLocation, openItem, openForm, closeItem, editItem, returnToDetail, returnAfterDelete } = useItemDetailNavigation();
   
@@ -70,7 +63,8 @@ export function LiveApp() {
     </div>
   );
 
-  function savedItem() {
+  async function savedItem() {
+    await data.items.refetch();
     showNotice("Item changed.");
     returnToDetail?.();
   }
@@ -125,8 +119,8 @@ export function LiveApp() {
           onClose={closeItem}
           onEdit={editItem}
           feedback={feedback}
-          onDelete={() => {
-            data.items.retry();
+          onDelete={async () => {
+            await data.items.refetch();
             returnAfterDelete();
           }}
         />
@@ -145,71 +139,3 @@ export function LiveApp() {
       </AppShell>
   );
 }
-
-/*
-{notice && (
-        <div className="panel stack" role="status">
-          <p>
-            {notice}{" "}
-            {data.warehouses.isError
-              ? "Your warehouse was saved, but the refreshed list could not be loaded. Use Retry below."
-              : "Changes are saved to the server."}
-          </p>
-          <button
-            type="button"
-            className="form-button"
-            onClick={() => setNotice("")}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-      {pageRoute.name === "warehouses" ? (
-        <LiveWarehousesPage
-          collection={data.warehouses}
-          onOpenForm={openForm}
-        />
-      ) : pageRoute.name === "items" ? (
-        <LiveInventoryPage
-          items={data.items}
-          warehouses={data.warehouses}
-          openItem={openItem}
-          getItemHref={getItemHref}
-        />
-      ) : pageRoute.name === "item-detail" ? (
-        <ItemDetailRoute
-          itemId={pageRoute.itemId}
-          onClose={() => navigate("/items")}
-          onEdit={editItem}
-          onDelete={() =>  {
-            data.items.retry();
-            navigate("/items");
-          }}
-        />
-      ) : (
-        <FallbackPage
-          title={pageMeta.title}
-          description={
-            pageMeta.description ??
-            "This screen is available in the demo preview."
-          }
-        />
-      )}
-      {formOpen && (
-        <LiveWarehouseFormRoute
-          key={location.pathname}
-          warehouseId={
-            route.name === "warehouse-edit" ? route.warehouseId : undefined
-          }
-          onClose={closeItem}
-          onReview={() => {
-            void client.invalidateQueries({ queryKey: warehouseKeys.all });
-            closeItem();
-          }}
-          onSaved={(message) => {
-            setNotice(message);
-            closeItem();
-          }}
-        />
-      )}
-    </AppShell>*/
