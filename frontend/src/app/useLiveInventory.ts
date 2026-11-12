@@ -4,7 +4,7 @@ import { useItem } from "@/features/items/hooks/useItem";
 
 /** Independent reads; failure or retry of one collection does not reset the other. */
 export function useLiveInventory() {
-  const items = useCollection("/api/items");
+  const items = useCollection("/items");
   const warehouses = useWarehouses();
   return { items, warehouses };
 }
