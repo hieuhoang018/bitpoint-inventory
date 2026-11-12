@@ -1,4 +1,5 @@
-import { Navigate, useNavigate } from "react-router";
+import { LiveReferenceDataPage } from "@/features/reference-data/LiveReferenceDataPage";
+import { Link, Navigate, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ItemDetailRoute } from "./routing/ItemDetailRoute";
 import { LiveInventoryPage } from "@/features/inventory/LiveInventoryPage";
@@ -47,6 +48,9 @@ export function LiveApp() {
         Live data — connected to the backend.{" "}
         <a href="/demo.html">Open demo preview</a>
       </p>
+      <p>
+        <Link to="/reference-data">Manage manufacturers and device types</Link>
+      </p>
       {notice && (
         <div className="panel stack" role="status">
           <p>
@@ -64,7 +68,9 @@ export function LiveApp() {
           </button>
         </div>
       )}
-      {pageRoute.name === "warehouses" ? (
+      {pageRoute.name === "reference-data" ? (
+        <LiveReferenceDataPage />
+      ) : pageRoute.name === "warehouses" ? (
         <LiveWarehousesPage
           collection={data.warehouses}
           onOpenForm={openForm}

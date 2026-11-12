@@ -277,5 +277,18 @@ save. `onCancel` must navigate through a React Router data router so the shared
 unsaved-draft guard can run. An uncertain `ApiRequestError` blocks further saves
 until the user reviews the collection through `onReview` (defaults to `onCancel`).
 
-This is create-form UI only. Separate resource APIs, duplicate-name rules,
-manufacturer/device-type relationships, and item dropdown wiring remain pending.
+The preview remains UI-only. Live catalog APIs are described below. Catalogs are
+independent and names are unique ignoring case; item dropdown wiring is separate.
+
+### Live catalog integration
+
+The live app links to **Manage manufacturers and device types** (`/reference-data`).
+The page loads both collections from the backend and opens the same creation modals.
+Successful writes invalidate the corresponding TanStack Query collection. Duplicate
+names retain the form with an error; uncertain saves require reviewing the collection.
+A failed refresh does not turn a confirmed save into a failed save.
+
+Run `npm run db:migrate:references -w backend` before using these routes against an
+existing database, then restart the backend. Catalog creation is persistent; item
+form dropdown replacement remains a separate ticket. The `/screens.html` examples
+continue to use isolated preview callbacks without any API requests.

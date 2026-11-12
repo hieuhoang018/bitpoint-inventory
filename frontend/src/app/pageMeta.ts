@@ -8,6 +8,8 @@ export interface PageMeta {
 
 export function getPageMeta(route: AppRoute): PageMeta {
   switch (route.name) {
+    case "reference-data":
+      return { title: "Manufacturers and device types" };
     case "root":
     case "items":
       return { title: "All items" };

@@ -1,7 +1,11 @@
 import { useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import {
+  referenceCreateSchema as nameSchema,
+  type ReferenceCreateValues,
+} from "@/shared/utils/schemas/reference.schema";
+export type { ReferenceCreateValues } from "@/shared/utils/schemas/reference.schema";
 import { ApiRequestError } from "@/shared/api/errors";
 import { FormModal } from "@/shared/ui/FormModal/FormModal";
 import {
@@ -12,10 +16,6 @@ import {
 } from "@/shared/ui/FormModal/FormFields";
 import { useFormExit } from "@/shared/ui/FormModal/useFormExit";
 
-const nameSchema = z.object({
-  name: z.string().trim().min(1, "Enter a name."),
-});
-export type ReferenceCreateValues = z.output<typeof nameSchema>;
 export interface ReferenceCreateModalProps {
   readonly onSave: (values: ReferenceCreateValues) => Promise<void>;
   readonly onSaved: () => void;

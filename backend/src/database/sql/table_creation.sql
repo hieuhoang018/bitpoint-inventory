@@ -43,3 +43,14 @@ CREATE TABLE item_image (
     image_path VARCHAR NOT NULL,
     PRIMARY KEY (item_id, image_path)
 );
+
+CREATE TABLE manufacturer (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR NOT NULL CHECK (name = btrim(name) AND length(name) > 0)
+);
+CREATE UNIQUE INDEX manufacturer_name_unique ON manufacturer (lower(name));
+CREATE TABLE device_type (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR NOT NULL CHECK (name = btrim(name) AND length(name) > 0)
+);
+CREATE UNIQUE INDEX device_type_name_unique ON device_type (lower(name));
