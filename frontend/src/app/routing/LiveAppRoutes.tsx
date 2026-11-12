@@ -47,26 +47,25 @@ export function LiveAppRoutes({
 
   let decodedItems: readonly ItemView[] = [];
   let itemStatus: StatusPanelProps | undefined;
-
-  // change when items are finished
-  if (itemCollection.state.phase === "loading") {
+  
+  if (itemCollection.isPending) {
     itemStatus = {
       kind: "loading",
       label: "Loading items",
-      variant: "list",
+      variant: "list"
     };
-  } else if (itemCollection.state.phase === "error") {
+  } else if (itemCollection.isError) {
     itemStatus = {
       kind: "error",
       title: "Unable to load items",
-      failure: itemCollection.state.error,
-      onRetry: itemCollection.retry,
-      retrying: false,
-      stale: false,
+      failure: itemCollection.error.failure,
+      onRetry: () => void itemCollection.refetch(),
+      retrying: itemCollection.isFetching,
+      stale: false
     };
   } else {
     try {
-      decodedItems = decodeInventoryItems(itemCollection.state.data);
+      decodedItems = decodeInventoryItems(itemCollection.data);
     } catch {
       itemStatus = {
         kind: "error",
@@ -75,11 +74,12 @@ export function LiveAppRoutes({
           kind: "decode",
           operation: "GET /api/items",
           fieldPath: null,
-          userMessage: "The items response contained invalid records. Try loading it again.",
+          userMessage:
+            "The items response contained invalid records. Try loading it again.",
         },
-        onRetry: itemCollection.retry,
-        retrying: false,
-        stale: false,
+        onRetry: () => void itemCollection.refetch(),
+        retrying: itemCollection.isFetching,
+        stale: false
       };
     }
   }
@@ -111,8 +111,8 @@ export function LiveAppRoutes({
                     <button
                         type="button"
                         className="form-button"
-                        onClick={itemCollection.retry}
-                        disabled={itemCollection.state.phase === "loading"}
+                        onClick={() => void itemCollection.refetch()}
+                        disabled={itemCollection.isFetching}
                         >
                         Refresh inventory
                     </button>
