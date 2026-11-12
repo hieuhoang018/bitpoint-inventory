@@ -1,55 +1,41 @@
 import type { WarehousesQuery } from "@/features/warehouses/useWarehouses";
 import { warehouseQueryStatus } from "@/features/warehouses/lib/warehouseQueryStatus";
-import type { ApiFailure, ItemView } from "@/shared/model";
-import type { useCollection } from "@/shared/api/useCollection";
 import { StatusPanel, type StatusPanelProps } from "@/shared/ui";
-import { InventoryPageContainer } from "./InventoryPageContainer";
-import { decodeInventoryItems } from "./api/inventoryRead";
+import { InventorySearchResults } from "./InventoryPageContainer";
+import { useInventorySearch } from "./hooks/useInventorySearch";
+import {
+  useInventoryItems,
+  type InventoryItemsQuery,
+} from "./hooks/useInventoryItems";
+import { inventoryQueryStatus } from "./lib/inventoryQueryStatus";
 
-type Collection = ReturnType<typeof useCollection>;
-
-const decodeFailure = (resource: string): ApiFailure => ({
-  kind: "decode",
-  operation: `GET /api/${resource}`,
-  fieldPath: null,
-  userMessage: `The ${resource} response contained invalid records. Try loading it again.`,
-});
-
-/** Read adapters own record validation; the existing container owns URL criteria. */
+/** The complete snapshot supplies options/totals; the active query supplies matches. */
 export function LiveInventoryPage({
   items: collection,
   warehouses: warehouseCollection,
 }: {
-  readonly items: Collection;
+  readonly items: InventoryItemsQuery;
   readonly warehouses: WarehousesQuery;
 }) {
-  let items: readonly ItemView[] = [];
-  let status: StatusPanelProps | undefined;
-  let itemFailure: ApiFailure | undefined;
-  if (collection.state.phase === "loading") {
-    status = { kind: "loading", label: "Loading items", variant: "list" };
-  } else if (collection.state.phase === "error") {
-    itemFailure = collection.state.error;
-  } else {
-    try {
-      items = decodeInventoryItems(collection.state.data);
-    } catch {
-      itemFailure = decodeFailure("items");
-    }
-  }
-  if (itemFailure) {
-    status = {
-      kind: "error",
-      title: "Unable to load items",
-      failure: itemFailure,
-      onRetry: collection.retry,
-      retrying: false,
-      stale: false,
-    };
-  }
-
-  const warehouses = warehouseCollection.data;
+  const search = useInventorySearch(undefined, true);
+  const results = useInventoryItems(
+    search.committedMode,
+    search.committedQuery,
+  );
+  const searching = search.committedQuery !== "";
+  const status: StatusPanelProps | undefined = search.isSearchPending
+    ? { kind: "loading", label: "Waiting to search", variant: "list" }
+    : inventoryQueryStatus(results, searching);
   const warehouseStatus = warehouseQueryStatus(warehouseCollection, "list");
+  const snapshotStatus = searching
+    ? inventoryQueryStatus(collection)
+    : undefined;
+
+  function refresh() {
+    void collection.refetch();
+    // Empty search already observes the same list request/cache entry.
+    if (searching) void results.refetch();
+  }
 
   return (
     <>
@@ -58,18 +44,30 @@ export function LiveInventoryPage({
           <StatusPanel {...warehouseStatus} />
         </section>
       )}
+      {snapshotStatus && (
+        <section aria-label="Inventory totals and filter options">
+          <StatusPanel {...snapshotStatus} />
+        </section>
+      )}
       <section aria-label="Items data">
-        <InventoryPageContainer
-          items={items}
-          warehouses={warehouses}
+        <InventorySearchResults
+          live
+          searchState={search}
+          items={results.data ?? []}
+          allItems={collection.data ?? null}
+          warehouses={warehouseCollection.data}
           status={status}
           actions={
             <div className="stack">
               <button
                 type="button"
                 className="form-button"
-                onClick={collection.retry}
-                disabled={collection.state.phase === "loading"}
+                onClick={refresh}
+                disabled={
+                  collection.isFetching ||
+                  results.isFetching ||
+                  search.isSearchPending
+                }
               >
                 Refresh inventory
               </button>

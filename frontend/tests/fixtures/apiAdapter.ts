@@ -6,7 +6,7 @@ import { api } from "../../src/shared/api/client";
 
 /** Existing HTTP fixtures feed Axios at its adapter boundary, never production code. */
 export const fixtureAdapter: AxiosAdapter = async (config) => {
-  const response = await fetch(`${config.baseURL ?? ""}${config.url}`, {
+  const response = await fetch(api.getUri(config), {
     method: config.method?.toUpperCase(),
     body: config.data,
     signal: config.signal as AbortSignal,

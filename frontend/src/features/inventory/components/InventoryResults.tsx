@@ -14,7 +14,7 @@ export interface InventoryResultsProps {
   /** Distinct results, each containing its relevant locations only. */
   readonly items: readonly ItemView[];
   /** Complete collection for global emptiness and other-location links. */
-  readonly allItems?: readonly ItemView[];
+  readonly allItems?: readonly ItemView[] | null;
   readonly warehouses?: readonly WarehouseView[];
   readonly status?: StatusPanelProps;
   readonly search?: InventorySearchPresentation;

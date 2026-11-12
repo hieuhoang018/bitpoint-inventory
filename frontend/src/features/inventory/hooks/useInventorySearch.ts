@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigationType } from "react-router";
 import { useInventoryQueryState } from "./useInventoryQueryState";
 
-/** Search drafts stay local until Enter; filters are committed router state. */
-export function useInventorySearch(fixedWarehouseId?: string) {
+/** Demo drafts submit locally; live URL input commits to a request key after 300 ms. */
+export function useInventorySearch(fixedWarehouseId?: string, live = false) {
   const {
     q,
     searchMode,
@@ -13,11 +14,45 @@ export function useInventorySearch(fixedWarehouseId?: string) {
     sort,
     update,
   } = useInventoryQueryState(fixedWarehouseId);
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const [keyword, setKeyword] = useState(q);
   const [syncedQ, setSyncedQ] = useState(q);
   if (q !== syncedQ) {
     setKeyword(q);
     setSyncedQ(q);
+  }
+
+  const term = q.trim();
+  const requestMode = term ? searchMode : "all";
+  const [committed, setCommitted] = useState({
+    query: term,
+    mode: requestMode,
+  });
+  const [routeKey, setRouteKey] = useState(location.key);
+  // History restores its saved criteria immediately; clearing observes the list key.
+  if (live && routeKey !== location.key) {
+    setRouteKey(location.key);
+    if (navigationType === "POP" || !term)
+      setCommitted({ query: term, mode: requestMode });
+  }
+  const isSearchPending =
+    live && (committed.query !== term || committed.mode !== requestMode);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!isSearchPending) return;
+    timer.current = setTimeout(() => {
+      setCommitted({ query: term, mode: requestMode });
+      timer.current = null;
+    }, 300);
+    return () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    };
+  }, [isSearchPending, term, requestMode]);
+
+  function changeKeyword(value: string) {
+    if (live) update({ q: value }, true);
+    else setKeyword(value);
   }
 
   const clearedLocations = {
@@ -32,15 +67,18 @@ export function useInventorySearch(fixedWarehouseId?: string) {
   }
 
   return {
-    keyword,
+    keyword: live ? q : keyword,
     query: q,
     mode: searchMode,
+    committedQuery: live ? committed.query : q,
+    committedMode: live ? committed.mode : searchMode,
+    isSearchPending,
     warehouseId,
     shelfRow,
     shelfBay,
     shelfLocation,
     sort,
-    setKeyword,
+    setKeyword: changeKeyword,
     setWarehouseId: (value: string | null) =>
       update({ ...clearedLocations, warehouseId: fixedWarehouseId ?? value }),
     setShelfRow: (value: string | null) =>
@@ -50,9 +88,14 @@ export function useInventorySearch(fixedWarehouseId?: string) {
     setShelfLocation: (value: string | null) =>
       update({ shelfLocation: value }),
     setSort: (value: typeof sort) => update({ sort: value }),
-    setMode: (value: typeof searchMode) => update({ searchMode: value }),
-    handleCommit: () => update({ q: keyword, searchMode }),
-    handleClearInput: () => setKeyword(""),
+    setMode: (value: typeof searchMode) => update({ searchMode: value }, live),
+    handleCommit: () => {
+      if (live) {
+        if (timer.current !== null) clearTimeout(timer.current);
+        setCommitted({ query: term, mode: requestMode });
+      } else update({ q: keyword, searchMode });
+    },
+    handleClearInput: () => changeKeyword(""),
     handleClearSearch: () => {
       setKeyword("");
       update({ q: "" });
@@ -66,3 +109,5 @@ export function useInventorySearch(fixedWarehouseId?: string) {
     handleClearAll,
   };
 }
+
+export type InventorySearchState = ReturnType<typeof useInventorySearch>;
