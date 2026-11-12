@@ -32,13 +32,14 @@ export function LiveInventoryPage({
   let items: readonly ItemView[] = [];
   let status: StatusPanelProps | undefined;
   let itemFailure: ApiFailure | undefined;
-  if (collection.state.phase === "loading") {
+
+  if (collection.isPending) {
     status = { kind: "loading", label: "Loading items", variant: "list" };
-  } else if (collection.state.phase === "error") {
-    itemFailure = collection.state.error;
+  } else if (collection.isError) {
+    itemFailure = collection.error.failure;
   } else {
     try {
-      items = decodeInventoryItems(collection.state.data);
+      items = decodeInventoryItems(collection.data);
     } catch {
       itemFailure = decodeFailure("items");
     }
@@ -48,8 +49,8 @@ export function LiveInventoryPage({
       kind: "error",
       title: "Unable to load items",
       failure: itemFailure,
-      onRetry: collection.retry,
-      retrying: false,
+      onRetry: () => void collection.refetch(),
+      retrying: collection.isFetching,
       stale: false,
     };
   }
@@ -74,8 +75,10 @@ export function LiveInventoryPage({
               <button
                 type="button"
                 className="form-button"
-                onClick={collection.retry}
-                disabled={collection.state.phase === "loading"}
+                onClick={() => {
+                  void collection.refetch();
+                }}
+                disabled={collection.isFetching}
               >
                 Refresh inventory
               </button>
