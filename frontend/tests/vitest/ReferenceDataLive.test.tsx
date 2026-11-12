@@ -33,15 +33,20 @@ it.each(["manufacturer", "device type"])(
   "creates and refreshes live %s records",
   async (resource) => {
     const restore = installFixtureAdapter();
-    const records: { id: string; name: string }[] = [];
+    const records: Record<string, string>[] = [];
     const path = resource === "manufacturer" ? "manufacturers" : "device-types";
+    const idField =
+      resource === "manufacturer" ? "manufacturer_id" : "device_type_id";
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string, init?: RequestInit) => {
         if (url === `/api/${path}` && init?.method === "POST") {
           const { name } = JSON.parse(String(init.body));
-          records.push({ id: "1", name });
-          return Response.json(records[0], { status: 201 });
+          records.push({ [idField]: "1", name });
+          return Response.json(
+            { message: "Successfully created." },
+            { status: 201 },
+          );
         }
         if (url === `/api/${path}`) return Response.json(records);
         return Response.json([]);
@@ -66,7 +71,7 @@ it.each(["manufacturer", "device type"])(
       );
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await screen.findByText("New name");
-      expect(records).toEqual([{ id: "1", name: "New name" }]);
+      expect(records).toEqual([{ [idField]: "1", name: "New name" }]);
     } finally {
       restore();
       vi.unstubAllGlobals();
@@ -90,7 +95,7 @@ it("keeps a confirmed save successful when refreshing fails, then retries only t
         }
         if (saved && failRefresh) return new Response(null, { status: 503 });
         return Response.json(
-          saved ? [{ id: "1", name: "Persisted name" }] : [],
+          saved ? [{ manufacturer_id: "1", name: "Persisted name" }] : [],
         );
       }
       return Response.json([]);
@@ -121,6 +126,94 @@ it("keeps a confirmed save successful when refreshing fails, then retries only t
       screen.getByRole("button", { name: "Retry manufacturers" }),
     );
     await screen.findByText("Persisted name");
+    expect(writes).toBe(1);
+  } finally {
+    restore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("retries a failed catalog independently without calling it an empty collection", async () => {
+  const restore = installFixtureAdapter();
+  let fail = true;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/manufacturers")
+        return fail
+          ? new Response(null, { status: 503 })
+          : Response.json([{ manufacturer_id: "1", name: "Recovered maker" }]);
+      if (url === "/api/device-types")
+        return Response.json([{ device_type_id: "2", name: "Existing type" }]);
+      return Response.json([]);
+    }),
+  );
+  try {
+    const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
+      initialEntries: ["/reference-data"],
+    });
+    render(<RouterProvider router={router} />, { wrapper: queryWrapper() });
+    await screen.findByText("Could not load manufacturers.");
+    await screen.findByText("Existing type");
+    expect(screen.queryByText("No manufacturers yet.")).toBeNull();
+    fail = false;
+    fireEvent.click(
+      screen.getByRole("button", { name: "Retry manufacturers" }),
+    );
+    await screen.findByText("Recovered maker");
+    expect(screen.queryByText("Could not load manufacturers.")).toBeNull();
+  } finally {
+    restore();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("preserves the draft and blocks another POST after develop returns a server-side write failure", async () => {
+  const restore = installFixtureAdapter();
+  let writes = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/manufacturers" && init?.method === "POST") {
+        writes++;
+        return Response.json(
+          { error: "Internal server error" },
+          { status: 500 },
+        );
+      }
+      return Response.json([]);
+    }),
+  );
+  try {
+    const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
+      initialEntries: ["/reference-data"],
+    });
+    render(<RouterProvider router={router} />, { wrapper: queryWrapper() });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add manufacturer", exact: true }),
+    );
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Kept draft" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save manufacturer", exact: true }),
+    );
+    await screen.findByRole("button", { name: "Review collection" });
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(
+      "Kept draft",
+    );
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Save manufacturer",
+          exact: true,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    expect(writes).toBe(1);
+    expect(screen.queryByText(/created and saved to the server/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Review collection" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(writes).toBe(1);
   } finally {
     restore();

@@ -280,21 +280,39 @@ save. `onCancel` must navigate through a React Router data router so the shared
 unsaved-draft guard can run. An uncertain `ApiRequestError` blocks further saves
 until the user reviews the collection through `onReview` (defaults to `onCancel`).
 
-The preview remains UI-only. Live catalog APIs are described below. Catalogs are
-independent and names are unique ignoring case; item dropdown wiring is separate.
+The previews use isolated callbacks without API requests. Catalog creation in the
+live app depends on the backend team's existing APIs; this branch does not add
+backend routes, schemas, or migration commands.
 
 ### Live catalog integration
 
 The live app links to **Manage manufacturers and device types** (`/reference-data`).
-The page loads both collections from the backend and opens the same creation modals.
-Successful writes invalidate the corresponding TanStack Query collection. Duplicate
-names retain the form with an error; uncertain saves require reviewing the collection.
-A failed refresh does not turn a confirmed save into a failed save.
+It uses the backend team's existing endpoints on `develop`:
 
-Run `npm run db:migrate:references -w backend` before using these routes against an
-existing database, then restart the backend. Catalog creation is persistent; item
-form dropdown replacement remains a separate ticket. The `/screens.html` examples
-continue to use isolated preview callbacks without any API requests.
+| Operation            | Endpoint                                 | Response                      |
+| -------------------- | ---------------------------------------- | ----------------------------- |
+| List manufacturers   | `GET /api/manufacturers`                 | `[{ manufacturer_id, name }]` |
+| List device types    | `GET /api/device-types`                  | `[{ device_type_id, name }]`  |
+| Create either record | `POST` to its collection with `{ name }` | `201` acknowledgement         |
+
+The frontend maps resource-specific IDs to internal string IDs and displays names.
+Successful creation refreshes the corresponding list. A rejected save retains the
+draft; an uncertain outcome requires reviewing the collection before another save.
+The backend currently returns `500` for some constraint violations, so the frontend
+does not guess that a server error means a duplicate name. A failed list refresh
+remains separate from a confirmed save.
+
+Run the backend from a **separate checkout of `develop`** on port 3000 using the
+backend team's database setup/configuration. Run this branch's frontend with
+`npm run dev -w frontend`; Vite forwards `/api` to `http://localhost:3000`.
+This feature branch does not add or modify backend files. Its older bundled backend
+snapshot does not contain the catalog endpoints, so running that snapshot will
+return 404 for these requests.
+
+No backend migration from this feature branch is required or supported. Item
+form dropdown wiring remains a separate ticket. The `/screens.html` examples use
+isolated preview callbacks and make no API requests.
+
 ### Live backend search
 
 The search API functions and query options live in `src/features/inventory/api/`.
