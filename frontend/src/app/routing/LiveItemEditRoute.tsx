@@ -27,18 +27,22 @@ export function LiveItemEditFormRoute({
   const update = useUpdateItem();
 
   const item = useMemo(() => {
-    if (collection.state.phase !== "ready") return undefined;
+    if (!collection.data) return undefined;
 
-    return decodeInventoryItems(collection.state.data).find(
-      (record) => record.id === itemId,
-    );
-  }, [collection.state, itemId]);
+    try {
+      return decodeInventoryItems(collection.data).find(
+        (record) => record.id === itemId
+      );
+    } catch {
+      return undefined;
+    }
+  }, [collection.data, itemId]);
 
-  if (collection.state.phase === "loading") {
+  if (collection.isPending) {
     return <p>Loading item...</p>;
   }
 
-  if (collection.state.phase === "error") {
+  if (collection.isError) {
     return (
       <ModalDialog
         open
@@ -50,7 +54,7 @@ export function LiveItemEditFormRoute({
       >
         <h2 id={titleId}>Unable to load item</h2>
         <p>The item could not be loaded. Please try again.</p>
-        <button type="button" onClick={() => collection.retry()}>
+        <button type="button" onClick={() => void collection.refetch()}>
           Retry
         </button>
         <button type="button" onClick={onClose}>
