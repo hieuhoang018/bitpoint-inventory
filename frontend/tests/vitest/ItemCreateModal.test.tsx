@@ -40,6 +40,10 @@ function mountForm(warehouses = demoWarehouses) {
       path: "/",
       element: (
         <ItemCreateModal
+          catalogs={{
+            manufacturers: [{ id: "1", name: "Maker" }],
+            deviceTypes: [{ id: "2", name: "Laptop" }],
+          }}
           warehouses={warehouses}
           items={[]}
           onSave={onSave}
@@ -85,16 +89,16 @@ it("collects both required serial metadata fields and keeps the draft after vali
     ).toBe("true");
   });
   expect(onSave).not.toHaveBeenCalled();
-  fill("Manufacturer", "Maker");
-  fill("Device type", "Laptop");
+  fill("Manufacturer", "1");
+  fill("Device type", "2");
   fireEvent.click(screen.getByRole("button", { name: "Save item" }));
 
   await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   expect(buildItemCreatePayload(onSave.mock.calls[0][0])).toMatchObject({
     name: "Laptop",
     serialNumber: "SN-001",
-    manufacturer: "Maker",
-    deviceType: "Laptop",
+    manufacturerId: 1,
+    deviceTypeId: 2,
   });
 });
 

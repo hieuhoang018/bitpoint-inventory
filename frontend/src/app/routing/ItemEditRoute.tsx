@@ -1,3 +1,4 @@
+import { demoItemCatalogs } from "@/demo/catalogs";
 import { useId } from "react";
 import { useDemoInventory } from "@/demo/useDemoInventory";
 import { ItemEditForm } from "@/features/inventory";
@@ -47,6 +48,7 @@ export function ItemEditRoute({
 
   return (
     <ItemEditForm
+      catalogs={demoItemCatalogs}
       key={itemId}
       item={item}
       warehouses={warehouses}

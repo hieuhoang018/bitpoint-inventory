@@ -23,6 +23,12 @@ export function updateItem(
       changes.serialNumber === undefined
         ? item.serialNumber
         : changes.serialNumber,
+    ...(changes.manufacturerId === undefined
+      ? {}
+      : { manufacturerId: changes.manufacturerId }),
+    ...(changes.deviceTypeId === undefined
+      ? {}
+      : { deviceTypeId: changes.deviceTypeId }),
     unit: changes.unit === undefined ? item.unit : changes.unit,
   };
   if (
@@ -30,6 +36,8 @@ export function updateItem(
     updated.barcode === item.barcode &&
     updated.price === item.price &&
     updated.serialNumber === item.serialNumber &&
+    updated.manufacturerId === item.manufacturerId &&
+    updated.deviceTypeId === item.deviceTypeId &&
     updated.unit === item.unit
   )
     return state;

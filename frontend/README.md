@@ -22,7 +22,7 @@ preview. Live request failures never fall back to demo records.
 ### Live data boundary
 
 `main.tsx` mounts `LiveApp` inside a `QueryClientProvider`. Item lists/searches and
-warehouse lists, lookups and edit reads use the shared Axios client and TanStack
+warehouse lists, lookups, catalog lists and edit reads use the shared Axios client and TanStack
 Query cache. The demo entry keeps
 local data and does not require the backend or a QueryClient.
 
@@ -39,12 +39,35 @@ editing, including when the cache updates in the background.
 
 Create/edit mutations do not retry or queue offline. Bodyless POST 201 and PATCH
 200 acknowledgements succeed without a returned record. Confirmed saves invalidate
-warehouse lists/details; a failed refresh stays distinct from a failed save.
+item and warehouse lists/details; a failed refresh stays distinct from a failed save.
 Unknown outcomes require explicit collection review before another attempt.
 
-Live warehouse deletion and item writes remain outside this integration. Vili's
-live item-detail entry remains separate from the demo details. Both `index.html`
+Live Add/Edit item forms use `POST /api/items` and `PATCH /api/items/:id`.
+Manufacturer and device-type dropdowns share the management page's catalog
+queries, display names, and submit numeric IDs. Both item forms have a separate
+**Manufacturer and device type** section. Enter a new name beneath its dropdown
+and choose **Add** (or press Enter); the saved name is selected automatically
+without submitting the item or resetting its draft.
+
+The sidebar has separate **Manufacturers** and **Device types** pages with inline
+creation, renaming, and confirmed deletion through the existing catalog APIs.
+Names still used by items cannot be deleted. Successful item creation closes the
+form without a success notification; save failures and failed refreshes keep
+recovery feedback. Catalog read failures retain Retry controls.
+
+Current item GET responses supply catalog names without IDs. Edit preselection
+uses one exact name match in the corresponding catalog; unresolved or unchanged
+metadata is never silently cleared. A serial number requires both selections
+and at most one storage location. Locations, nicknames and photographs remain
+read-only during editing. Item and warehouse deletion remain outside the live
+integration. Both `index.html`
 and `demo.html` are build entries; API failures never fall back to demo fixtures.
+
+This checkout includes the backend team's APIs synchronized from `develop`.
+Run `npm run dev` from the repository root to start both workspaces, using your
+local backend configuration and a migrated database. Older local item tables
+with text catalog columns need the backend team's migration before they can
+persist catalog IDs; merging backend source does not migrate the database.
 
 ### Development tooling
 

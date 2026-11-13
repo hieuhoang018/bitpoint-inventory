@@ -5,6 +5,8 @@ import { matchPath } from "react-router";
 /** IDs have passed route validation; a string annotation alone is not validation. */
 export type PageRoute =
   | { readonly name: "reference-data" }
+  | { readonly name: "manufacturers" }
+  | { readonly name: "device-types" }
   | { readonly name: "items" }
   | { readonly name: "item-new" }
   | { readonly name: "item-detail"; readonly itemId: IdText }
@@ -38,6 +40,20 @@ export interface RouteContract {
  * useNavigation enables collection History changes without enabling future views.
  */
 export const routeContracts = [
+  {
+    name: "manufacturers",
+    path: "/manufacturers",
+    owner: "app",
+    section: "manufacturers",
+    presentation: "page",
+  },
+  {
+    name: "device-types",
+    path: "/device-types",
+    owner: "app",
+    section: "device-types",
+    presentation: "page",
+  },
   {
     name: "reference-data",
     path: "/reference-data",
@@ -161,6 +177,10 @@ export function hrefForRoute(route: PageRoute): string {
   switch (route.name) {
     case "reference-data":
       return "/reference-data";
+    case "manufacturers":
+      return "/manufacturers";
+    case "device-types":
+      return "/device-types";
     case "items":
       return "/items";
 

@@ -21,6 +21,10 @@ export interface ItemView {
   readonly nicknames: readonly string[];
   readonly barcode: string | null;
   readonly serialNumber: string | null;
+  readonly manufacturer?: string | null;
+  readonly deviceType?: string | null;
+  readonly manufacturerId?: string | null;
+  readonly deviceTypeId?: string | null;
   /** No assumed currency, price-per-unit meaning, or fixed decimal scale. */
   readonly price: DecimalText | null;
   readonly unit: string | null;

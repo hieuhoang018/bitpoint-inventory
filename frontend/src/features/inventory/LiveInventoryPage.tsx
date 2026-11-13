@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import type { MouseEvent } from "react";
 import type { WarehousesQuery } from "@/features/warehouses/useWarehouses";
 import { warehouseQueryStatus } from "@/features/warehouses/lib/warehouseQueryStatus";
 import { StatusPanel, type StatusPanelProps } from "@/shared/ui";
@@ -13,7 +15,17 @@ import { inventoryQueryStatus } from "./lib/inventoryQueryStatus";
 export function LiveInventoryPage({
   items: collection,
   warehouses: warehouseCollection,
+  onOpenItem,
+  onOpenForm,
 }: {
+  readonly onOpenItem?: (
+    event: MouseEvent<HTMLAnchorElement>,
+    id: string,
+  ) => void;
+  readonly onOpenForm?: (
+    event: MouseEvent<HTMLAnchorElement>,
+    path: string,
+  ) => void;
   readonly items: InventoryItemsQuery;
   readonly warehouses: WarehousesQuery;
 }) {
@@ -57,8 +69,19 @@ export function LiveInventoryPage({
           allItems={collection.data ?? null}
           warehouses={warehouseCollection.data}
           status={status}
+          getItemHref={(id) => `/items/${id}`}
+          onOpenItem={onOpenItem}
           actions={
             <div className="stack">
+              <Link
+                id="add-item"
+                className="form-button form-button--primary"
+                aria-label="Add item"
+                to="/items/new"
+                onClick={(event) => onOpenForm?.(event, "/items/new")}
+              >
+                + Add item
+              </Link>
               <button
                 type="button"
                 className="form-button"
@@ -70,14 +93,6 @@ export function LiveInventoryPage({
                 }
               >
                 Refresh inventory
-              </button>
-              <button
-                type="button"
-                className="form-button"
-                disabled
-                title="Unavailable in live mode"
-              >
-                Edit item
               </button>
             </div>
           }

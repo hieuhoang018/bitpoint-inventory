@@ -1,4 +1,9 @@
-import { useRef, useState } from "react";
+import {
+  ReferenceNameInput,
+  type ReferenceDraftState,
+} from "@/features/reference-data/ReferenceNameInput";
+import type { ReferenceKind } from "@/shared/utils/schemas/reference.schema";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,14 +24,18 @@ import {
 } from "@/shared/ui/FormModal/FormFields";
 import { useFormExit } from "@/shared/ui/FormModal/useFormExit";
 
+import { ItemCatalogSelect } from "./components/ItemCatalogSelect";
+import type { ItemCatalogs } from "@/features/reference-data/reference.queries";
+import { ApiRequestError } from "@/shared/api/errors";
+
 const scalarFields = [
   ["name", "Item name (required)"],
   ["barcode", "Barcode"],
   ["unit", "Quantity unit"],
   ["price", "Price"],
   ["serialNumber", "Serial number"],
-  ["manufacturer", "Manufacturer"],
-  ["deviceType", "Device type"],
+  ["manufacturerId", "Manufacturer"],
+  ["deviceTypeId", "Device type"],
 ] as const;
 const coordinateFields = [
   ["shelfRow", "Shelf row"],
@@ -38,28 +47,57 @@ const coordinateFields = [
 export function ItemCreateModal({
   warehouses,
   items,
+  catalogs = { manufacturers: [], deviceTypes: [] },
+  catalogFeedback,
+  onCreateReference,
+  onFindReference,
+  live = false,
+  onReview,
   contextWarehouseId,
   createWarehouseHref,
   onSave,
   onSaved,
   onCancel,
 }: {
+  readonly onCreateReference?: (
+    kind: ReferenceKind,
+    name: string,
+  ) => Promise<string>;
+  readonly onFindReference?: (
+    kind: ReferenceKind,
+    name: string,
+  ) => Promise<string>;
+  readonly catalogs?: ItemCatalogs;
+  readonly catalogFeedback?: ReactNode;
+  readonly live?: boolean;
+  readonly onReview?: () => void;
   readonly warehouses: readonly WarehouseView[];
   readonly items: readonly ItemView[];
   readonly contextWarehouseId?: string;
   /** Supply only when warehouse creation is implemented by the parent. */
   readonly createWarehouseHref?: string;
-  readonly onSave: (values: ItemFormValues) => void;
+  readonly onSave: (values: ItemFormValues) => void | Promise<void>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
 }) {
+  const [catalogDrafts, setCatalogDrafts] = useState<
+    Record<string, ReferenceDraftState>
+  >({});
+  const catalogBusy = Object.values(catalogDrafts).some((draft) => draft.busy);
+  const catalogDirty = Object.values(catalogDrafts).some(
+    (draft) => draft.dirty,
+  );
   const validContext =
     !contextWarehouseId ||
     warehouses.some((warehouse) => warehouse.id === contextWarehouseId);
   const [saveError, setSaveError] = useState("");
   const saving = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
   const {
     register,
+    setValue,
+    clearErrors,
     control,
     handleSubmit,
     formState: { errors, isDirty, isSubmitting },
@@ -69,8 +107,8 @@ export function ItemCreateModal({
       barcode: "",
       price: "",
       serialNumber: "",
-      manufacturer: "",
-      deviceType: "",
+      manufacturerId: "",
+      deviceTypeId: "",
       unit: "",
       nicknames: [{ value: "" }],
       locations: [],
@@ -78,6 +116,7 @@ export function ItemCreateModal({
     resolver: zodResolver(
       createItemFormSchema(
         new Set(warehouses.map((warehouse) => warehouse.id)),
+        catalogs,
       ),
     ),
     mode: "onSubmit",
@@ -89,7 +128,11 @@ export function ItemCreateModal({
   const locations = useFieldArray({ control, name: "locations" });
   const locationDrafts = useWatch({ control, name: "locations" });
   const serialNumber = useWatch({ control, name: "serialNumber" });
-  const exit = useFormExit(isDirty);
+  const busy = pending || isSubmitting || catalogBusy;
+  const locked = busy || uncertain;
+  const manufacturerId = useWatch({ control, name: "manufacturerId" });
+  const deviceTypeId = useWatch({ control, name: "deviceTypeId" });
+  const exit = useFormExit(isDirty || catalogDirty, locked);
   const issues: FormIssue[] = scalarFields.map(([name, label]) => ({
     name,
     label,
@@ -122,28 +165,43 @@ export function ItemCreateModal({
     );
   });
   return (
-    <FormModal title="Add item" exit={exit} onCancel={onCancel}>
+    <FormModal title="Add item" busy={busy} exit={exit} onCancel={onCancel}>
       <form
         className="record-form"
         noValidate
         onSubmit={(event) =>
-          handleSubmit((values) => {
-            if (saving.current) return;
+          handleSubmit(async (values) => {
+            if (saving.current || uncertain || catalogBusy) return;
             saving.current = true;
+            setPending(true);
             setSaveError("");
             try {
-              onSave(values);
-              exit.complete(onSaved);
-            } catch {
+              await onSave(values);
+            } catch (error) {
               saving.current = false;
+              const unknown =
+                error instanceof ApiRequestError && error.uncertain;
+              setUncertain(unknown);
               setSaveError(
-                "The item could not be saved. Check that its warehouses are still available, then try again. Your entries have been kept.",
+                unknown
+                  ? "The item may have been saved. Review inventory before saving again. Reviewing closes this form and discards its draft."
+                  : error instanceof ApiRequestError
+                    ? error.message
+                    : "The item could not be saved. Your entries have been kept; review them and try again.",
               );
+              return;
+            } finally {
+              setPending(false);
             }
+            exit.complete(onSaved);
           }, focusErrorSummary)(event)
         }
       >
-        <div className="record-form__body">
+        <fieldset
+          className="record-form__body"
+          disabled={locked}
+          style={{ border: 0, margin: 0, minWidth: 0 }}
+        >
           <p className="form-hint">
             Only a name is required. Add storage locations if needed.
           </p>
@@ -166,40 +224,105 @@ export function ItemCreateModal({
               a location or choose another warehouse.
             </p>
           )}
-          <fieldset className="record-form__section">
-            <legend>Item information</legend>
-            <div className="form-grid">
-              {scalarFields.map(([name, label]) => (
-                <FormField
-                  key={name}
-                  name={name}
-                  label={label}
-                  error={errors[name]?.message}
-                >
-                  <input
-                    {...register(name)}
-                    {...controlError(name, errors[name]?.message)}
-                    required={
-                      name === "name" ||
-                      ((name === "manufacturer" || name === "deviceType") &&
-                        Boolean(serialNumber.trim()))
-                    }
-                    inputMode={name === "price" ? "decimal" : undefined}
-                    autoComplete="off"
-                  />
-                </FormField>
-              ))}
-            </div>
-            <p className="form-hint">
-              Unit applies to every location. Use a dot for decimal amounts;
-              blank quantities are not tracked. Barcode is text and may match
-              another item.
-            </p>
-            <p className="form-hint">
-              Manufacturer and device type are required when a serial number is
-              entered.
-            </p>
-          </fieldset>
+          {[false, true].map((catalogSection) => (
+            <fieldset
+              key={String(catalogSection)}
+              className="record-form__section"
+            >
+              <legend>
+                {catalogSection
+                  ? "Manufacturer and device type"
+                  : "Item information"}
+              </legend>
+              {catalogSection && catalogFeedback}
+              <div className="form-grid">
+                {scalarFields
+                  .filter(
+                    ([name]) =>
+                      catalogSection ===
+                      (name === "manufacturerId" || name === "deviceTypeId"),
+                  )
+                  .map(([name, label]) => (
+                    <FormField
+                      key={name}
+                      name={name}
+                      label={label}
+                      error={errors[name]?.message}
+                    >
+                      {name === "manufacturerId" || name === "deviceTypeId" ? (
+                        <>
+                          <ItemCatalogSelect
+                            {...register(name)}
+                            {...controlError(name, errors[name]?.message)}
+                            disabled={locked}
+                            currentValue={
+                              name === "manufacturerId"
+                                ? manufacturerId
+                                : deviceTypeId
+                            }
+                            options={
+                              name === "manufacturerId"
+                                ? catalogs.manufacturers
+                                : catalogs.deviceTypes
+                            }
+                            required={!!serialNumber.trim()}
+                          />
+                          {onCreateReference && (
+                            <ReferenceNameInput
+                              label={`New ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              buttonLabel={`Add ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              onStateChange={(state) =>
+                                setCatalogDrafts((previous) => ({
+                                  ...previous,
+                                  [name]: state,
+                                }))
+                              }
+                              onSave={async (value) => {
+                                const id = await onCreateReference(
+                                  name === "manufacturerId"
+                                    ? "manufacturers"
+                                    : "device-types",
+                                  value,
+                                );
+                                setValue(name, id, { shouldDirty: true });
+                                clearErrors(name);
+                              }}
+                              onReview={
+                                onFindReference
+                                  ? async (value) => {
+                                      const id = await onFindReference(
+                                        name === "manufacturerId"
+                                          ? "manufacturers"
+                                          : "device-types",
+                                        value,
+                                      );
+                                      setValue(name, id, { shouldDirty: true });
+                                      clearErrors(name);
+                                    }
+                                  : undefined
+                              }
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <input
+                          {...register(name)}
+                          {...controlError(name, errors[name]?.message)}
+                          required={name === "name"}
+                          inputMode={name === "price" ? "decimal" : undefined}
+                          autoComplete="off"
+                        />
+                      )}
+                    </FormField>
+                  ))}
+              </div>
+              <p className="form-hint">
+                {catalogSection
+                  ? "Manufacturer and device type are required when a serial number is entered."
+                  : "Unit applies to every location. Use a dot for decimal amounts; blank quantities are not tracked. Barcode is text and may match another item."}
+              </p>
+            </fieldset>
+          ))}
           <fieldset className="record-form__section">
             <legend>Other names &amp; nicknames</legend>
             <p className="form-hint">
@@ -364,8 +487,10 @@ export function ItemCreateModal({
             </p>
           </fieldset>
           <p className="form-hint">
-            Photograph upload is not available. Demo data — changes reset on
-            reload.
+            Photograph upload is not available.{" "}
+            {live
+              ? "Changes are saved to the server."
+              : "Demo data — changes reset on reload."}
           </p>
           <ErrorSummary issues={issues} />
           {saveError && (
@@ -373,17 +498,31 @@ export function ItemCreateModal({
               {saveError}
             </p>
           )}
-        </div>
+        </fieldset>
+        {uncertain && (
+          <button
+            className="form-button"
+            type="button"
+            onClick={() => exit.complete(onReview ?? onCancel)}
+          >
+            Review inventory
+          </button>
+        )}
         <footer className="form-actions">
-          <button type="button" className="form-button" onClick={onCancel}>
+          <button
+            type="button"
+            className="form-button"
+            disabled={locked}
+            onClick={onCancel}
+          >
             Cancel
           </button>
           <button
             type="submit"
             className="form-button form-button--primary"
-            disabled={isSubmitting}
+            disabled={locked}
           >
-            {isSubmitting ? "Saving…" : "Save item"}
+            {busy ? "Saving…" : "Save item"}
           </button>
         </footer>
       </form>

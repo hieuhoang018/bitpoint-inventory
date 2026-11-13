@@ -1,8 +1,10 @@
 import { LiveReferenceDataPage } from "@/features/reference-data/LiveReferenceDataPage";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ItemDetailRoute } from "./routing/ItemDetailRoute";
 import { LiveInventoryPage } from "@/features/inventory/LiveInventoryPage";
+import { LiveItemCreateRoute } from "@/features/inventory/LiveItemCreateRoute";
+import { LiveItemEditRoute } from "@/features/inventory/LiveItemEditRoute";
 import { warehouseKeys } from "@/features/warehouses/warehouse.keys";
 import { useState } from "react";
 import { AppShell } from "@/shared/ui";
@@ -17,71 +19,98 @@ import { LiveWarehouseFormRoute } from "@/features/warehouses/LiveWarehouseFormR
 import "@/shared/ui/FormModal/forms.css";
 import "./App.css";
 
-/** Live resources stay mounted while warehouse modals open and close. */
 export function LiveApp() {
   const data = useLiveInventory();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const { location, origin, backgroundLocation, openForm, closeItem } =
-    useItemDetailNavigation();
-  const [notice, setNotice] = useState("");
+  const {
+    location,
+    origin,
+    backgroundLocation,
+    openForm,
+    openItem,
+    closeItem,
+    editItem,
+    returnToDetail,
+  } = useItemDetailNavigation();
+  const [notice, setNotice] = useState<{
+    message: string;
+    quiet?: boolean;
+    resource: "warehouse" | "item";
+  } | null>(null);
   const route = matchAppRoute(location.pathname);
-  const formOpen =
+  const warehouseForm =
     route.name === "warehouse-new" || route.name === "warehouse-edit";
+  const itemForm = route.name === "item-new" || route.name === "item-edit";
+  const modalOpen = warehouseForm || itemForm || route.name === "item-detail";
   const pageLocation =
-    formOpen && !origin
-      ? { ...location, pathname: "/warehouses", search: "", hash: "" }
+    modalOpen && !origin
+      ? {
+          ...location,
+          pathname: warehouseForm ? "/warehouses" : "/items",
+          search: "",
+          hash: "",
+        }
       : backgroundLocation;
   const pageRoute = matchAppRoute(pageLocation.pathname);
   const pageMeta = getPageMeta(pageRoute);
-  const routeMeta = getPageMeta(route);
-  useRouteFocus(location, routeMeta.title, origin, formOpen);
-
+  useRouteFocus(location, getPageMeta(route).title, origin, modalOpen);
+  function reviewInventory() {
+    void client.invalidateQueries({ queryKey: ["items"] });
+    void navigate("/items", { replace: true });
+  }
+  function savedItem(message: string) {
+    setNotice({ message, resource: "item" });
+  }
+  const feedback = notice && (!notice.quiet || data.items.isError) && (
+    <div className="panel stack" role="status">
+      <p>
+        {notice.message}{" "}
+        {(
+          notice.resource === "warehouse"
+            ? data.warehouses.isError
+            : data.items.isError
+        )
+          ? `Your ${notice.resource} was saved, but the refreshed list could not be loaded. Use Retry below.`
+          : "Changes are saved to the server."}
+      </p>
+      <button
+        type="button"
+        className="form-button"
+        onClick={() => setNotice(null)}
+      >
+        Dismiss
+      </button>
+    </div>
+  );
   if (route.name === "root") return <Navigate to="/items" replace />;
-
   return (
     <AppShell
-      currentPath={formOpen ? pageLocation.pathname : location.pathname}
+      catalogNavigation
+      currentPath={modalOpen ? pageLocation.pathname : location.pathname}
       breadcrumbs={[{ label: "Workspace" }, { label: pageMeta.title }]}
     >
       <p className="demo-notice">
         Live data — connected to the backend.{" "}
         <a href="/demo.html">Open demo preview</a>
       </p>
-      <p>
-        <Link to="/reference-data">Manage manufacturers and device types</Link>
-      </p>
-      {notice && (
-        <div className="panel stack" role="status">
-          <p>
-            {notice}{" "}
-            {data.warehouses.isError
-              ? "Your warehouse was saved, but the refreshed list could not be loaded. Use Retry below."
-              : "Changes are saved to the server."}
-          </p>
-          <button
-            type="button"
-            className="form-button"
-            onClick={() => setNotice("")}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      {!modalOpen && feedback}
       {pageRoute.name === "reference-data" ? (
-        <LiveReferenceDataPage />
+        <Navigate to="/manufacturers" replace />
+      ) : pageRoute.name === "manufacturers" ||
+        pageRoute.name === "device-types" ? (
+        <LiveReferenceDataPage key={pageRoute.name} kind={pageRoute.name} />
       ) : pageRoute.name === "warehouses" ? (
         <LiveWarehousesPage
           collection={data.warehouses}
           onOpenForm={openForm}
         />
       ) : pageRoute.name === "items" ? (
-        <LiveInventoryPage items={data.items} warehouses={data.warehouses} />
-      ) : pageRoute.name === "item-detail" ? (
-        <ItemDetailRoute
-          itemId={pageRoute.itemId}
-          onClose={() => navigate("/items")}
-          onDelete={() => navigate("/items")}
+        <LiveInventoryPage
+          items={data.items}
+          warehouses={data.warehouses}
+          onOpenItem={openItem}
+          onOpenForm={openForm}
         />
       ) : (
         <FallbackPage
@@ -92,7 +121,7 @@ export function LiveApp() {
           }
         />
       )}
-      {formOpen && (
+      {warehouseForm && (
         <LiveWarehouseFormRoute
           key={location.pathname}
           warehouseId={
@@ -104,8 +133,47 @@ export function LiveApp() {
             closeItem();
           }}
           onSaved={(message) => {
-            setNotice(message);
+            setNotice({ message, resource: "warehouse" });
             closeItem();
+          }}
+        />
+      )}
+      {route.name === "item-detail" && (
+        <ItemDetailRoute
+          key={route.itemId}
+          itemId={route.itemId}
+          onClose={closeItem}
+          onEdit={editItem}
+          feedback={feedback}
+          onDelete={() => void navigate("/items")}
+        />
+      )}
+      {route.name === "item-new" && (
+        <LiveItemCreateRoute
+          warehouses={data.warehouses}
+          onClose={closeItem}
+          onReview={reviewInventory}
+          onSaved={() => {
+            setNotice({
+              message: "Item saved.",
+              resource: "item",
+              quiet: true,
+            });
+            closeItem();
+          }}
+        />
+      )}
+      {route.name === "item-edit" && (
+        <LiveItemEditRoute
+          key={route.itemId}
+          itemId={route.itemId}
+          warehouses={data.warehouses.data ?? []}
+          onClose={closeItem}
+          onCancel={returnToDetail}
+          onReview={reviewInventory}
+          onSaved={() => {
+            savedItem("Item changes saved.");
+            returnToDetail();
           }}
         />
       )}
