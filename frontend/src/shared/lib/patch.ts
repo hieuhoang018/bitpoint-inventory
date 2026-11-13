@@ -14,11 +14,10 @@ import { ItemScalarChanges } from "@/demo/model";
 
 /** Future wire payload; the demo uses the same differences with textual decimals. */
 export function buildItemPatch(
-  changes: ItemScalarChanges
+  draft: ItemEditDraft,
+  baseline: ItemScalarBaseline,
 ): ItemPatchPayload {
-  if (Object.keys(changes).length === 0) {
-    throw new Error("There are no changes to save.");
-  }
+  const changes = buildItemChanges(draft, baseline);
 
   return itemPatchSchema.parse(changes);
 }
