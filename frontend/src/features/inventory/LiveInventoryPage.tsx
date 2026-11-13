@@ -39,7 +39,7 @@ export function LiveInventoryPage({
     search.committedQuery,
   );
   const searching = search.committedQuery !== "";
-  const status: StatusPanelProps | undefined = search.isSearchPending
+    const status: StatusPanelProps | undefined = search.isSearchPending
     ? { kind: "loading", label: "Waiting to search", variant: "list" }
     : inventoryQueryStatus(results, searching);
 
