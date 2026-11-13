@@ -263,7 +263,7 @@ export const itemReadSchemaNew = z.object({
   photographPath: z.string().nullable().optional(),
   unit: z.string().nullable().optional(),
   nicknames: z.array(z.string()).nullable().optional(),
-  locations: z.array(locationReadSchema),
+  locations: z.array(locationReadSchema).nullable().optional(),
 });
 
 /**

@@ -16,7 +16,7 @@ export function toItemView(
             : String(dto.price),
         unit: dto.unit ?? null,
         photographPath: dto.photographPath ?? null,
-        locations: dto.locations.map((location): LocationView => ({
+        locations: (dto.locations ?? []).map((location): LocationView => ({
             key: JSON.stringify([
                 dto.id,
                 location.warehouseId,
