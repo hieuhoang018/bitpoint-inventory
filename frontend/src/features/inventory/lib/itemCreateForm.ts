@@ -12,10 +12,21 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
       nicknames: z.array(z.object({ value: z.string() })),
     })
     .transform((draft, ctx) => {
+      console.log("BEFORE ZOD:", {
+  manufacturerId: draft.manufacturerId,
+  deviceTypeId: draft.deviceTypeId,
+});
       const parsed = itemCreateValuesSchema.safeParse({
         ...draft,
-        nicknames: draft.nicknames.map((entry) => entry.value),
+        description: null,
+        images: [],
+        nicknames: draft.nicknames.map((entry) => entry.value)
       });
+
+      console.log("AFTER ZOD:", {
+  manufacturerId: parsed.success ? parsed.data.manufacturerId : "FAILED",
+  deviceTypeId: parsed.success ? parsed.data.deviceTypeId : "FAILED",
+});
       if (!parsed.success) {
         for (const issue of parsed.error.issues) {
           ctx.addIssue({
@@ -41,9 +52,14 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
         name: item.name,
         barcode: item.barcode ?? null,
         serialNumber: item.serialNumber ?? null,
-        manufacturer: item.manufacturer ?? null,
-        deviceType: item.deviceType ?? null,
+        
+        
+        manufacturerId: item.manufacturerId,
+        deviceTypeId: item.deviceTypeId,
+
         unit: item.unit ?? null,
+        description: item.description,
+        images: item.images,
         price: item.price?.text ?? null,
         nicknames: item.nicknames
           .filter((value) => value.trim())
@@ -53,7 +69,7 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
           shelfRow: location.shelfRow,
           shelfBay: location.shelfBay,
           shelfLocation: location.shelfLocation,
-          quantity: location.quantity?.text ?? null,
+          quantity: location.quantity?.text ?? "",
         })),
       };
     });
@@ -64,26 +80,34 @@ export type ItemFormValues = z.output<ReturnType<typeof createItemFormSchema>>;
 
 
 /** Convert validated form values to the POST body; transport is owned by the caller. */
-/*
 export function buildItemCreatePayload(values: ItemFormValues) {
   return itemCreateSchema.parse({
     ...values,
-    barcode: values.barcode ?? null,
-    price: values.price ?? null,
-    serialNumber: values.serialNumber ?? null,
-    manufacturer: values.manufacturer ?? null,
-    deviceType: values.deviceType ?? null,
-    unit: values.unit ?? null,
+    barcode: values.barcode ?? "",
+    price: values.price ?? "",
+    serialNumber: values.serialNumber ?? "",
+    unit: values.unit ?? "",
+    manufacturerId: values.manufacturerId ?? null,
+    deviceTypeId: values.deviceTypeId ?? null,
     locations: values.locations.map((location) => ({
       ...location,
-      quantity: location.quantity ?? null,
-    })),
+      quantity: location.quantity ?? "",
+    }))
   });
-} */
+} 
 
+  /*
 export function buildItemCreatePayload(values: ItemFormValues) {
-  return itemCreateSchema.parse(values);
-}
+  return itemCreateSchema.parse({
+    ...values,
+    barcode: values.barcode ?? "",
+    price: values.price ?? "",
+    serialNumber: values.serialNumber ?? "",
+    unit: values.unit ?? "",
+    manufacturerId: values.manufacturerId ?? null,
+    deviceTypeId: values.deviceTypeId ?? null,
+  });
+}*/
 
 export const emptyLocation = (warehouseId = "") => ({
   warehouseId,

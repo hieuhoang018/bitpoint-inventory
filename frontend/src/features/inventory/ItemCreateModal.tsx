@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ItemView, WarehouseView } from "@/shared/model";
 import {
@@ -24,9 +24,7 @@ const scalarFields = [
   ["barcode", "Barcode"],
   ["unit", "Quantity unit"],
   ["price", "Price"],
-  ["serialNumber", "Serial number"],
-  ["manufacturer", "Manufacturer"],
-  ["deviceType", "Device type"],
+  ["serialNumber", "Serial number"]
 ] as const;
 const coordinateFields = [
   ["shelfRow", "Shelf row"],
@@ -40,6 +38,8 @@ export function ItemCreateModal({
   items,
   contextWarehouseId,
   createWarehouseHref,
+  manufacturers,
+  deviceTypes,
   onSave,
   onSaved,
   onCancel,
@@ -49,6 +49,8 @@ export function ItemCreateModal({
   readonly contextWarehouseId?: string;
   /** Supply only when warehouse creation is implemented by the parent. */
   readonly createWarehouseHref?: string;
+  readonly manufacturers: readonly { id: number; name: string }[];
+  readonly deviceTypes: readonly { id: number; name: string }[];
   readonly onSave: (values: ItemFormValues) => Promise<void>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
@@ -62,6 +64,7 @@ export function ItemCreateModal({
     register,
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<ItemFormDraft, unknown, ItemFormValues>({
     defaultValues: {
@@ -69,8 +72,8 @@ export function ItemCreateModal({
       barcode: "",
       price: "",
       serialNumber: "",
-      manufacturer: "",
-      deviceType: "",
+      manufacturerId: null,
+      deviceTypeId: null,
       unit: "",
       nicknames: [{ value: "" }],
       locations: [],
@@ -85,6 +88,12 @@ export function ItemCreateModal({
     shouldUnregister: false,
     shouldFocusError: false,
   });
+
+  console.log("DEFAULT VALUES:", {
+  manufacturerId: control._defaultValues.manufacturerId,
+  deviceTypeId: control._defaultValues.deviceTypeId,
+});
+
   const nicknames = useFieldArray({ control, name: "nicknames" });
   const locations = useFieldArray({ control, name: "locations" });
   const locationDrafts = useWatch({ control, name: "locations" });
@@ -121,18 +130,40 @@ export function ItemCreateModal({
       }),
     );
   });
+
+  const manufacturerId = useWatch({
+  control,
+  name: "manufacturerId",
+});
+
+const deviceTypeId = useWatch({
+  control,
+  name: "deviceTypeId",
+});
+
+useEffect(() => {
+  console.log("LIVE FORM VALUES:", {
+    manufacturerId,
+    deviceTypeId,
+  });
+}, [manufacturerId, deviceTypeId]);
   return (
     <FormModal title="Add item" exit={exit} onCancel={onCancel}>
       <form
         className="record-form"
         noValidate
         onSubmit={handleSubmit(async (values) => {
+          console.log("RAW FORM VALUES:", control._formValues);
           if (saving.current) return;
 
           saving.current = true;
           setSaveError("");
 
           try {
+            console.log("SUBMITTED FORM VALUES:", values);
+console.log("MANUFACTURER:", values.manufacturerId);
+console.log("DEVICE TYPE:", values.deviceTypeId);
+
             await onSave(values);
             exit.complete(onSaved);
           } catch (error) {
@@ -172,6 +203,7 @@ export function ItemCreateModal({
           )}
           <fieldset className="record-form__section">
             <legend>Item information</legend>
+            
             <div className="form-grid">
               {scalarFields.map(([name, label]) => (
                 <FormField
@@ -183,17 +215,64 @@ export function ItemCreateModal({
                   <input
                     {...register(name)}
                     {...controlError(name, errors[name]?.message)}
-                    required={
-                      name === "name" ||
-                      ((name === "manufacturer" || name === "deviceType") &&
-                        Boolean(serialNumber.trim()))
-                    }
+                    required={name === "name"}
                     inputMode={name === "price" ? "decimal" : undefined}
                     autoComplete="off"
                   />
                 </FormField>
               ))}
             </div>
+
+            <FormField
+              name="manufacturerId"
+              label="Manufacturer"
+              error={errors.manufacturerId?.message}
+            >
+              <Controller
+                name="manufacturerId"
+                control={control}
+                render={({ field }) => (
+                  <select
+                    name={field.name}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    value={field.value ?? ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      field.onChange(value === "" ? null : Number(value));
+                    }}
+                  >
+                    <option value="">Choose a manufacturer</option>
+                  </select>
+                )}
+              />
+            </FormField>
+
+            <FormField
+              name="deviceTypeId"
+              label="Device type"
+              error={errors.deviceTypeId?.message}
+            >
+              <Controller
+                name="deviceTypeId"
+                control={control}
+                render={({ field }) => (
+                  <select
+                    name={field.name}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    value={field.value ?? ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      field.onChange(value === "" ? null : Number(value));
+                    }}
+                  >
+                    <option value="">Choose a device type</option>
+                  </select>
+                )}
+              />
+            </FormField>
+
             <p className="form-hint">
               Unit applies to every location. Use a dot for decimal amounts;
               blank quantities are not tracked. Barcode is text and may match

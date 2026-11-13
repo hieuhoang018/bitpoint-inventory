@@ -1,4 +1,4 @@
-import { itemCreateSchema, itemIdSchema, itemPatchSchema, itemReadSchemaNew } from "../utils/schemas/item.schema";
+import { ItemCreatePayload, itemCreateSchema, itemIdSchema, itemPatchSchema, itemReadSchemaNew } from "../utils/schemas/item.schema";
 import { api } from "./client";
 import { requestApi } from "./request";
 
@@ -8,9 +8,9 @@ export async function getItem(id: string) {
     return itemReadSchemaNew.parse(response.data);
 }
 
-export async function createItem(values: unknown): Promise<void> {
-    const payload = itemCreateSchema.parse(values);
-
+export async function createItem(
+    payload: ItemCreatePayload
+): Promise<void> {
     await requestApi({
         path: "items",
         method: "POST",

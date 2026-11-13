@@ -28,8 +28,8 @@ export const itemDraftSchema = z.object({
   barcode: optionalTextDraftSchema,
   price: z.string(),
   serialNumber: optionalTextDraftSchema,
-  manufacturer: optionalTextDraftSchema,
-  deviceType: optionalTextDraftSchema,
+  manufacturerId: z.number().nullable().optional(),
+  deviceTypeId: z.number().nullable().optional(),
   unit: optionalTextDraftSchema,
   nicknames: z.array(z.string()),
   locations: z.array(locationDraftSchema),
@@ -70,22 +70,29 @@ export const itemCreateValuesSchema = z
     barcode: optionalTextForCreate,
     price: optionalDecimalTextSubmitSchema,
     serialNumber: optionalTextForCreate,
-    manufacturer: optionalTextForCreate,
-    deviceType: optionalTextForCreate,
+    manufacturerId: z.number().nullable(),
+    deviceTypeId: z.number().nullable(),
+    description: z.string().nullable(),
+    images: z.array(z.string()),
     unit: optionalTextForCreate,
     nicknames: z.array(z.string()),
     locations: itemLocationsCreateValuesSchema,
   })
   .superRefine((item, ctx) => {
     if (item.serialNumber !== undefined) {
-      for (const field of ["manufacturer", "deviceType"] as const) {
-        if (item[field] === undefined) {
-          ctx.addIssue({
-            code: "custom",
-            path: [field],
-            message: "Required when a serial number is provided.",
-          });
-        }
+      if (item.manufacturerId === null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["manufacturerId"],
+          message: "Required when a serial number is provided"
+        });
+      }
+      if (item.deviceTypeId === null) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["deviceTypeId"],
+          message: "Required when a serial number is provided."
+        })
       }
     }
 
@@ -139,18 +146,34 @@ export const itemCreateSchema = itemCreateValuesSchema.transform(
     return {
       // Validated item data to final create payload
       name: item.name,
-      ...(item.barcode !== undefined ? { barcode: item.barcode } : {}),
+
+      ...(item.barcode !== undefined
+        ? { barcode: item.barcode } 
+        : {}),
+
       ...(numeric.data.price !== undefined
         ? { price: numeric.data.price.value }
         : {}),
+
       ...(item.serialNumber !== undefined
         ? { serialNumber: item.serialNumber }
         : {}),
-      ...(item.manufacturer !== undefined
-        ? { manufacturer: item.manufacturer }
+
+      ...(item.manufacturerId !== null
+        ? { manufacturerId: item.manufacturerId }
         : {}),
-      ...(item.deviceType !== undefined ? { deviceType: item.deviceType } : {}),
-      ...(item.unit !== undefined ? { unit: item.unit } : {}),
+
+      ...(item.deviceTypeId !== null
+        ? { deviceTypeId: item.deviceTypeId }
+        : {}),
+      
+      ...(item.unit !== undefined
+        ? { unit: item.unit}
+        : {}),
+
+      description: null,
+      images: [],
+
       nicknames: item.nicknames.map((value) => value.trim()).filter(Boolean),
       locations: item.locations.map((location, index) => {
         const quantity = numeric.data.locations[index].quantity;
@@ -159,7 +182,9 @@ export const itemCreateSchema = itemCreateValuesSchema.transform(
           shelfRow: location.shelfRow,
           shelfBay: location.shelfBay,
           shelfLocation: location.shelfLocation,
-          ...(quantity !== undefined ? { quantity: quantity.value } : {}),
+          ...(quantity !== undefined
+            ? { quantity: quantity.value }
+            : {}),
         };
       }),
     };
