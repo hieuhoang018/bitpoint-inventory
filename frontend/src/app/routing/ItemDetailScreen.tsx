@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { ItemDetailsContent, ItemDetailState } from "@/features/inventory";
 import { ModalDialog } from "@/shared/ui";
 import { DeleteConfirmation } from "@/features/inventory/components/DeleteConfirmation";
@@ -39,11 +40,54 @@ export function ItemDetailScreen({
   const [view, setView] = useState<DetailView>("details");
   const [error, setError] = useState<string | null>(null);
 
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const deleteConfirmationOpen = overlay
+    ? (
+        location.state as { itemDeleteConfirmation?: boolean } | null
+      )?.itemDeleteConfirmation === true
+    : view === "delete-confirmation";
+
   const deleteMutation = useDeleteItem();
 
   const item: ItemView | undefined = state.kind === "ready"
     ? state.item
     : undefined;
+
+  // TODO create custom hook or something so this can be moved away
+  function openDeleteConfirmation() {
+    setError(null);
+
+    if (overlay) {
+      navigate(
+        location.pathname + location.search + location.hash,
+        {
+          state: {
+            ...(location.state &&
+            typeof location.state === "object"
+              ? location.state
+              : {}),
+            itemDeleteConfirmation: true,
+          },
+        },
+      );
+    } else {
+      setView("delete-confirmation");
+    }
+  }
+
+  function closeDeleteConfirmation() {
+    if (deleteMutation.isPending) return;
+
+    setError(null);
+
+    if (overlay) {
+      void navigate(-1);
+    } else {
+      setView("details");
+    }
+  }
 
   async function confirmDelete() {
   if (!item || deleteMutation.isPending) return;
@@ -53,10 +97,10 @@ export function ItemDetailScreen({
   try {
     await deleteMutation.mutateAsync(itemId);
 
-    // Close the delete confirmation view.
-    setView("details");
-
-    // Return to inventory.
+    if (!overlay) {
+      setView("details");
+    }
+    
     onDelete();
   } catch {
     setError("This item could not be deleted. Please try again.");
@@ -77,14 +121,7 @@ export function ItemDetailScreen({
       onEdit={onEdit}
       editHref={onEdit ? `/items/${itemId}/edit` : undefined}
       feedback={feedback}
-      onDelete={
-        item
-          ? () => {
-              setError(null);
-              setView("delete-confirmation");
-            }
-          : undefined
-      }
+      onDelete={item ? openDeleteConfirmation : undefined}
     />
   );
 
@@ -105,33 +142,24 @@ export function ItemDetailScreen({
         content
       )}
 
-      {view === "delete-confirmation" && item && (
+      {deleteConfirmationOpen && item && (
         <ModalDialog
           open
           title="Delete item"
           titleId="delete-confirmation-title"
           busy={deleteMutation.isPending}
           closePolicy="allow"
-          onRequestClose={() => {
-            if(deleteMutation.isPending) return;
-            setError(null);
-            setView("details");
-          }}
+          onRequestClose={closeDeleteConfirmation}
         >
           <DeleteConfirmation
             itemName={item.name}
             pending={deleteMutation.isPending}
             error={error}
             needsReconciliation={false}
-            onKeep={() => {
-              if(deleteMutation.isPending) return;
-              setError(null);
-              setView("details");
-            }}
+            onKeep={closeDeleteConfirmation}
             onConfirm={confirmDelete}
             onReconcile={() => {
-              setError(null);
-              setView("details");
+              closeDeleteConfirmation();
             }}
           />
         </ModalDialog>
