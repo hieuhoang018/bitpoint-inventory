@@ -216,16 +216,26 @@ const deviceTypeId = useWatch({
                 control={control}
                 render={({ field }) => (
                   <select
+                    id="manufacturerId"
                     name={field.name}
                     ref={field.ref}
                     onBlur={field.onBlur}
                     value={field.value ?? ""}
+                    aria-invalid={errors.manufacturerId ? "true" : "false"}
+                    aria-describedby={
+                      errors.manufacturerId ? "manufacturerId-error" : undefined
+                    }
                     onChange={(e) => {
                       const value = e.target.value;
                       field.onChange(value === "" ? null : Number(value));
                     }}
                   >
                     <option value="">Choose a manufacturer</option>
+                    {manufacturers.map((manufacturer) => (
+                      <option key={manufacturer.id} value={manufacturer.id}>
+                        {manufacturer.name}
+                      </option>
+                    ))}
                   </select>
                 )}
               />
@@ -241,16 +251,26 @@ const deviceTypeId = useWatch({
                 control={control}
                 render={({ field }) => (
                   <select
+                    id="deviceTypeId"
                     name={field.name}
                     ref={field.ref}
                     onBlur={field.onBlur}
                     value={field.value ?? ""}
+                    aria-invalid={errors.deviceTypeId ? "true" : "false"}
+                    aria-describedby={
+                      errors.deviceTypeId ? "deviceTypeId-error" : undefined
+                    }
                     onChange={(e) => {
                       const value = e.target.value;
                       field.onChange(value === "" ? null : Number(value));
                     }}
                   >
                     <option value="">Choose a device type</option>
+                    {deviceTypes.map((deviceType) => (
+                      <option key={deviceType.id} value={deviceType.id}>
+                        {deviceType.name}
+                      </option>
+                    ))}
                   </select>
                 )}
               />
