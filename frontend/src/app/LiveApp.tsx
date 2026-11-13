@@ -20,6 +20,7 @@ import { LiveFormRoute } from "./routing/LiveFormRoute";
 export function LiveApp() {
   const data = useLiveInventory();
   const client = useQueryClient();
+  const { notice, showNotice, clearNotice } = useNotice();
   
   const { location, origin, backgroundLocation, openItem, openForm, closeItem, editItem, returnToDetail, returnAfterDelete } = useItemDetailNavigation();
   
@@ -54,8 +55,6 @@ export function LiveApp() {
   useRouteFocus(location, routeMeta.title, origin, modalOpen);
 
   if (route.name === "root") return <Navigate to="/items" replace />;
-
-  const { notice, showNotice, clearNotice } = useNotice();
   
   const feedback = notice && (
     <div className="item-save-notice" role="status">
