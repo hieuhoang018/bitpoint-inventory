@@ -183,3 +183,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.item-edit__fields--catalogs .item-edit__field:last-of-type {
+  grid-column: auto;
+}

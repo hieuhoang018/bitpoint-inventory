@@ -44,10 +44,16 @@ Unknown outcomes require explicit collection review before another attempt.
 
 Live Add/Edit item forms use `POST /api/items` and `PATCH /api/items/:id`.
 Manufacturer and device-type dropdowns share the management page's catalog
-queries, display names, and submit numeric IDs. To add an option while drafting,
-open **Manage manufacturers and device types** in the form, save the record in
-the new tab, then use the corresponding **Refresh** button in the item form.
-Refreshing preserves the draft and selection.
+queries, display names, and submit numeric IDs. Both item forms have a separate
+**Manufacturer and device type** section. Enter a new name beneath its dropdown
+and choose **Add** (or press Enter); the saved name is selected automatically
+without submitting the item or resetting its draft.
+
+The sidebar has separate **Manufacturers** and **Device types** pages with inline
+creation, renaming, and confirmed deletion through the existing catalog APIs.
+Names still used by items cannot be deleted. Successful item creation closes the
+form without a success notification; save failures and failed refreshes keep
+recovery feedback. Catalog read failures retain Retry controls.
 
 Current item GET responses supply catalog names without IDs. Edit preselection
 uses one exact name match in the corresponding catalog; unresolved or unchanged

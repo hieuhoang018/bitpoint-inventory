@@ -1,3 +1,8 @@
+import {
+  ReferenceNameInput,
+  type ReferenceDraftState,
+} from "@/features/reference-data/ReferenceNameInput";
+import type { ReferenceKind } from "@/shared/utils/schemas/reference.schema";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
@@ -44,6 +49,8 @@ export function ItemCreateModal({
   items,
   catalogs = { manufacturers: [], deviceTypes: [] },
   catalogFeedback,
+  onCreateReference,
+  onFindReference,
   live = false,
   onReview,
   contextWarehouseId,
@@ -52,6 +59,14 @@ export function ItemCreateModal({
   onSaved,
   onCancel,
 }: {
+  readonly onCreateReference?: (
+    kind: ReferenceKind,
+    name: string,
+  ) => Promise<string>;
+  readonly onFindReference?: (
+    kind: ReferenceKind,
+    name: string,
+  ) => Promise<string>;
   readonly catalogs?: ItemCatalogs;
   readonly catalogFeedback?: ReactNode;
   readonly live?: boolean;
@@ -65,6 +80,13 @@ export function ItemCreateModal({
   readonly onSaved: () => void;
   readonly onCancel: () => void;
 }) {
+  const [catalogDrafts, setCatalogDrafts] = useState<
+    Record<string, ReferenceDraftState>
+  >({});
+  const catalogBusy = Object.values(catalogDrafts).some((draft) => draft.busy);
+  const catalogDirty = Object.values(catalogDrafts).some(
+    (draft) => draft.dirty,
+  );
   const validContext =
     !contextWarehouseId ||
     warehouses.some((warehouse) => warehouse.id === contextWarehouseId);
@@ -74,6 +96,8 @@ export function ItemCreateModal({
   const [uncertain, setUncertain] = useState(false);
   const {
     register,
+    setValue,
+    clearErrors,
     control,
     handleSubmit,
     formState: { errors, isDirty, isSubmitting },
@@ -104,11 +128,11 @@ export function ItemCreateModal({
   const locations = useFieldArray({ control, name: "locations" });
   const locationDrafts = useWatch({ control, name: "locations" });
   const serialNumber = useWatch({ control, name: "serialNumber" });
-  const busy = pending || isSubmitting;
+  const busy = pending || isSubmitting || catalogBusy;
   const locked = busy || uncertain;
   const manufacturerId = useWatch({ control, name: "manufacturerId" });
   const deviceTypeId = useWatch({ control, name: "deviceTypeId" });
-  const exit = useFormExit(isDirty, locked);
+  const exit = useFormExit(isDirty || catalogDirty, locked);
   const issues: FormIssue[] = scalarFields.map(([name, label]) => ({
     name,
     label,
@@ -147,7 +171,7 @@ export function ItemCreateModal({
         noValidate
         onSubmit={(event) =>
           handleSubmit(async (values) => {
-            if (saving.current || uncertain) return;
+            if (saving.current || uncertain || catalogBusy) return;
             saving.current = true;
             setPending(true);
             setSaveError("");
@@ -200,56 +224,105 @@ export function ItemCreateModal({
               a location or choose another warehouse.
             </p>
           )}
-          <fieldset className="record-form__section">
-            <legend>Item information</legend>
-            {catalogFeedback}
-            <div className="form-grid">
-              {scalarFields.map(([name, label]) => (
-                <FormField
-                  key={name}
-                  name={name}
-                  label={label}
-                  error={errors[name]?.message}
-                >
-                  {name === "manufacturerId" || name === "deviceTypeId" ? (
-                    <ItemCatalogSelect
-                      {...register(name)}
-                      {...controlError(name, errors[name]?.message)}
-                      disabled={locked}
-                      currentValue={
-                        name === "manufacturerId"
-                          ? manufacturerId
-                          : deviceTypeId
-                      }
-                      options={
-                        name === "manufacturerId"
-                          ? catalogs.manufacturers
-                          : catalogs.deviceTypes
-                      }
-                      required={!!serialNumber.trim()}
-                    />
-                  ) : (
-                    <input
-                      {...register(name)}
-                      {...controlError(name, errors[name]?.message)}
-                      required={name === "name"}
-                      inputMode={name === "price" ? "decimal" : undefined}
-                      autoComplete="off"
-                    />
-                  )}
-                </FormField>
-              ))}
-            </div>
-            <p className="form-hint">
-              Unit applies to every location. Use a dot for decimal amounts;
-              blank quantities are not tracked. Barcode is text and may match
-              another item.
-            </p>
-            <p className="form-hint">
-              Manufacturer and device type are required when a serial number is
-              entered.
-            </p>
-          </fieldset>
+          {[false, true].map((catalogSection) => (
+            <fieldset
+              key={String(catalogSection)}
+              className="record-form__section"
+            >
+              <legend>
+                {catalogSection
+                  ? "Manufacturer and device type"
+                  : "Item information"}
+              </legend>
+              {catalogSection && catalogFeedback}
+              <div className="form-grid">
+                {scalarFields
+                  .filter(
+                    ([name]) =>
+                      catalogSection ===
+                      (name === "manufacturerId" || name === "deviceTypeId"),
+                  )
+                  .map(([name, label]) => (
+                    <FormField
+                      key={name}
+                      name={name}
+                      label={label}
+                      error={errors[name]?.message}
+                    >
+                      {name === "manufacturerId" || name === "deviceTypeId" ? (
+                        <>
+                          <ItemCatalogSelect
+                            {...register(name)}
+                            {...controlError(name, errors[name]?.message)}
+                            disabled={locked}
+                            currentValue={
+                              name === "manufacturerId"
+                                ? manufacturerId
+                                : deviceTypeId
+                            }
+                            options={
+                              name === "manufacturerId"
+                                ? catalogs.manufacturers
+                                : catalogs.deviceTypes
+                            }
+                            required={!!serialNumber.trim()}
+                          />
+                          {onCreateReference && (
+                            <ReferenceNameInput
+                              label={`New ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              buttonLabel={`Add ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              onStateChange={(state) =>
+                                setCatalogDrafts((previous) => ({
+                                  ...previous,
+                                  [name]: state,
+                                }))
+                              }
+                              onSave={async (value) => {
+                                const id = await onCreateReference(
+                                  name === "manufacturerId"
+                                    ? "manufacturers"
+                                    : "device-types",
+                                  value,
+                                );
+                                setValue(name, id, { shouldDirty: true });
+                                clearErrors(name);
+                              }}
+                              onReview={
+                                onFindReference
+                                  ? async (value) => {
+                                      const id = await onFindReference(
+                                        name === "manufacturerId"
+                                          ? "manufacturers"
+                                          : "device-types",
+                                        value,
+                                      );
+                                      setValue(name, id, { shouldDirty: true });
+                                      clearErrors(name);
+                                    }
+                                  : undefined
+                              }
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <input
+                          {...register(name)}
+                          {...controlError(name, errors[name]?.message)}
+                          required={name === "name"}
+                          inputMode={name === "price" ? "decimal" : undefined}
+                          autoComplete="off"
+                        />
+                      )}
+                    </FormField>
+                  ))}
+              </div>
+              <p className="form-hint">
+                {catalogSection
+                  ? "Manufacturer and device type are required when a serial number is entered."
+                  : "Unit applies to every location. Use a dot for decimal amounts; blank quantities are not tracked. Barcode is text and may match another item."}
+              </p>
+            </fieldset>
+          ))}
           <fieldset className="record-form__section">
             <legend>Other names &amp; nicknames</legend>
             <p className="form-hint">

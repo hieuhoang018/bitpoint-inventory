@@ -1,4 +1,9 @@
 import {
+  ReferenceNameInput,
+  type ReferenceDraftState,
+} from "@/features/reference-data/ReferenceNameInput";
+import type { ReferenceKind } from "@/shared/utils/schemas/reference.schema";
+import {
   useId,
   useLayoutEffect,
   useMemo,
@@ -29,6 +34,14 @@ import type { ItemCatalogs } from "@/features/reference-data/reference.queries";
 import { ApiRequestError } from "@/shared/api/errors";
 
 export interface ItemEditFormProps {
+  readonly onCreateReference?: (
+    kind: ReferenceKind,
+    name: string,
+  ) => Promise<string>;
+  readonly onFindReference?: (
+    kind: ReferenceKind,
+    name: string,
+  ) => Promise<string>;
   readonly catalogs?: ItemCatalogs;
   readonly catalogFeedback?: ReactNode;
   readonly live?: boolean;
@@ -59,6 +72,8 @@ export function ItemEditForm({
   warehouses,
   catalogs = { manufacturers: [], deviceTypes: [] },
   catalogFeedback,
+  onCreateReference,
+  onFindReference,
   live = false,
   onReview,
   overlay,
@@ -68,6 +83,13 @@ export function ItemEditForm({
   onClose,
   operation,
 }: ItemEditFormProps) {
+  const [catalogDrafts, setCatalogDrafts] = useState<
+    Record<string, ReferenceDraftState>
+  >({});
+  const catalogBusy = Object.values(catalogDrafts).some((draft) => draft.busy);
+  const catalogDirty = Object.values(catalogDrafts).some(
+    (draft) => draft.dirty,
+  );
   const [baseline, setBaseline] = useState(item);
   const schema = useMemo(
     () => itemEditSchema(baseline.price, baseline),
@@ -75,6 +97,8 @@ export function ItemEditForm({
   );
   const {
     register,
+    setValue,
+    clearErrors,
     control,
     handleSubmit,
     reset,
@@ -100,13 +124,14 @@ export function ItemEditForm({
   const id = useId();
   const titleId = `${id}-title`;
   const protectedOperation =
+    catalogBusy ||
     pending ||
     uncertain ||
     isSubmitting ||
     operation === "pending" ||
     operation === "uncertain";
   const { blocker, returnFocus, release } = useItemEditGuard(
-    isDirty,
+    isDirty || catalogDirty,
     protectedOperation,
   );
   const blocked = blocker.state === "blocked";
@@ -261,83 +286,140 @@ export function ItemEditForm({
               </button>
             </section>
           )}
-          <fieldset className="item-edit__fields" disabled={protectedOperation}>
-            <legend>Item information</legend>
-            {catalogFeedback && (
-              <section className="item-edit__catalogs">
-                {catalogFeedback}
-              </section>
-            )}
-            {fields.map(({ name, label }) => {
-              const hintId =
-                name === "price" || name === "unit"
-                  ? `${id}-${name}-hint`
-                  : undefined;
-              const error = errors[name];
-              return (
-                <div
-                  className={`item-edit__field${name === "name" ? " item-edit__field--name" : ""}`}
-                  key={name}
-                >
-                  <label htmlFor={`${id}-${name}`}>
-                    {label}
-                    {name === "name" ? " (required)" : " (optional)"}
-                  </label>
-                  {name === "manufacturerId" || name === "deviceTypeId" ? (
-                    <ItemCatalogSelect
-                      {...register(name)}
-                      id={`${id}-${name}`}
-                      aria-invalid={!!error}
-                      aria-describedby={
-                        error ? `${id}-${name}-error` : undefined
-                      }
-                      currentValue={values[name] ?? ""}
-                      currentName={
-                        name === "manufacturerId"
-                          ? baseline.manufacturer
-                          : baseline.deviceType
-                      }
-                      options={
-                        name === "manufacturerId"
-                          ? catalogs.manufacturers
-                          : catalogs.deviceTypes
-                      }
-                    />
-                  ) : (
-                    <input
-                      {...register(name)}
-                      id={`${id}-${name}`}
-                      type="text"
-                      required={name === "name"}
-                      inputMode={name === "price" ? "decimal" : undefined}
-                      aria-invalid={!!error}
-                      aria-describedby={
-                        [hintId, error ? `${id}-${name}-error` : null]
-                          .filter(Boolean)
-                          .join(" ") || undefined
-                      }
-                    />
-                  )}
-                  {name === "price" && (
-                    <p id={hintId} className="text-muted">
-                      Use a dot as the decimal separator.
-                    </p>
-                  )}
-                  {name === "unit" && (
-                    <p id={hintId} className="text-muted">
-                      This label applies to quantities at every location;
-                      amounts are not converted.
-                    </p>
-                  )}
-                  {error && (
-                    <p className="item-edit__error" id={`${id}-${name}-error`}>
-                      {error.message}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </fieldset>
+          {[false, true].map((catalogSection) => (
+            <fieldset
+              key={String(catalogSection)}
+              className={`item-edit__fields${catalogSection ? " item-edit__fields--catalogs" : ""}`}
+              disabled={protectedOperation}
+            >
+              <legend>
+                {catalogSection
+                  ? "Manufacturer and device type"
+                  : "Item information"}
+              </legend>
+              {catalogSection && catalogFeedback && (
+                <section className="item-edit__catalogs">
+                  {catalogFeedback}
+                </section>
+              )}
+              {fields
+                .filter(
+                  ({ name }) =>
+                    catalogSection ===
+                    (name === "manufacturerId" || name === "deviceTypeId"),
+                )
+                .map(({ name, label }) => {
+                  const hintId =
+                    name === "price" || name === "unit"
+                      ? `${id}-${name}-hint`
+                      : undefined;
+                  const error = errors[name];
+                  return (
+                    <div
+                      className={`item-edit__field${name === "name" ? " item-edit__field--name" : ""}`}
+                      key={name}
+                    >
+                      <label htmlFor={`${id}-${name}`}>
+                        {label}
+                        {name === "name" ? " (required)" : " (optional)"}
+                      </label>
+                      {name === "manufacturerId" || name === "deviceTypeId" ? (
+                        <>
+                          <ItemCatalogSelect
+                            {...register(name)}
+                            id={`${id}-${name}`}
+                            aria-invalid={!!error}
+                            aria-describedby={
+                              error ? `${id}-${name}-error` : undefined
+                            }
+                            currentValue={values[name] ?? ""}
+                            currentName={
+                              name === "manufacturerId"
+                                ? baseline.manufacturer
+                                : baseline.deviceType
+                            }
+                            options={
+                              name === "manufacturerId"
+                                ? catalogs.manufacturers
+                                : catalogs.deviceTypes
+                            }
+                          />
+                          {onCreateReference && (
+                            <ReferenceNameInput
+                              label={`New ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              buttonLabel={`Add ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              onStateChange={(state) =>
+                                setCatalogDrafts((previous) => ({
+                                  ...previous,
+                                  [name]: state,
+                                }))
+                              }
+                              onSave={async (value) => {
+                                const id = await onCreateReference(
+                                  name === "manufacturerId"
+                                    ? "manufacturers"
+                                    : "device-types",
+                                  value,
+                                );
+                                setValue(name, id, { shouldDirty: true });
+                                clearErrors(name);
+                              }}
+                              onReview={
+                                onFindReference
+                                  ? async (value) => {
+                                      const id = await onFindReference(
+                                        name === "manufacturerId"
+                                          ? "manufacturers"
+                                          : "device-types",
+                                        value,
+                                      );
+                                      setValue(name, id, { shouldDirty: true });
+                                      clearErrors(name);
+                                    }
+                                  : undefined
+                              }
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <input
+                          {...register(name)}
+                          id={`${id}-${name}`}
+                          type="text"
+                          required={name === "name"}
+                          inputMode={name === "price" ? "decimal" : undefined}
+                          aria-invalid={!!error}
+                          aria-describedby={
+                            [hintId, error ? `${id}-${name}-error` : null]
+                              .filter(Boolean)
+                              .join(" ") || undefined
+                          }
+                        />
+                      )}
+                      {name === "price" && (
+                        <p id={hintId} className="text-muted">
+                          Use a dot as the decimal separator.
+                        </p>
+                      )}
+                      {name === "unit" && (
+                        <p id={hintId} className="text-muted">
+                          This label applies to quantities at every location;
+                          amounts are not converted.
+                        </p>
+                      )}
+                      {error && (
+                        <p
+                          className="item-edit__error"
+                          id={`${id}-${name}-error`}
+                        >
+                          {error.message}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+            </fieldset>
+          ))}
           <section className="item-edit__readonly">
             <SectionHeading>Nicknames</SectionHeading>
             <p className="text-muted">

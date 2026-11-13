@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import {
   cleanup,
+  act,
   fireEvent,
   render,
   screen,
@@ -360,24 +361,19 @@ it("refreshes catalog options without resetting typed values or selected IDs", a
       { manufacturer_id: "1", name: "Maker" },
       { manufacturer_id: "5", name: "New saved maker" },
     ]);
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Refresh manufacturers",
-        exact: true,
-      }),
-    );
+    await act(async () => {
+      await data.client.invalidateQueries({
+        queryKey: ["reference-data", "manufacturers"],
+      });
+    });
     await screen.findByRole("option", { name: "New saved maker", exact: true });
     expect((maker as HTMLSelectElement).value).toBe("1");
     expect(
       (screen.getByLabelText("Item name (required)") as HTMLInputElement).value,
     ).toBe("Kept while managing catalogs");
     expect(
-      screen
-        .getByRole("link", {
-          name: /Manage manufacturers and device types \(opens in a new tab\)/,
-        })
-        .getAttribute("target"),
-    ).toBe("_blank");
+      screen.queryByRole("link", { name: /Manage manufacturers/ }),
+    ).toBeNull();
   } finally {
     data.restore();
   }

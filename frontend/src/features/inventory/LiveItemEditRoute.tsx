@@ -174,6 +174,8 @@ function EditReady({
       item={baseline}
       warehouses={warehouses}
       catalogs={catalogs.data}
+      onCreateReference={catalogs.add}
+      onFindReference={catalogs.selectSaved}
       catalogFeedback={<CatalogFeedback queries={catalogs} />}
       onSave={(changes) => mutation.mutateAsync(changes)}
       onSaved={onSaved}

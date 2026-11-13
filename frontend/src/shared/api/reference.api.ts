@@ -1,5 +1,6 @@
 import {
   referenceCreateSchema,
+  referenceIdSchema,
   referenceReadSchemas,
   type ReferenceKind,
   type ReferenceCreateValues,
@@ -30,5 +31,30 @@ export async function createReference(
     expectedStatus: 201,
     response: "ack",
     body: referenceCreateSchema.parse(values),
+  });
+}
+
+export async function updateReference(
+  kind: ReferenceKind,
+  id: string,
+  values: ReferenceCreateValues,
+): Promise<void> {
+  await requestApi({
+    path: `/${kind}/${referenceIdSchema.parse(id)}`,
+    method: "PATCH",
+    expectedStatus: 200,
+    response: "ack",
+    body: referenceCreateSchema.parse(values),
+  });
+}
+export async function deleteReference(
+  kind: ReferenceKind,
+  id: string,
+): Promise<void> {
+  await requestApi({
+    path: `/${kind}/${referenceIdSchema.parse(id)}`,
+    method: "DELETE",
+    expectedStatus: 204,
+    response: "ack",
   });
 }

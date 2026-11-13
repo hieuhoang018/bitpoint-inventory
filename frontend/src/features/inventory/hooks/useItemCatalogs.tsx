@@ -1,10 +1,44 @@
-import { useQuery } from "@tanstack/react-query";
+import { createReference } from "@/shared/api/reference.api";
+import type { ReferenceKind } from "@/shared/utils/schemas/reference.schema";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { referenceListOptions } from "@/features/reference-data/reference.queries";
 import { ApiRequestError } from "@/shared/api/errors";
 export function useItemCatalogs() {
+  const client = useQueryClient();
+  async function selectSaved(kind: ReferenceKind, name: string) {
+    const options = await client.fetchQuery({
+      ...referenceListOptions(kind),
+      staleTime: 0,
+    });
+    const matches = options.filter((option) => option.name === name);
+    if (matches.length !== 1)
+      throw new Error(
+        "The saved name is not available yet. Check again before adding another.",
+      );
+    return matches[0].id;
+  }
+  async function add(kind: ReferenceKind, name: string) {
+    await createReference(kind, { name });
+    try {
+      return await selectSaved(kind, name);
+    } catch {
+      throw new ApiRequestError(
+        {
+          kind: "decode",
+          operation: "readCatalogs",
+          fieldPath: null,
+          userMessage:
+            "The name was saved, but its option could not be loaded. Check the saved name before trying again.",
+        },
+        true,
+      );
+    }
+  }
   const manufacturers = useQuery(referenceListOptions("manufacturers"));
   const deviceTypes = useQuery(referenceListOptions("device-types"));
   return {
+    add,
+    selectSaved,
     manufacturers,
     deviceTypes,
     data: {
@@ -20,9 +54,6 @@ export function CatalogFeedback({
 }) {
   return (
     <div className="stack">
-      <a href="/reference-data" target="_blank" rel="noreferrer">
-        Manage manufacturers and device types (opens in a new tab)
-      </a>
       {(
         [
           ["Manufacturers", queries.manufacturers],
@@ -52,20 +83,7 @@ export function CatalogFeedback({
             </div>
           )}
           {query.isSuccess && query.data.length === 0 && (
-            <p>
-              No {label.toLowerCase()} available. Add records through Manage
-              manufacturers and device types.
-            </p>
-          )}
-          {query.isSuccess && (
-            <button
-              type="button"
-              className="form-button"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              Refresh {label.toLowerCase()}
-            </button>
+            <p>No {label.toLowerCase()} available. Add a name below.</p>
           )}
         </div>
       ))}

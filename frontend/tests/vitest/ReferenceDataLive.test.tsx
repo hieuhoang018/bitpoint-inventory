@@ -54,20 +54,15 @@ it.each(["manufacturer", "device type"])(
     );
     try {
       const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
-        initialEntries: ["/reference-data"],
+        initialEntries: [`/${path}`],
       });
       render(<RouterProvider router={router} />, { wrapper: queryWrapper() });
-      fireEvent.click(
-        await screen.findByRole("button", {
-          name: `Add ${resource}`,
-          exact: true,
-        }),
-      );
+      await screen.findByRole("textbox", { name: `New ${resource}` });
       fireEvent.change(screen.getByRole("textbox"), {
         target: { value: "  New name  " },
       });
       fireEvent.click(
-        screen.getByRole("button", { name: `Save ${resource}`, exact: true }),
+        screen.getByRole("button", { name: `Add ${resource}`, exact: true }),
       );
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await screen.findByText("New name");
@@ -103,23 +98,20 @@ it("keeps a confirmed save successful when refreshing fails, then retries only t
   );
   try {
     const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
-      initialEntries: ["/reference-data"],
+      initialEntries: ["/manufacturers"],
     });
     render(<RouterProvider router={router} />, { wrapper: queryWrapper() });
     await screen.findByText("No manufacturers yet.");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Add manufacturer", exact: true }),
-    );
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "Persisted name" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Save manufacturer", exact: true }),
+      screen.getByRole("button", { name: "Add manufacturer", exact: true }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(
-      screen.getByText("Manufacturer created and saved to the server."),
-    ).toBeTruthy();
+    await waitFor(() =>
+      expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(""),
+    );
     expect(screen.getByText(/Refresh failed/)).toBeTruthy();
     failRefresh = false;
     fireEvent.click(
@@ -150,11 +142,11 @@ it("retries a failed catalog independently without calling it an empty collectio
   );
   try {
     const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
-      initialEntries: ["/reference-data"],
+      initialEntries: ["/manufacturers"],
     });
     render(<RouterProvider router={router} />, { wrapper: queryWrapper() });
     await screen.findByText("Could not load manufacturers.");
-    await screen.findByText("Existing type");
+
     expect(screen.queryByText("No manufacturers yet.")).toBeNull();
     fail = false;
     fireEvent.click(
@@ -186,34 +178,28 @@ it("preserves the draft and blocks another POST after develop returns a server-s
   );
   try {
     const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
-      initialEntries: ["/reference-data"],
+      initialEntries: ["/manufacturers"],
     });
     render(<RouterProvider router={router} />, { wrapper: queryWrapper() });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Add manufacturer", exact: true }),
-    );
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "Kept draft" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Save manufacturer", exact: true }),
+      screen.getByRole("button", { name: "Add manufacturer", exact: true }),
     );
-    await screen.findByRole("button", { name: "Review collection" });
+    await screen.findByRole("button", { name: "Check saved name" });
     expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(
       "Kept draft",
     );
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "Save manufacturer",
-          exact: true,
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+    expect((screen.getByRole("textbox") as HTMLInputElement).disabled).toBe(
+      true,
+    );
     expect(writes).toBe(1);
     expect(screen.queryByText(/created and saved to the server/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Review collection" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Check saved name" }));
+    await waitFor(() =>
+      expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(""),
+    );
     expect(writes).toBe(1);
   } finally {
     restore();

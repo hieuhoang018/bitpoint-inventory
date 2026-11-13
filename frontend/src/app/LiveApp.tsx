@@ -1,5 +1,5 @@
 import { LiveReferenceDataPage } from "@/features/reference-data/LiveReferenceDataPage";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ItemDetailRoute } from "./routing/ItemDetailRoute";
 import { LiveInventoryPage } from "@/features/inventory/LiveInventoryPage";
@@ -35,6 +35,7 @@ export function LiveApp() {
   } = useItemDetailNavigation();
   const [notice, setNotice] = useState<{
     message: string;
+    quiet?: boolean;
     resource: "warehouse" | "item";
   } | null>(null);
   const route = matchAppRoute(location.pathname);
@@ -61,7 +62,7 @@ export function LiveApp() {
   function savedItem(message: string) {
     setNotice({ message, resource: "item" });
   }
-  const feedback = notice && (
+  const feedback = notice && (!notice.quiet || data.items.isError) && (
     <div className="panel stack" role="status">
       <p>
         {notice.message}{" "}
@@ -85,6 +86,7 @@ export function LiveApp() {
   if (route.name === "root") return <Navigate to="/items" replace />;
   return (
     <AppShell
+      catalogNavigation
       currentPath={modalOpen ? pageLocation.pathname : location.pathname}
       breadcrumbs={[{ label: "Workspace" }, { label: pageMeta.title }]}
     >
@@ -92,12 +94,12 @@ export function LiveApp() {
         Live data — connected to the backend.{" "}
         <a href="/demo.html">Open demo preview</a>
       </p>
-      <p>
-        <Link to="/reference-data">Manage manufacturers and device types</Link>
-      </p>
       {!modalOpen && feedback}
       {pageRoute.name === "reference-data" ? (
-        <LiveReferenceDataPage />
+        <Navigate to="/manufacturers" replace />
+      ) : pageRoute.name === "manufacturers" ||
+        pageRoute.name === "device-types" ? (
+        <LiveReferenceDataPage key={pageRoute.name} kind={pageRoute.name} />
       ) : pageRoute.name === "warehouses" ? (
         <LiveWarehousesPage
           collection={data.warehouses}
@@ -152,7 +154,11 @@ export function LiveApp() {
           onClose={closeItem}
           onReview={reviewInventory}
           onSaved={() => {
-            savedItem("Item created.");
+            setNotice({
+              message: "Item saved.",
+              resource: "item",
+              quiet: true,
+            });
             closeItem();
           }}
         />

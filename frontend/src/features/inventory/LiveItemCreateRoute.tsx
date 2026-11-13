@@ -45,6 +45,8 @@ export function LiveItemCreateRoute({
       warehouses={warehouses.data ?? []}
       items={[]}
       catalogs={catalogs.data}
+      onCreateReference={catalogs.add}
+      onFindReference={catalogs.selectSaved}
       catalogFeedback={
         <>
           <CatalogFeedback queries={catalogs} />
