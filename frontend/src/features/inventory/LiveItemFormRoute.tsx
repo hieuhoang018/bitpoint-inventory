@@ -27,7 +27,7 @@ export function LiveItemFormRoute({
 
     const handleCreate = async (values: ItemFormValues) => {
         const payload = buildItemCreatePayload(values);
-        create.mutateAsync(payload);
+        await create.mutateAsync(payload);
     }
 
     if (itemId === undefined) {
