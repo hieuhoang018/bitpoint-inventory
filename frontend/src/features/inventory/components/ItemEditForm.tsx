@@ -316,10 +316,13 @@ export function ItemEditForm({
             <p className="text-muted">
               Uploading or removing photographs is not available yet.
             </p>
+            {/*
             <Photograph
               path={baseline.photographPath}
               itemName={baseline.name}
+            
             />
+            */}
           </section>
           {errorFields.length > 0 && (
             <div
