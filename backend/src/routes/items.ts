@@ -1,7 +1,37 @@
 import { Router, type Request, type Response } from "express";
-import { pool } from "../database/db.js";
+import multer from "multer";
+import {
+  saveImage,
+  deleteImage,
+  cleanupImageDirectory,
+} from "../services/imageService.js";
+import path from "node:path";
+import { Pool } from "pg";
 
-const router = Router();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    files: 10,
+    fileSize: 5 * 1024 * 1024,
+  },
+  fileFilter: (_req, file, callback) => {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.mimetype)) {
+      return callback(
+        new Error(
+          "Unsupported image type. Only JPG, PNG and WEBP are allowed.",
+        ),
+      );
+    }
+
+    callback(null, true);
+  },
+});
 
 // returns the select query for the item get methods, based on the search parameter provided
 // separate function so both / and /:id can use it
@@ -62,6 +92,12 @@ function getItemQuery(searchCondition: string): string {
       ORDER BY i.item_id;
     `;
 }
+
+export default function CreateItemsRouter(
+  pool: Pool,
+  imagesFolderPath: string,
+) {
+  const router = Router();
 
 router.get("/", async (req: Request, res: Response) => {
   // accepted params
@@ -178,7 +214,10 @@ router.get("/:id", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/", async (req: Request, res: Response) => {
+router.post(
+  "/",
+  upload.array("images", 10),
+  async (req: Request, res: Response) => {
   const {
     name,
     barcode,
@@ -188,12 +227,21 @@ router.post("/", async (req: Request, res: Response) => {
     manufacturerId,
     deviceTypeId,
     description,
-    nicknames = [],
-    images = [],
-    locations,
   } = req.body;
-  // TODO: validate the data more closely, for now just check if the required data is there
-  // also want to validate optional data if it exists so it doesnt just fail in the query
+
+  let locations;
+  let nicknames;
+
+  try {
+    locations = JSON.parse(req.body.locations ?? "[]");
+    nicknames = JSON.parse(req.body.nicknames ?? "[]");
+  } catch {
+    return res.status(400).json({
+      error: "Locations and nicknames must contain valid JSON.",
+    });
+  }
+
+  const images = (req.files as Express.Multer.File[]) ?? [];
 
   // check mandatory
   if (typeof name !== "string" || !name.trim()) {
@@ -226,7 +274,7 @@ router.post("/", async (req: Request, res: Response) => {
   // Serial number requires manufacturer and device type
   if (
     serialNumber != null &&
-    (typeof manufacturerId == null || typeof deviceTypeId == null)
+    (manufacturerId == null || deviceTypeId == null)
   ) {
     return res.status(400).json({
       error:
@@ -237,16 +285,6 @@ router.post("/", async (req: Request, res: Response) => {
   if (!Array.isArray(nicknames) || !Array.isArray(images)) {
     return res.status(400).json({
       error: "Nicknames and image paths must be arrays.",
-    });
-  }
-
-  // manufacturer and device type must be numbers if provided
-  if (
-    (manufacturerId !== undefined && typeof manufacturerId !== "number") ||
-    (deviceTypeId !== undefined && typeof deviceTypeId !== "number")
-  ) {
-    return res.status(400).json({
-      error: "Invalid manufacturer or device type ID.",
     });
   }
 
@@ -277,7 +315,22 @@ router.post("/", async (req: Request, res: Response) => {
     }
   }
 
+  //validate images
+  const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+
+  for (const image of images) {
+    const extension = path.extname(image.originalname).toLowerCase();
+
+    if (!allowedExtensions.includes(extension)) {
+      return res.status(400).json({
+        error: "Invalid image type. Allowed types: JPG, JPEG, PNG, WebP.",
+      });
+    }
+  }
+
   const client = await pool.connect();
+  let itemId: string = "";
+  const savedImages: string[] = [];
 
   // add the information to the database
   try {
@@ -301,7 +354,7 @@ router.post("/", async (req: Request, res: Response) => {
       description ?? null,
     ];
     const itemResult = await client.query(insertItemQuery, insertItemValues);
-    const itemId = itemResult.rows[0].item_id;
+    itemId = itemResult.rows[0].item_id.toString();
 
     // insert nicknames if any
     for (const nickname of nicknames) {
@@ -309,15 +362,6 @@ router.post("/", async (req: Request, res: Response) => {
         `INSERT INTO item_nickname (item_id, nickname)
                  VALUES ($1, $2)`,
         [itemId, nickname],
-      );
-    }
-
-    // insert images if any
-    for (const image of images) {
-      await client.query(
-        `INSERT INTO item_image (item_id, image_path)
-         VALUES ($1, $2)`,
-        [itemId, image],
       );
     }
 
@@ -337,11 +381,53 @@ router.post("/", async (req: Request, res: Response) => {
       );
     }
 
-    // everything done
+    // insert images last so that if item creation failed we don't have random images leftover
+    for (const image of images) {
+      const imageName = path.basename(image.originalname);
+
+      const existingImage = await client.query(
+        `SELECT image_path
+        FROM item_image
+        WHERE item_id = $1 AND image_path = $2`,
+        [itemId, imageName],
+      );
+
+      if (existingImage.rows.length > 0) {
+        throw new Error("An image with this filename already exists.");
+      }
+
+      const saved = await saveImage(
+        imagesFolderPath,
+        itemId,
+        imageName,
+        image.buffer,
+      );
+
+      if (!saved) {
+        throw new Error("Failed to save image.");
+      }
+
+      savedImages.push(imageName);
+
+      await client.query(
+        `INSERT INTO item_image (item_id, image_path)
+        VALUES ($1, $2)`,
+        [itemId, imageName],
+      );
+    }
+
     await client.query("COMMIT");
     res.status(201).json({ message: "The item was succesfully created." });
   } catch (error) {
     await client.query("ROLLBACK");
+
+    if (itemId) {
+  for (const imageName of savedImages) {
+    await deleteImage(imagesFolderPath, itemId, imageName);
+  }
+
+  await cleanupImageDirectory(imagesFolderPath, itemId);
+}
 
     console.error(error);
     // could give more specific in case submitted data is wrong, we do not validate optional data right now
@@ -351,13 +437,72 @@ router.post("/", async (req: Request, res: Response) => {
   }
 });
 
-router.patch("/:id", async (req: Request, res: Response) => {
+router.patch(
+  "/:id",
+  upload.array("images", 10),
+  async (req: Request, res: Response) => {
   const { id } = req.params;
 
   // validate ID
   if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
     return res.status(400).json({
       error: "The ID is invalid. ID must be integer.",
+    });
+  }
+
+  const files = (req.files as Express.Multer.File[]) ?? [];
+  
+  let nicknames = req.body.nicknames;
+  let locations = req.body.locations;
+  let removeImages: string[] = [];
+
+  try {
+    if (typeof nicknames === "string") {
+      nicknames = JSON.parse(nicknames);
+    }
+
+    if (typeof locations === "string") {
+      locations = JSON.parse(locations);
+    }
+
+    if (typeof req.body.removeImages === "string") {
+      removeImages = JSON.parse(req.body.removeImages);
+    }
+  } catch {
+    return res.status(400).json({
+      error: "Invalid JSON in nicknames, locations, or removeImages.",
+    });
+  }
+
+  if (nicknames !== undefined && !Array.isArray(nicknames)) {
+    return res.status(400).json({
+      error: "Nicknames must be an array.",
+    });
+  }
+
+  if (
+    locations !== undefined &&
+    (!locations ||
+      typeof locations !== "object" ||
+      Array.isArray(locations))
+  ) {
+    return res.status(400).json({
+      error: "Locations must be an object.",
+    });
+  }
+
+  if (
+    !Array.isArray(removeImages) ||
+    !removeImages.every(
+      (filename) =>
+        typeof filename === "string" &&
+        filename.length > 0 &&
+        path.basename(filename) === filename &&
+        !filename.includes("\\"),
+    )
+  ) {
+    return res.status(400).json({
+      error: "removeImages must be an array of filenames.",
     });
   }
 
@@ -384,12 +529,10 @@ router.patch("/:id", async (req: Request, res: Response) => {
   };
 
   // check whether to update locations
-  const updateLocations = req.body.locations !== undefined;
+  const updateLocations = locations !== undefined;
 
   // validate locations
   if (updateLocations) {
-    const locations = req.body.locations;
-
     for (const [locationId, locationData] of Object.entries(locations)) {
       // validate location ID
       if (!/^[1-9]\d*$/.test(locationId) && locationId !== "new") {
@@ -413,8 +556,8 @@ router.patch("/:id", async (req: Request, res: Response) => {
 
   // build query
   for (const [field, value] of Object.entries(req.body)) {
-    // nicknames and locations are handled separately
-    if (field === "nicknames" || field === "locations") {
+    // nicknames, locations and images are handled separately
+    if (field === "nicknames" || field === "locations" || field === "removeImages") {
       continue;
     }
 
@@ -465,6 +608,8 @@ router.patch("/:id", async (req: Request, res: Response) => {
     updates.push(`${allowedFields[field]} = $${values.length}`);
   }
 
+  const savedImageNames: string[] = [];
+  let removedImageNames: string[] = [];
   const client = await pool.connect();
 
   try {
@@ -484,6 +629,37 @@ router.patch("/:id", async (req: Request, res: Response) => {
       });
     }
 
+    // remove selected images from db (not from filesystem yet, first do all db stuff)
+    if (removeImages.length > 0) {
+      const existingImages = await client.query(
+        `SELECT image_path
+        FROM item_image
+        WHERE item_id = $1
+          AND image_path = ANY($2::varchar[])
+        FOR UPDATE`,
+        [id, removeImages],
+      );
+
+      if (existingImages.rows.length !== removeImages.length) {
+        await client.query("ROLLBACK");
+
+        return res.status(400).json({
+          error: "One or more images do not exist for this item.",
+        });
+      }
+
+      removedImageNames = existingImages.rows.map(
+        (row) => row.image_path,
+      );
+
+      await client.query(
+        `DELETE FROM item_image
+        WHERE item_id = $1
+          AND image_path = ANY($2::varchar[])`,
+        [id, removedImageNames],
+      );
+    }
+
     // update normal item fields if any were provided
     if (updates.length > 0) {
       values.push(id);
@@ -498,8 +674,8 @@ router.patch("/:id", async (req: Request, res: Response) => {
     }
 
     // replace nicknames if the field was provided
-    if (req.body.nicknames !== undefined) {
-      if (!Array.isArray(req.body.nicknames)) {
+    if (nicknames !== undefined) {
+      if (!Array.isArray(nicknames)) {
         await client.query("ROLLBACK");
         return res.status(400).json({
           error: "Bad request",
@@ -510,7 +686,7 @@ router.patch("/:id", async (req: Request, res: Response) => {
       await client.query("DELETE FROM item_nickname WHERE item_id = $1", [id]);
 
       // insert new nicknames
-      for (const nickname of req.body.nicknames) {
+      for (const nickname of nicknames) {
         await client.query(
           `INSERT INTO item_nickname (item_id, nickname)
             VALUES ($1, $2)`,
@@ -522,7 +698,7 @@ router.patch("/:id", async (req: Request, res: Response) => {
     // update locations
     if (updateLocations) {
       for (const [locationId, locationData] of Object.entries(
-        req.body.locations,
+        locations,
       )) {
         const data = locationData as Record<string, unknown>;
 
@@ -607,13 +783,62 @@ router.patch("/:id", async (req: Request, res: Response) => {
       }
     }
 
+    // upload new images
+    for (const file of files) {
+      const imageName = path.basename(file.originalname);
+
+      const existingImage = await client.query(
+        `SELECT image_path
+        FROM item_image
+        WHERE item_id = $1 AND image_path = $2`,
+        [id, imageName],
+      );
+
+      if (existingImage.rows.length > 0) {
+        throw new Error("An image with this filename already exists.");
+      }
+
+      const saved = await saveImage(
+        imagesFolderPath,
+        id,
+        imageName,
+        file.buffer,
+      );
+
+      if (!saved) {
+        throw new Error("Failed to save image.");
+      }
+
+      savedImageNames.push(imageName);
+
+      await client.query(
+        `INSERT INTO item_image (item_id, image_path)
+        VALUES ($1, $2)`,
+        [id, imageName],
+      );
+    }
+
     await client.query("COMMIT");
+
+    // delete old physical image files after successful commit
+    for (const imageName of removedImageNames) {
+      await deleteImage(imagesFolderPath, id, imageName);
+    }
+
+    await cleanupImageDirectory(imagesFolderPath, id);
 
     return res.status(200).json({
       message: "The item was successfully updated.",
     });
   } catch (error) {
     await client.query("ROLLBACK");
+
+    // delete newly uploaded files if the transaction failed
+    for (const imageName of savedImageNames) {
+      await deleteImage(imagesFolderPath, id, imageName);
+    }
+
+    await cleanupImageDirectory(imagesFolderPath, id);
     console.error(error);
 
     return res.status(500).json({
@@ -653,6 +878,16 @@ router.delete("/:id", async (req: Request, res: Response) => {
       });
     }
 
+    // save image names to delete from filesystem after db deletion
+    const imageResult = await client.query(
+      "SELECT image_path FROM item_image WHERE item_id = $1",
+      [id],
+    );
+
+    const imageNames: string[] = imageResult.rows.map(
+      (row) => row.image_path,
+    );
+
     // delete locations
     await client.query("DELETE FROM item_location WHERE item_id = $1", [id]);
 
@@ -667,6 +902,22 @@ router.delete("/:id", async (req: Request, res: Response) => {
 
     // done and ok
     await client.query("COMMIT");
+
+    // delete image files
+    for (const imageName of imageNames) {
+      const deleted = await deleteImage(
+        imagesFolderPath,
+        id,
+        imageName,
+      );
+
+      if (!deleted) {
+        console.error(`Failed to delete image: ${imageName}`);
+      }
+    }
+
+    await cleanupImageDirectory(imagesFolderPath, id);
+
     return res
       .status(204)
       .json({ message: "The item was successfully deleted." });
@@ -684,4 +935,5 @@ router.delete("/:id", async (req: Request, res: Response) => {
   }
 });
 
-export default router;
+return router;
+}
