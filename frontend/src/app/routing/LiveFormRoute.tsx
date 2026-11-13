@@ -40,7 +40,6 @@ export function LiveFormRoute({
     onEdit,
     onDelete
 }: LiveFormRouteProps) {
-    console.log(route);
     // Do nothing but return return corresponding form for route name
     switch (route.name) {
         // Warehouse edit and create, move deciding to child

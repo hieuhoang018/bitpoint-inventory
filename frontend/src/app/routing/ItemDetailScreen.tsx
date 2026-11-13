@@ -46,17 +46,22 @@ export function ItemDetailScreen({
     : undefined;
 
   async function confirmDelete() {
-    if (!item || deleteMutation.isPending) return;
+  if (!item || deleteMutation.isPending) return;
 
-    setError(null);
+  setError(null);
 
-    try {
-      await deleteMutation.mutateAsync(itemId);
-      onDelete();
-    } catch {
-      setError("This item could not be deleted. Please try again.")
-    }
+  try {
+    await deleteMutation.mutateAsync(itemId);
+
+    // Close the delete confirmation view.
+    setView("details");
+
+    // Return to inventory.
+    onDelete();
+  } catch {
+    setError("This item could not be deleted. Please try again.");
   }
+}
 
   
 

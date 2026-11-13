@@ -89,11 +89,6 @@ export function ItemCreateModal({
     shouldFocusError: false,
   });
 
-  console.log("DEFAULT VALUES:", {
-  manufacturerId: control._defaultValues.manufacturerId,
-  deviceTypeId: control._defaultValues.deviceTypeId,
-});
-
   const nicknames = useFieldArray({ control, name: "nicknames" });
   const locations = useFieldArray({ control, name: "locations" });
   const locationDrafts = useWatch({ control, name: "locations" });
@@ -141,34 +136,22 @@ const deviceTypeId = useWatch({
   name: "deviceTypeId",
 });
 
-useEffect(() => {
-  console.log("LIVE FORM VALUES:", {
-    manufacturerId,
-    deviceTypeId,
-  });
-}, [manufacturerId, deviceTypeId]);
   return (
     <FormModal title="Add item" exit={exit} onCancel={onCancel}>
       <form
         className="record-form"
         noValidate
         onSubmit={handleSubmit(async (values) => {
-          console.log("RAW FORM VALUES:", control._formValues);
           if (saving.current) return;
 
           saving.current = true;
           setSaveError("");
 
           try {
-            console.log("SUBMITTED FORM VALUES:", values);
-console.log("MANUFACTURER:", values.manufacturerId);
-console.log("DEVICE TYPE:", values.deviceTypeId);
-
             await onSave(values);
             exit.complete(onSaved);
           } catch (error) {
-            console.log(error);
-            console.log(warehouses)
+            console.error(error);
             setSaveError(
               "The item could not be saved. Please try again. \
               Your entries have been kept."

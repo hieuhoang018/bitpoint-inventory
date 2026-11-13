@@ -12,10 +12,6 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
       nicknames: z.array(z.object({ value: z.string() })),
     })
     .transform((draft, ctx) => {
-      console.log("BEFORE ZOD:", {
-  manufacturerId: draft.manufacturerId,
-  deviceTypeId: draft.deviceTypeId,
-});
       const parsed = itemCreateValuesSchema.safeParse({
         ...draft,
         description: null,
@@ -23,10 +19,6 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
         nicknames: draft.nicknames.map((entry) => entry.value)
       });
 
-      console.log("AFTER ZOD:", {
-  manufacturerId: parsed.success ? parsed.data.manufacturerId : "FAILED",
-  deviceTypeId: parsed.success ? parsed.data.deviceTypeId : "FAILED",
-});
       if (!parsed.success) {
         for (const issue of parsed.error.issues) {
           ctx.addIssue({
