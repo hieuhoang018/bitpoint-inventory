@@ -14,8 +14,8 @@ const draft: ItemFormDraft = {
   barcode: "001234",
   price: "0.0001234567890123456789",
   serialNumber: "",
-  manufacturer: "",
-  deviceType: "",
+  manufacturerId: null,
+  deviceTypeId: null,
   unit: "kg",
   nicknames: [{ value: "Cable, copper" }, { value: "" }, { value: " cable " }],
   locations: [
@@ -132,6 +132,8 @@ test("demo creation retains precise quantities while numeric serialization rejec
   );
   const wire = itemCreateSchema.safeParse({
     ...precise,
+    description: null,
+    images: [],
     nicknames: precise.nicknames.map((entry) => entry.value),
   });
   assert.equal(wire.success, false);
@@ -143,6 +145,8 @@ test("demo creation retains precise quantities while numeric serialization rejec
 
   const safe = itemCreateSchema.parse({
     ...precise,
+    description: null,
+    images: [],
     price: "0",
     nicknames: [],
     locations: [{ ...precise.locations[0], quantity: "-.50" }],
@@ -157,32 +161,36 @@ test("a name-only draft needs no warehouses and produces a valid create payload"
     barcode: "",
     price: "",
     serialNumber: " ",
-    manufacturer: "",
-    deviceType: "",
+    manufacturerId: null,
+    deviceTypeId: null,
     unit: "",
     nicknames: [{ value: "" }],
     locations: [],
   });
   assert.deepEqual(buildItemCreatePayload(item), {
     name: "New item",
+    description: null,
+    images: [],
     nicknames: [],
     locations: [],
   });
 });
 
 test("serial numbers require manufacturer and device type at their field paths", () => {
-  for (const [manufacturer, deviceType, expected] of [
-    ["", " ", ["manufacturer", "deviceType"]],
-    ["Maker", "", ["deviceType"]],
-    ["", "Laptop", ["manufacturer"]],
+  for (const [manufacturerId, deviceTypeId, expected] of [
+    [null, null, ["manufacturerId", "deviceTypeId"]],
+    [1, null, ["deviceTypeId"]],
+    [null, 2, ["manufacturerId"]],
   ] as const) {
     const result = schema.safeParse({
       ...draft,
       serialNumber: " SN-001 ",
-      manufacturer,
-      deviceType,
+      manufacturerId,
+      deviceTypeId,
     });
+
     assert.equal(result.success, false);
+
     if (!result.success) {
       assert.deepEqual(
         result.error.issues.map((issue) => issue.path.join(".")),
@@ -197,8 +205,8 @@ test("create payload uses numeric warehouse IDs and retains shelf labels, zeros 
     ...draft,
     price: "0",
     serialNumber: " SN-001 ",
-    manufacturer: " Maker ",
-    deviceType: " Laptop ",
+    manufacturerId: 1,
+    deviceTypeId: 2,
     locations: [
       draft.locations[0],
       { ...draft.locations[1], warehouseId: "2", quantity: "" },
@@ -210,9 +218,11 @@ test("create payload uses numeric warehouse IDs and retains shelf labels, zeros 
     barcode: "001234",
     price: 0,
     serialNumber: "SN-001",
-    manufacturer: "Maker",
-    deviceType: "Laptop",
+    manufacturerId: 1,
+    deviceTypeId: 2,
     unit: "kg",
+    images: [],
+    description: null,
     nicknames: ["Cable, copper", "cable"],
     locations: [
       {
@@ -236,6 +246,8 @@ test("numeric payload rejects invalid or unsafe warehouse IDs without rounding",
   for (const warehouseId of ["not-a-number", "1.5", "9007199254740993"]) {
     const result = itemCreateSchema.safeParse({
       ...draft,
+      description: null,
+      images: [],
       price: "",
       nicknames: [],
       locations: [{ ...draft.locations[0], warehouseId }],

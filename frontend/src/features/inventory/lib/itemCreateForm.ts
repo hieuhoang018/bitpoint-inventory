@@ -61,7 +61,7 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
           shelfRow: location.shelfRow,
           shelfBay: location.shelfBay,
           shelfLocation: location.shelfLocation,
-          quantity: location.quantity?.text ?? "",
+          quantity: location.quantity?.text ?? null, // was ?? ""
         })),
       };
     });

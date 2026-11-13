@@ -214,7 +214,7 @@ describe("all-items and detail filter journeys", () => {
     }
   });
 
-  /* Redundant and will be removed and tested in own file
+  
   it("recomputes all-items search after an edit and restores filters even when the originating item is hidden", async () => {
     const router = setup(
       "/items?warehouseId=1&q=Drill&searchMode=name&shelfBay=03",
@@ -250,5 +250,5 @@ describe("all-items and detail filter journeys", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { level: 1 }),
     );
-  });*/
+  });
 });
