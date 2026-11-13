@@ -5,6 +5,7 @@ import { ModalDialog } from "@/shared/ui";
 import { decodeInventoryItems } from "@/features/inventory/api/inventoryRead";
 import { InventoryItemsQuery } from "@/features/inventory/hooks/useInventoryItems";
 import { WarehousesQuery } from "@/features/warehouses/useWarehouses";
+import { buildItemPatch } from "@/shared/lib/patch";
 
 interface LiveItemEditFormRouteProps {
   readonly itemId: string;
@@ -90,7 +91,10 @@ export function LiveItemEditFormRoute({
       warehouses={warehouses.data}
       overlay
       onSave={(changes) =>
-        update.mutateAsync({ id: itemId, values: changes })
+        update.mutateAsync({
+          id: itemId,
+          values: buildItemPatch(changes)
+        })
       }
       onSaved={onSaved}
       onCancel={onCancel}

@@ -10,25 +10,17 @@ import {
   type WarehouseDraft,
 } from "@/shared/utils/schemas/warehouse.schema";
 import { buildItemChanges, type ItemScalarBaseline } from "./buildItemChanges";
+import { ItemScalarChanges } from "@/demo/model";
 
 /** Future wire payload; the demo uses the same differences with textual decimals. */
 export function buildItemPatch(
-  draft: ItemEditDraft,
-  baseline: ItemScalarBaseline,
+  changes: ItemScalarChanges
 ): ItemPatchPayload {
-  const changes = buildItemChanges(draft, baseline);
-  if (Object.keys(changes).length === 0) return {};
-  return itemPatchSchema.parse({
-    ...changes,
-    ...(changes.price === undefined
-      ? {}
-      : {
-          price:
-            changes.price === null
-              ? null
-              : decimalTextSchema.parse(changes.price).value,
-        }),
-  });
+  if (Object.keys(changes).length === 0) {
+    throw new Error("There are no changes to save.");
+  }
+
+  return itemPatchSchema.parse(changes);
 }
 /**
  * Builds a warehouse PATCH payload by comparing the edited warehouse

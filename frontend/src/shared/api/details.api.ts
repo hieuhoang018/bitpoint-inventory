@@ -36,12 +36,11 @@ export async function updateItem(
     values: unknown,
 ): Promise<void> {
     const itemId = itemIdSchema.parse(id);
-    const patch = itemPatchSchema.parse(values);
 
     await requestApi({
         path: `/items/${encodeURIComponent(itemId)}`,
         method: "PATCH",
-        body: patch,
+        body: values,
         expectedStatus: 200,
         response: "ack"
     });

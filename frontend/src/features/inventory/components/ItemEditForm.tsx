@@ -134,7 +134,12 @@ export function ItemEditForm({
         if (!Object.keys(changes).length) return;
         try {
           onSave(changes);
-        } catch {
+        } catch (error) {
+          if (error instanceof Error) {
+            console.error("Error message:", error.message);
+            console.error("Stack:", error.stack);
+          }
+
           setSaveError(
             "The changes could not be saved. Your entries have been kept. Review them and try again.",
           );

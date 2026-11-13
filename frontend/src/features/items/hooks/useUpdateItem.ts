@@ -1,11 +1,11 @@
 import { updateItem } from "@/shared/api/details.api";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { itemKeys } from "../item.keys";
-import type { ItemScalarChanges } from "@/shared/lib/buildItemChanges";
+import { ItemPatchPayload } from "@/shared/utils/schemas/item.schema";
 
-interface UpdateItemVariables {
+export interface UpdateItemVariables {
     id: string;
-    values: ItemScalarChanges;
+    values: ItemPatchPayload;
 }
 
 export function useUpdateItem() {
