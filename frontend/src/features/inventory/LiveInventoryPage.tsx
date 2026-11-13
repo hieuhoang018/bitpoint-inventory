@@ -42,6 +42,10 @@ export function LiveInventoryPage({
   const status: StatusPanelProps | undefined = search.isSearchPending
     ? { kind: "loading", label: "Waiting to search", variant: "list" }
     : inventoryQueryStatus(results, searching);
+
+  if (status?.kind === "loading" && status.label === "Waiting to search") {
+  console.log("WAITING STATUS CREATED", status);
+  }
   const warehouseStatus = warehouseQueryStatus(warehouseCollection, "list");
   const snapshotStatus = searching
     ? inventoryQueryStatus(collection)
@@ -53,6 +57,13 @@ export function LiveInventoryPage({
     if (searching) void results.refetch();
   }
 
+  console.log("LIVE INVENTORY STATUS INPUTS", {
+  query: search.query,
+  keyword: search.keyword,
+  isSearchPending: search.isSearchPending,
+  committedQuery: search.committedQuery,
+  status,
+});
   return (
     <>
       {warehouseStatus && (

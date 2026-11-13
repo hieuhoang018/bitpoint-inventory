@@ -109,8 +109,7 @@ describe("server search integration", () => {
     expect(total()).toBe("2");
     expect(
       within(screen.getByLabelText("Shelf row")).getByRole("option", {
-        name: "B",
-        exact: true,
+        name: "B"
       }),
     ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Warehouse"), {
@@ -123,7 +122,7 @@ describe("server search integration", () => {
       1,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Clear search", exact: true }),
+      screen.getByRole("button", { name: "Clear search" }),
     );
     await screen.findByText(liveItem.name);
     expect(
