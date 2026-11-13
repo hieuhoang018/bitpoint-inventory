@@ -68,6 +68,7 @@ export function LiveAppRoutes({
         element={
           <LiveWarehousesPage
             collection={warehouses}
+            items={itemCollection}
             onOpenForm={onOpenForm}
           />
         }
