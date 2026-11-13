@@ -35,6 +35,7 @@ export function InventoryPageContainer({
     props.warehouseScope?.id,
     true
   );
+
   return (
     <InventorySearchResults
       {...props}

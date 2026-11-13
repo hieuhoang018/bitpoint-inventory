@@ -99,8 +99,6 @@ export function InventoryResults({
     (allItems ?? items).map((item) => [item.id, item]),
   );
 
-  console.log("SEARCH RESULTS STATUS", status);
-
   return (
     <>
       {search && (

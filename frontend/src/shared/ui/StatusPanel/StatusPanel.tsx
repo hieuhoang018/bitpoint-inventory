@@ -3,7 +3,6 @@ import "./StatusPanel.css";
 
 export function StatusPanel(props: StatusPanelProps) {
   if (props.kind === "loading") {
-    console.log("LOADING STATUS PANEL", props.label);
     return (
       <div
         className={`status-panel panel status-panel--loading status-panel--${props.variant}`}
@@ -21,8 +20,6 @@ export function StatusPanel(props: StatusPanelProps) {
   }
 
   const announcement = props.announcement ?? "polite";
-
-  console.log("STATUS PANEL RENDER", props);
 
   if (props.kind === "error") {
     return (
