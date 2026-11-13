@@ -170,8 +170,8 @@ console.log("DEVICE TYPE:", values.deviceTypeId);
             console.log(error);
             console.log(warehouses)
             setSaveError(
-              "The item could not be saved. Check that its warehouses are still\
-              available, then try again. Your entries have been kept."
+              "The item could not be saved. Please try again. \
+              Your entries have been kept."
             );
           } finally {
             saving.current = false

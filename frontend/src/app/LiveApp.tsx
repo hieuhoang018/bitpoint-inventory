@@ -28,6 +28,7 @@ export function LiveApp() {
   const formOpen = 
     route.name === "warehouse-new" || 
     route.name === "warehouse-edit" ||
+    route.name === "item-detail"||
     route.name === "item-new" ||
     route.name === "item-edit";
   
@@ -97,7 +98,7 @@ export function LiveApp() {
         onOpenForm={openForm}
       />
 
-      {/* Warehouse create/edit modal */}
+      {/* Create/edit modal */}
       {formOpen && (
         <LiveFormRoute
           key={location.pathname}
@@ -121,6 +122,8 @@ export function LiveApp() {
               closeItem();
             }
           }}
+          onDelete={returnAfterDelete}
+          onEdit={editItem}
         />
       )}
       </AppShell>

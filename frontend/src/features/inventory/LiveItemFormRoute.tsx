@@ -1,7 +1,7 @@
 import { itemIdSchema } from "@/shared/utils/schemas/item.schema"
 import { useCreateItem } from "../items/hooks/useCreateItem"
 import { ItemCreateModal } from "./ItemCreateModal"
-import { buildItemCreatePayload } from "./lib/itemCreateForm"
+import { buildItemCreatePayload, ItemFormValues } from "./lib/itemCreateForm"
 import { LiveItemEditFormRoute } from "@/app/routing/LiveItemEditRoute"
 import { WarehousesQuery } from "../warehouses/useWarehouses"
 import { InventoryItemsQuery } from "./hooks/useInventoryItems"
@@ -25,14 +25,19 @@ export function LiveItemFormRoute({
 }: ItemFormRouteProps ){
     const create = useCreateItem();
 
+    const handleCreate = async (values: ItemFormValues) => {
+        const payload = buildItemCreatePayload(values);
+        create.mutateAsync(payload);
+    }
+
     if (itemId === undefined) {
         return (
             <ItemCreateModal
                 items={[]}
                 warehouses={warehouses.data ?? []}
-                onSave={(values) => 
-                    create.mutateAsync(buildItemCreatePayload(values))
-                }
+                manufacturers={[]}
+                deviceTypes={[]}
+                onSave={handleCreate}
                 onCancel={onClose}
                 onSaved={() => onSaved("Item created.")}
             />

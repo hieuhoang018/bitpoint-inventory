@@ -3,11 +3,13 @@ import type { AppRoute } from "./routes";
 import { LiveWarehouseFormRoute } from "@/features/warehouses/LiveWarehouseFormRoute";
 import { WarehousesQuery } from "@/features/warehouses/useWarehouses";
 import { LiveItemFormRoute } from "@/features/inventory/LiveItemFormRoute";
+import { ItemDetailRoute } from "./ItemDetailRoute";
 
 type FormRoute = Extract<
     AppRoute,
     {
         name:
+            | "item-detail"
             | "item-new"
             | "item-edit"
             | "warehouse-new"
@@ -23,6 +25,8 @@ interface LiveFormRouteProps {
     onReview: () => void;
     onSaved: (message: string) => void;
     onCancel: () => void;
+    onEdit: () => void;
+    onDelete: () => void;
 }
 
 export function LiveFormRoute({
@@ -32,7 +36,9 @@ export function LiveFormRoute({
     onClose,
     onReview,
     onSaved,
-    onCancel
+    onCancel,
+    onEdit,
+    onDelete
 }: LiveFormRouteProps) {
     console.log(route);
     // Do nothing but return return corresponding form for route name
@@ -57,6 +63,17 @@ export function LiveFormRoute({
                     onSaved={onSaved}
                 />
             );
+        
+        case "item-detail":
+            return (
+                <ItemDetailRoute
+                    itemId={route.itemId}
+                    onClose={onClose}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                />
+            );
+
         // Item create and edit, move deciding to child
         case "item-new":
         case "item-edit":
