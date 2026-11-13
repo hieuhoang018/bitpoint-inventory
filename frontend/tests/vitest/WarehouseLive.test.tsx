@@ -107,7 +107,7 @@ describe("live warehouse list/create/edit", () => {
     const router = mount("/warehouses/new");
     fill("Warehouse name (required)", "Keep this draft");
     fireEvent.click(
-      screen.getByRole("button", { name: "Cancel", exact: true }),
+      screen.getByRole("button", { name: "Cancel" }),
     );
     const dialog = screen.getByRole("dialog");
     expect(
@@ -124,7 +124,7 @@ describe("live warehouse list/create/edit", () => {
       ).value,
     ).toBe("Keep this draft");
     fireEvent.click(
-      screen.getByRole("button", { name: "Cancel", exact: true }),
+      screen.getByRole("button", { name: "Cancel" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
     await waitFor(() =>
@@ -412,11 +412,12 @@ describe("live warehouse list/create/edit", () => {
     fill("Warehouse name (required)", "Saved draft");
     fill("Physical location (required)", "Espoo");
     fireEvent.click(screen.getByRole("button", { name: "Save warehouse" }));
+    expect(await screen.findByText("Warehouse created.")).toBeTruthy();
     expect(
-      await screen.findByText(/saved.*list.*could not be loaded/i),
+      screen.getByRole("heading", { name: "Unable to load warehouses" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
-  });
+      });
 
   it("does not initialize edit from a list snapshot after detail 404", async () => {
     backend((url) =>
