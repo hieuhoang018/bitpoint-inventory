@@ -27,23 +27,21 @@ app.use("/api/device-types", devicetypesRouter);
 app.use("/api/manufacturers", manufacturersRouter);
 app.use("/api/images", createImagesRouter(imagesFolderPath));
 
-app.use(
-  (err: unknown, req: Request, res: Response, next: NextFunction) => {
-    if (err instanceof multer.MulterError) {
-      return res.status(400).json({ error: err.message });
-    }
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ error: err.message });
+  }
 
-    if (
-      err instanceof Error &&
-      err.message ===
-        "Unsupported image type. Only JPG, PNG and WEBP are allowed."
-    ) {
-      return res.status(400).json({ error: err.message });
-    }
+  if (
+    err instanceof Error &&
+    err.message ===
+      "Unsupported image type. Only JPG, PNG and WEBP are allowed."
+  ) {
+    return res.status(400).json({ error: err.message });
+  }
 
-    next(err);
-  },
-);
+  next(err);
+});
 
 app.use((req: Request, res: Response) => {
   res.status(404).json({ error: "Not found" });
