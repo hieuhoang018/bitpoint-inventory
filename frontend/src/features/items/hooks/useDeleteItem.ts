@@ -9,12 +9,6 @@ export function useDeleteItem() {
         mutationFn: (id: string) => deleteItem(id),
 
         onSuccess: async (_data, id) => {
-            // First remove deleted item cached detail
-            /*queryClient.removeQueries({
-                queryKey: itemKeys.detail(id),
-                exact: true
-            });*/
-
             // Refresh all inventory lists and searches.
             await queryClient.invalidateQueries({
                 queryKey: ["items", "list"],
