@@ -51,13 +51,13 @@ Save both files in the `backend` directory.
 
 The database environment variables are:
 
-| Variable | Description |
-|---|---|
-| `DB_USER` | PostgreSQL user used by the backend |
-| `DB_HOST` | Database server hostname or IP address |
-| `DB_NAME` | Database name |
-| `DB_PASSWORD` | Password belonging to `DB_USER` |
-| `DB_PORT` | PostgreSQL port, normally `5432` |
+| Variable      | Description                            |
+| ------------- | -------------------------------------- |
+| `DB_USER`     | PostgreSQL user used by the backend    |
+| `DB_HOST`     | Database server hostname or IP address |
+| `DB_NAME`     | Database name                          |
+| `DB_PASSWORD` | Password belonging to `DB_USER`        |
+| `DB_PORT`     | PostgreSQL port, normally `5432`       |
 
 The examples use separate database users and databases for development and testing.
 
@@ -74,10 +74,10 @@ The storage locations are configured using:
 
 The production Linux server uses the following directories:
 
-| Purpose | Production path |
-|---|---|
-| Images | `/var/lib/bitpoint/images` |
-| Logs | `/var/log/bitpoint` |
+| Purpose | Production path            |
+| ------- | -------------------------- |
+| Images  | `/var/lib/bitpoint/images` |
+| Logs    | `/var/log/bitpoint`        |
 
 The application must have permission to read and write to these directories.
 
@@ -85,15 +85,15 @@ The application must have permission to read and write to these directories.
 
 The following npm scripts are available in `package.json`:
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Starts the development server using `.env`. Watches for source changes. |
-| `npm run dev:test` | Starts the server using `.env.test`. |
-| `npm run build` | Compiles TypeScript into JavaScript in the `dist` directory. |
-| `npm start` | Starts the compiled application using `.env`. |
-| `npm run typecheck` | Checks TypeScript types without generating compiled files. |
-| `npm test` | Resets the test database and runs the test suite. |
-| `npm run test:reset` | Resets the test database independently. |
+| Command              | Description                                                             |
+| -------------------- | ----------------------------------------------------------------------- |
+| `npm run dev`        | Starts the development server using `.env`. Watches for source changes. |
+| `npm run dev:test`   | Starts the server using `.env.test`.                                    |
+| `npm run build`      | Compiles TypeScript into JavaScript in the `dist` directory.            |
+| `npm start`          | Starts the compiled application using `.env`.                           |
+| `npm run typecheck`  | Checks TypeScript types without generating compiled files.              |
+| `npm test`           | Resets the test database and runs the test suite.                       |
+| `npm run test:reset` | Resets the test database independently.                                 |
 
 **Local development:**
 
@@ -139,8 +139,6 @@ The production environment uses the same environment variables as local developm
 Configure the database credentials, image directory and log directory on the production Linux server.
 
 Production environment files must be stored securely, with restricted file permissions, and must never be committed to Git.
-
-
 
 For production: `npm run build` compiles to `dist/`, then `npm start` runs it.
 
