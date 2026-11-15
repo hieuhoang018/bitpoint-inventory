@@ -21,7 +21,11 @@ function ItemCreateRoute({
         new URLSearchParams(search).get("warehouseId") ?? undefined
       }
       createWarehouseHref={createWarehouseHref}
-      onSave={actions.createItem}
+      manufacturers={[]}
+      deviceTypes={[]}
+      onSave={async (values) => {
+        actions.createItem(values);
+      }}
       onSaved={() => onSaved("Item created in demo data.")}
       onCancel={onClose}
     />

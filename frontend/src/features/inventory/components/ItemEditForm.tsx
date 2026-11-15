@@ -128,12 +128,12 @@ export function ItemEditForm({
     submitLock.current = true;
     setSaveError(null);
     try {
-      await handleSubmit((draft) => {
+      await handleSubmit(async (draft) => {
         const changes = buildItemChanges(draft, baseline);
 
         if (!Object.keys(changes).length) return;
         try {
-          onSave(changes);
+          await onSave(changes);
         } catch (error) {
           if (error instanceof Error) {
             console.error("Error message:", error.message);

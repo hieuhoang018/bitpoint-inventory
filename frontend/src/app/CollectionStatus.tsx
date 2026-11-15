@@ -1,4 +1,4 @@
-import type { useCollection } from "@/shared/api/useCollection";
+import type { useCollection } from "@/shared/api/useCollection.old";
 import { StatusPanel } from "@/shared/ui";
 
 export function CollectionStatus({

@@ -3,6 +3,7 @@ import { ItemEditForm } from "@/features/inventory";
 import { ModalDialog } from "@/shared/ui";
 import { useUpdateItem } from "@/features/items/hooks/useUpdateItem";
 import { ItemView, WarehouseView } from "@/shared/model";
+import { itemPatchSchema } from "@/shared/utils/schemas/item.schema";
 
 interface ItemEditRouteProps {
   itemId: string;
@@ -56,7 +57,10 @@ export function ItemEditRoute({
       warehouses={warehouses}
       overlay
       onSave={(changes) => 
-        updateItem.mutateAsync({ id: itemId, values: changes })
+        updateItem.mutateAsync({
+          id: itemId,
+          values: itemPatchSchema.parse(changes),
+        })
       }
       onSaved={onSaved}
       onCancel={onCancel ?? (() => {})}

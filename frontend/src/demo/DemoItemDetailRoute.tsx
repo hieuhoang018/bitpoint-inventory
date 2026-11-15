@@ -18,7 +18,7 @@ export function DemoItemDetailRoute({
   onDelete,
   feedback,
 }: DemoItemDetailRouteProps) {
-  const { items, warehouses, actions } = useDemoInventory();
+  const { items, warehouses } = useDemoInventory();
   const item = items.find((record) => record.id === itemId);
 
   return (
@@ -26,7 +26,6 @@ export function DemoItemDetailRoute({
       itemId={itemId}
       state={item ? { kind: "ready", item } : { kind: "missing" }}
       warehouses={warehouses}
-      deleteItem={actions.deleteItem}
       overlay
       onClose={onClose}
       onEdit={onEdit}

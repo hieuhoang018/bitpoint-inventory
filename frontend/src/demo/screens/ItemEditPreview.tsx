@@ -76,7 +76,7 @@ export function ItemEditPreview({ example }: { readonly example: string }) {
             ? example
             : undefined
         }
-        onSave={(changes) => {
+        onSave={async (changes) => {
           if (example === "rejected") throw new Error("Preview rejection");
           setItem({ ...item, ...changes });
         }}
