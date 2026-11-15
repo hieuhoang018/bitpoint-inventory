@@ -16,7 +16,7 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
         ...draft,
         description: null,
         images: [],
-        nicknames: draft.nicknames.map((entry) => entry.value)
+        nicknames: draft.nicknames.map((entry) => entry.value),
       });
 
       if (!parsed.success) {
@@ -44,8 +44,7 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
         name: item.name,
         barcode: item.barcode ?? null,
         serialNumber: item.serialNumber ?? null,
-        
-        
+
         manufacturerId: item.manufacturerId,
         deviceTypeId: item.deviceTypeId,
 
@@ -70,7 +69,6 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
 export type ItemFormDraft = z.input<ReturnType<typeof createItemFormSchema>>;
 export type ItemFormValues = z.output<ReturnType<typeof createItemFormSchema>>;
 
-
 /** Convert validated form values to the POST body; transport is owned by the caller. */
 export function buildItemCreatePayload(values: ItemFormValues) {
   return itemCreateSchema.parse({
@@ -84,11 +82,11 @@ export function buildItemCreatePayload(values: ItemFormValues) {
     locations: values.locations.map((location) => ({
       ...location,
       quantity: location.quantity ?? "",
-    }))
+    })),
   });
-} 
+}
 
-  /*
+/*
 export function buildItemCreatePayload(values: ItemFormValues) {
   return itemCreateSchema.parse({
     ...values,

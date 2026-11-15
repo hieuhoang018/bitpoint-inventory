@@ -56,7 +56,7 @@ export function LiveAppRoutes({
             warehouses={warehouses}
             onOpenItem={onOpenItem}
             onOpenForm={onOpenForm}
-            getItemHref={(id: string) => 
+            getItemHref={(id: string) =>
               hrefForRoute({ name: "item-detail", itemId: id })
             }
           />

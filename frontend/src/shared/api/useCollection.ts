@@ -3,7 +3,7 @@ import type { ApiRequestError } from "./errors";
 import { collectionOptions } from "./collection.queries";
 
 export function useCollection(
-  url: string
+  url: string,
 ): UseQueryResult<readonly unknown[], ApiRequestError> {
   return useQuery(collectionOptions(url));
 }

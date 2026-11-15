@@ -1,6 +1,5 @@
-import { Navigate, useNavigate } from "react-router";
+import { Navigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ItemDetailRoute } from "./routing/ItemDetailRoute";
 import { warehouseKeys } from "@/features/warehouses/warehouse.keys";
 import { AppShell } from "@/shared/ui";
 import { getPageMeta } from "./pageMeta";
@@ -8,12 +7,10 @@ import { matchAppRoute } from "./routing/routes";
 import { useLiveInventory } from "./useLiveInventory";
 import { useRouteFocus } from "./useRouteFocus";
 import { useItemDetailNavigation } from "./routing/useItemDetailNavigation";
-import { LiveWarehouseFormRoute } from "@/features/warehouses/LiveWarehouseFormRoute";
-import  { LiveAppRoutes } from "./routing/LiveAppRoutes";
+import { LiveAppRoutes } from "./routing/LiveAppRoutes";
 import "@/shared/ui/FormModal/forms.css";
 import "./App.css";
 import { useNotice } from "./useNotice";
-import { LiveItemEditFormRoute } from "./routing/LiveItemEditRoute";
 import { LiveFormRoute } from "./routing/LiveFormRoute";
 
 /** Live resources stay mounted while warehouse modals open and close. */
@@ -21,41 +18,49 @@ export function LiveApp() {
   const data = useLiveInventory();
   const client = useQueryClient();
   const { notice, showNotice, clearNotice } = useNotice();
-  
-  const { location, origin, backgroundLocation, openItem, openForm, closeItem, editItem, returnToDetail, returnAfterDelete } = useItemDetailNavigation();
-  
+
+  const {
+    location,
+    origin,
+    backgroundLocation,
+    openItem,
+    openForm,
+    closeItem,
+    editItem,
+    returnToDetail,
+    returnAfterDelete,
+  } = useItemDetailNavigation();
+
   const route = matchAppRoute(location.pathname);
-  
-  const formOpen = 
-    route.name === "warehouse-new" || 
+
+  const formOpen =
+    route.name === "warehouse-new" ||
     route.name === "warehouse-edit" ||
-    route.name === "item-detail"||
+    route.name === "item-detail" ||
     route.name === "item-new" ||
     route.name === "item-edit";
-  
+
   const isItem = route.name === "item-detail" || route.name === "item-edit";
   const modalOpen = formOpen || isItem;
 
-  const pageLocation = 
+  const pageLocation =
     modalOpen && !origin
-      ? { 
-        ...location,
-        pathname: route.name.startsWith("item-")
-          ? "/items"
-          : "warehouses",
-        search: "", 
-        hash: "", 
-        state: null 
-      }
+      ? {
+          ...location,
+          pathname: route.name.startsWith("item-") ? "/items" : "warehouses",
+          search: "",
+          hash: "",
+          state: null,
+        }
       : backgroundLocation;
-    
+
   const pageRoute = matchAppRoute(pageLocation.pathname);
   const pageMeta = getPageMeta(pageRoute);
   const routeMeta = getPageMeta(route);
   useRouteFocus(location, routeMeta.title, origin, modalOpen);
 
   if (route.name === "root") return <Navigate to="/items" replace />;
-  
+
   const feedback = notice && (
     <div className="item-save-notice" role="status">
       <p>{notice}</p>
@@ -69,12 +74,6 @@ export function LiveApp() {
     </div>
   );
 
-  async function savedItem() {
-    //await data.items.refetch();
-    showNotice("Item changed.");
-    returnToDetail?.();
-  }
-
   return (
     <AppShell
       currentPath={formOpen ? pageLocation.pathname : location.pathname}
@@ -84,10 +83,10 @@ export function LiveApp() {
         Live data — connected to the backend.{" "}
         <a href="/demo.html">Open demo preview</a>
       </p>
-      
+
       {/* Background collection pages */}
       {!modalOpen && feedback}
-      <LiveAppRoutes 
+      <LiveAppRoutes
         items={data.items}
         warehouses={data.warehouses}
         title={pageMeta.title}
@@ -108,7 +107,7 @@ export function LiveApp() {
           onCancel={returnToDetail}
           onReview={() => {
             void client.invalidateQueries({
-              queryKey: warehouseKeys.all
+              queryKey: warehouseKeys.all,
             });
             closeItem();
           }}
@@ -125,6 +124,6 @@ export function LiveApp() {
           onEdit={editItem}
         />
       )}
-      </AppShell>
+    </AppShell>
   );
 }

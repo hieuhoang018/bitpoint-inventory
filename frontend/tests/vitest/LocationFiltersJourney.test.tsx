@@ -20,10 +20,7 @@ import {
 import { createMemoryRouter, RouterProvider } from "react-router";
 import App from "../../src/app/App";
 import { DemoInventoryProvider } from "../../src/demo/DemoInventoryProvider";
-import {
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 let queryClient: QueryClient;
 
@@ -144,9 +141,7 @@ describe("all-items and detail filter journeys", () => {
         within(dialog).getByRole("region", { name: "All storage locations" }),
       ).getAllByRole("listitem"),
     ).toHaveLength(3);
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Close" }),
-    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(router.state.location.pathname + router.state.location.search).toBe(
       origin,
@@ -172,16 +167,12 @@ describe("all-items and detail filter journeys", () => {
     expect(
       screen.queryByRole("link", { name: /Browse inventory in/ }),
     ).toBeNull();
-    fireEvent.click(
-      screen.getByRole("link", { name: "Edit Main Warehouse" }),
-    );
+    fireEvent.click(screen.getByRole("link", { name: "Edit Main Warehouse" }));
     const editDialog = await screen.findByRole("dialog", {
       name: "Edit warehouse",
     });
     expect(router.state.location.pathname).toBe("/warehouses/1/edit");
-    fireEvent.click(
-      within(editDialog).getByRole("button", { name: "Cancel" }),
-    );
+    fireEvent.click(within(editDialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/warehouses"),
     );
@@ -214,7 +205,6 @@ describe("all-items and detail filter journeys", () => {
     }
   });
 
-  
   it("recomputes all-items search after an edit and restores filters even when the originating item is hidden", async () => {
     const router = setup(
       "/items?warehouseId=1&q=Drill&searchMode=name&shelfBay=03",
@@ -225,20 +215,16 @@ describe("all-items and detail filter journeys", () => {
     const detail = await screen.findByRole("dialog", {
       name: "Cordless Drill",
     });
-    fireEvent.click(
-      within(detail).getByRole("link", { name: "Edit item" }),
-    );
+    fireEvent.click(within(detail).getByRole("link", { name: "Edit item" }));
     const edit = await screen.findByRole("dialog", {
-      name: "Edit item"
+      name: "Edit item",
     });
     fireEvent.change(within(edit).getByLabelText("Item name (required)"), {
       target: { value: "Renamed tool" },
     });
     fireEvent.click(within(edit).getByRole("button", { name: "Save changes" }));
     const updated = await screen.findByRole("dialog", { name: "Renamed tool" });
-    fireEvent.click(
-      within(updated).getByRole("button", { name: "Close" }),
-    );
+    fireEvent.click(within(updated).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/items"));
     expect(
       new URLSearchParams(router.state.location.search).get("warehouseId"),

@@ -77,7 +77,7 @@ describe("live inventory screen", () => {
         name: "View details for Live cable reel",
       }),
     ).toBeTruthy();
-    
+
     expect(
       screen.getByRole("link", {
         name: "View details for Adapter without location",

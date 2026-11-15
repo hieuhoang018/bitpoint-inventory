@@ -84,15 +84,15 @@ export const itemCreateValuesSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["manufacturerId"],
-          message: "Required when a serial number is provided"
+          message: "Required when a serial number is provided",
         });
       }
       if (item.deviceTypeId === null) {
         ctx.addIssue({
           code: "custom",
           path: ["deviceTypeId"],
-          message: "Required when a serial number is provided."
-        })
+          message: "Required when a serial number is provided.",
+        });
       }
     }
 
@@ -147,9 +147,7 @@ export const itemCreateSchema = itemCreateValuesSchema.transform(
       // Validated item data to final create payload
       name: item.name,
 
-      ...(item.barcode !== undefined
-        ? { barcode: item.barcode } 
-        : {}),
+      ...(item.barcode !== undefined ? { barcode: item.barcode } : {}),
 
       ...(numeric.data.price !== undefined
         ? { price: numeric.data.price.value }
@@ -166,10 +164,8 @@ export const itemCreateSchema = itemCreateValuesSchema.transform(
       ...(item.deviceTypeId !== null
         ? { deviceTypeId: item.deviceTypeId }
         : {}),
-      
-      ...(item.unit !== undefined
-        ? { unit: item.unit}
-        : {}),
+
+      ...(item.unit !== undefined ? { unit: item.unit } : {}),
 
       description: null,
       images: [],
@@ -182,9 +178,7 @@ export const itemCreateSchema = itemCreateValuesSchema.transform(
           shelfRow: location.shelfRow,
           shelfBay: location.shelfBay,
           shelfLocation: location.shelfLocation,
-          ...(quantity !== undefined
-            ? { quantity: quantity.value }
-            : {}),
+          ...(quantity !== undefined ? { quantity: quantity.value } : {}),
         };
       }),
     };
@@ -218,7 +212,7 @@ export const itemPatchSchema = z
   .object({
     name: requiredTextSchema.optional(),
     barcode: z.string().nullable().optional(),
-    
+
     price: decimalTextSchema
       .transform((result) => result.value)
       .nullable()
@@ -280,8 +274,5 @@ export const itemReadSchemaNew = z.object({
 export type ItemReadDto = z.output<typeof itemReadSchemaNew>;
 
 export const itemIdSchema = z
-  .union([
-    z.string().regex(/^[1-9]\d*$/),
-    z.number().int().positive(),
-  ])
+  .union([z.string().regex(/^[1-9]\d*$/), z.number().int().positive()])
   .transform(String);

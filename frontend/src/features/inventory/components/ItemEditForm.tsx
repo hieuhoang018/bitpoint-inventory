@@ -1,4 +1,4 @@
-  import {
+import {
   useId,
   useLayoutEffect,
   useMemo,
@@ -21,7 +21,6 @@ import {
 import { itemEditValues } from "../lib/itemEditValues";
 import { useItemEditGuard } from "../hooks/useItemEditGuard";
 import { LocationList } from "./LocationList";
-import { Photograph } from "./Photograph";
 import "./ItemEditForm.css";
 
 export interface ItemEditFormProps {
@@ -33,7 +32,7 @@ export interface ItemEditFormProps {
   readonly onCancel: () => void;
   readonly onClose: () => void;
   /** Presentation only until live mutation integration. */
-  readonly operation?: "pending" | "rejected" | "uncertain" ;
+  readonly operation?: "pending" | "rejected" | "uncertain";
 }
 
 const fields = [
@@ -219,9 +218,7 @@ export function ItemEditForm({
         aria-busy={protectedOperation || undefined}
       >
         <div className="item-edit__body">
-          {overlay && (
-            <></>
-          )}
+          {overlay && <></>}
           {stale && (
             <section className="item-edit__notice" role="status">
               <p>

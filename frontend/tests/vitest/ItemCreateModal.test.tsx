@@ -75,7 +75,6 @@ it("saves a name-only item when there are no warehouses", async () => {
   });
 });
 
-
 it("collects both required serial metadata fields and keeps the draft after validation fails", async () => {
   const { onSave } = mountForm();
 
@@ -95,7 +94,7 @@ it("collects both required serial metadata fields and keeps the draft after vali
   });
 
   expect(onSave).not.toHaveBeenCalled();
-  
+
   fireEvent.change(screen.getByLabelText("Manufacturer"), {
     target: { value: "1" },
   });
@@ -106,11 +105,11 @@ it("collects both required serial metadata fields and keeps the draft after vali
 
   // Confirm both selections were retained.
   expect(
-    (screen.getByLabelText("Manufacturer") as HTMLSelectElement).value
+    (screen.getByLabelText("Manufacturer") as HTMLSelectElement).value,
   ).toBe("1");
 
   expect(
-    (screen.getByLabelText("Device type") as HTMLSelectElement).value
+    (screen.getByLabelText("Device type") as HTMLSelectElement).value,
   ).toBe("1");
 
   fireEvent.click(screen.getByRole("button", { name: "Save item" }));

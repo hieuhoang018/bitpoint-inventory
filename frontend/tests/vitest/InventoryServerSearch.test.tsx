@@ -109,7 +109,7 @@ describe("server search integration", () => {
     expect(total()).toBe("2");
     expect(
       within(screen.getByLabelText("Shelf row")).getByRole("option", {
-        name: "B"
+        name: "B",
       }),
     ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Warehouse"), {
@@ -121,9 +121,7 @@ describe("server search integration", () => {
     expect(mock.mock.calls.filter(([path]) => path.includes("?"))).toHaveLength(
       1,
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Clear search" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
     await screen.findByText(liveItem.name);
     expect(
       mock.mock.calls.filter(([path]) => path === "/api/items"),

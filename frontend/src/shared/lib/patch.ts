@@ -1,4 +1,3 @@
-import { decimalTextSchema } from "@/shared/utils/schemas/shared.schema";
 import {
   itemPatchSchema,
   type ItemPatchPayload,
@@ -10,7 +9,6 @@ import {
   type WarehouseDraft,
 } from "@/shared/utils/schemas/warehouse.schema";
 import { buildItemChanges, type ItemScalarBaseline } from "./buildItemChanges";
-import { ItemScalarChanges } from "@/demo/model";
 
 /** Future wire payload; the demo uses the same differences with textual decimals. */
 export function buildItemPatch(
@@ -18,6 +16,7 @@ export function buildItemPatch(
   baseline: ItemScalarBaseline,
 ): ItemPatchPayload {
   const changes = buildItemChanges(draft, baseline);
+  if (Object.keys(changes).length === 0) return {};
 
   return itemPatchSchema.parse(changes);
 }

@@ -13,14 +13,10 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { LiveApp } from "../../src/app/LiveApp";
-import App from "../../src/app/App";
-import { DemoInventoryProvider } from "../../src/demo/DemoInventoryProvider";
-import { useCollection } from "../../src/shared/api/useCollection";
 import { liveItem, liveWarehouse } from "../fixtures/liveInventory";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useLiveInventory } from "../../src/app/useLiveInventory";
 import { api } from "../../src/shared/api/client";
-import { collectionOptions } from "../../src/shared/api/collection.queries";
 
 function deferredResponse<T>() {
   let resolve!: (value: T) => void;
@@ -78,9 +74,7 @@ describe("API-01 live collections", () => {
       ]);
       await act(async () => {
         requests[successful].resolve(
-          Response.json(
-            successful === "items" ? [liveItem] : [liveWarehouse],
-          ),
+          Response.json(successful === "items" ? [liveItem] : [liveWarehouse]),
         );
         requests[failed].resolve(
           new Response("private server error", { status: 503 }),
@@ -97,7 +91,7 @@ describe("API-01 live collections", () => {
           ).toBe("1");
       };
       await waitFor(expectSuccessful);
-        await screen.findByText(`Unable to load ${failed}`);
+      await screen.findByText(`Unable to load ${failed}`);
       expect(screen.queryByText("private server error")).toBeNull();
       expect(screen.queryByText("Cordless Drill")).toBeNull();
       const retryResponse = deferredResponse<Response>();
@@ -154,7 +148,6 @@ describe("API-01 live collections", () => {
     },
   );
 
-  
   it("keeps item transport cancellation independent of the warehouse query", async () => {
     const itemSignals: AbortSignal[] = [];
     const warehouseSignals: AbortSignal[] = [];

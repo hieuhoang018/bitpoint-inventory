@@ -32,7 +32,7 @@ export function LiveItemEditFormRoute({
 
     try {
       return decodeInventoryItems(collection.data).find(
-        (record) => record.id === itemId
+        (record) => record.id === itemId,
       );
     } catch {
       return undefined;

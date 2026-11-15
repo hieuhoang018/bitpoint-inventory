@@ -37,26 +37,26 @@ export function ItemDetailRoute({
   if (itemQuery.isPending) {
     state = { kind: "loading" } as const;
   } else if (itemQuery.isError) {
-  state =
-    axios.isAxiosError(itemQuery.error) &&
-    itemQuery.error.response?.status === 404
-      ? { kind: "missing" } as const
-      : {
-          kind: "error",
-          failure: {
-            kind: "network",
-            operation: "getItem",
-            userMessage: "Unable to load item details.",
-          },
-          onRetry: () => {
-            void itemQuery.refetch();
-          },
-          retrying: itemQuery.isFetching,
-        } as const;
+    state =
+      axios.isAxiosError(itemQuery.error) &&
+      itemQuery.error.response?.status === 404
+        ? ({ kind: "missing" } as const)
+        : ({
+            kind: "error",
+            failure: {
+              kind: "network",
+              operation: "getItem",
+              userMessage: "Unable to load item details.",
+            },
+            onRetry: () => {
+              void itemQuery.refetch();
+            },
+            retrying: itemQuery.isFetching,
+          } as const);
   } else {
     state = {
       kind: "ready",
-      item: toItemView(itemQuery.data, warehouses)
+      item: toItemView(itemQuery.data, warehouses),
     } as const;
   }
 

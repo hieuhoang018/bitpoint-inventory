@@ -1,22 +1,21 @@
 import { deleteItem } from "@/shared/api/details.api";
-import { itemKeys } from "../item.keys";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 
 export function useDeleteItem() {
-    const queryClient = useQueryClient();
+  const queryClient = useQueryClient();
 
-    return useMutation({
-        mutationFn: (id: string) => deleteItem(id),
+  return useMutation({
+    mutationFn: (id: string) => deleteItem(id),
 
-        onSuccess: async (_data, id) => {
-            // Refresh all inventory lists and searches.
-            await queryClient.invalidateQueries({
-                queryKey: ["items", "list"],
-            });
+    onSuccess: async () => {
+      // Refresh all inventory lists and searches.
+      await queryClient.invalidateQueries({
+        queryKey: ["items", "list"],
+      });
 
-            await queryClient.invalidateQueries({
-                queryKey: ["items", "search"],
-            });
-        }
-    });
+      await queryClient.invalidateQueries({
+        queryKey: ["items", "search"],
+      });
+    },
+  });
 }

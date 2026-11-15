@@ -31,10 +31,7 @@ export function InventoryPageContainer({
   status,
   ...props
 }: InventoryPageContainerProps) {
-  const search = useInventorySearch(
-    props.warehouseScope?.id,
-    true
-  );
+  const search = useInventorySearch(props.warehouseScope?.id, true);
 
   return (
     <InventorySearchResults

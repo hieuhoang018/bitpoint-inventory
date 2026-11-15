@@ -44,34 +44,28 @@ export function ItemDetailScreen({
   const navigate = useNavigate();
 
   const deleteConfirmationOpen = overlay
-    ? (
-        location.state as { itemDeleteConfirmation?: boolean } | null
-      )?.itemDeleteConfirmation === true
+    ? (location.state as { itemDeleteConfirmation?: boolean } | null)
+        ?.itemDeleteConfirmation === true
     : view === "delete-confirmation";
 
   const deleteMutation = useDeleteItem();
 
-  const item: ItemView | undefined = state.kind === "ready"
-    ? state.item
-    : undefined;
+  const item: ItemView | undefined =
+    state.kind === "ready" ? state.item : undefined;
 
   // TODO create custom hook or something so this can be moved away
   function openDeleteConfirmation() {
     setError(null);
 
     if (overlay) {
-      navigate(
-        location.pathname + location.search + location.hash,
-        {
-          state: {
-            ...(location.state &&
-            typeof location.state === "object"
-              ? location.state
-              : {}),
-            itemDeleteConfirmation: true,
-          },
+      navigate(location.pathname + location.search + location.hash, {
+        state: {
+          ...(location.state && typeof location.state === "object"
+            ? location.state
+            : {}),
+          itemDeleteConfirmation: true,
         },
-      );
+      });
     } else {
       setView("delete-confirmation");
     }
@@ -90,24 +84,22 @@ export function ItemDetailScreen({
   }
 
   async function confirmDelete() {
-  if (!item || deleteMutation.isPending) return;
+    if (!item || deleteMutation.isPending) return;
 
-  setError(null);
+    setError(null);
 
-  try {
-    await deleteMutation.mutateAsync(itemId);
+    try {
+      await deleteMutation.mutateAsync(itemId);
 
-    if (!overlay) {
-      setView("details");
+      if (!overlay) {
+        setView("details");
+      }
+
+      onDelete();
+    } catch {
+      setError("This item could not be deleted. Please try again.");
     }
-    
-    onDelete();
-  } catch {
-    setError("This item could not be deleted. Please try again.");
   }
-}
-
-  
 
   // Item details content that's used as part of returnal later
   const content = (
@@ -130,7 +122,12 @@ export function ItemDetailScreen({
       {overlay ? (
         <ModalDialog
           open
-          title={item?.name ?? (state.kind === "missing" ? "Item no longer exists" : "Item details")}
+          title={
+            item?.name ??
+            (state.kind === "missing"
+              ? "Item no longer exists"
+              : "Item details")
+          }
           titleId={titleId}
           busy={false}
           closePolicy="allow"

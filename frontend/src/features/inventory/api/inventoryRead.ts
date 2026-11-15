@@ -66,11 +66,10 @@ export function toInventoryViews(
     serialNumber: item.serialNumber ?? null,
     price: item.price ?? null,
     unit: item.unit ?? null,
-    photographPath:
-      getItemImageUrl(
-        item.id,
-        item.photographPath ?? item.images?.[0],
-      ),
+    photographPath: getItemImageUrl(
+      item.id,
+      item.photographPath ?? item.images?.[0],
+    ),
     locations: (item.locations ?? []).map((location) => ({
       ...location,
       key: JSON.stringify([

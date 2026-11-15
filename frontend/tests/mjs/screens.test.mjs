@@ -78,36 +78,11 @@ const error = {
   stale: false,
 };
 
-/* 
 test("inventory retains every location, precise values, missing metadata, and unknown warehouse IDs", () => {
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
+  const html = render(InventoryPage, {
+    items: demoItems,
+    warehouses: demoWarehouses,
   });
-  const router = createMemoryRouter([
-    {
-      path: "/",
-      element: createElement(InventoryPage),
-    },
-  ]);
-  const html = renderToStaticMarkup(
-    createElement(
-      QueryClientProvider,
-      { client },
-      createElement(
-        DemoInventoryProvider,
-        {
-          initialData: {
-            items: [{ ...demoItems[0], name: "Current name" }],
-            warehouses: demoWarehouses,
-          },
-        },
-        createElement(RouterProvider, { router }),
-      ),
-    ),
-  );
   assert.equal((html.match(/role="rowheader"/g) ?? []).length, 4);
   assert.equal((html.match(/Quantity: /g) ?? []).length, 7);
   assert.match(html, /Quantity: 2\.500 kg/);
@@ -123,9 +98,7 @@ test("inventory retains every location, precise values, missing metadata, and un
   assert.doesNotMatch(html, /Warehouse ID/);
   assert.equal((html.match(/Warehouse name unavailable/g) ?? []).length, 2);
   assert.doesNotMatch(html, /href=/);
-  router.dispose();
-  client.clear();
-}); */
+});
 
 test("successful empty collections show zero counts and clear empty messages", () => {
   const inventory = render(InventoryPage, { items: [], warehouses: [] });
@@ -341,7 +314,6 @@ test("unsupported photograph paths produce placeholders without image requests",
   );
 });
 
-/* 
 test("direct item details and forms render over collections without trusting supplied origins", () => {
   const renderRoute = (pathname) => {
     const router = createMemoryRouter(
@@ -362,19 +334,25 @@ test("direct item details and forms render over collections without trusting sup
         ],
       },
     );
+    const client = new QueryClient();
     const html = renderToStaticMarkup(
       createElement(
-        DemoInventoryProvider,
-        {
-          initialData: {
-            items: [{ ...demoItems[0], name: "Current name" }],
-            warehouses: demoWarehouses,
+        QueryClientProvider,
+        { client },
+        createElement(
+          DemoInventoryProvider,
+          {
+            initialData: {
+              items: [{ ...demoItems[0], name: "Current name" }],
+              warehouses: demoWarehouses,
+            },
           },
-        },
-        createElement(RouterProvider, { router }),
+          createElement(RouterProvider, { router }),
+        ),
       ),
     );
     router.dispose();
+    client.clear();
     return html;
   };
   const html = renderRoute("/items/123");
@@ -397,7 +375,7 @@ test("direct item details and forms render over collections without trusting sup
   }
   assert.match(renderRoute("/items/invalid"), /Invalid Item ID/);
   assert.doesNotMatch(renderRoute("/items/invalid/edit"), /<dialog/);
-});*/
+});
 
 const searchPresentation = (changes = {}) => ({
   query: "00123456789",

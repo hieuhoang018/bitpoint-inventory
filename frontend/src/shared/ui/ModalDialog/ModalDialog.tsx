@@ -21,38 +21,38 @@ export function ModalDialog({
   dismissOnBackdrop = false,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-    useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
-    
+
     if (gCount === 0) {
       originalBodyOverflow = document.body.style.overflow;
     }
-  
+
     gCount += 1;
     document.body.style.overflow = "hidden";
-  
+
     if (!dialog.open) dialog.showModal();
-  
+
     (initialFocusRef?.current ?? document.getElementById(titleId))?.focus({
       preventScroll: true,
     });
-  
+
     return () => {
       if (dialog.open) dialog.close();
-    
+
       gCount = Math.max(0, gCount - 1);
-    
+
       if (gCount === 0) {
         document.body.style.overflow = originalBodyOverflow;
       }
-    
+
       /* eslint-disable react-hooks/exhaustive-deps */
       const target = returnFocusRef?.current?.isConnected
         ? returnFocusRef.current
         : fallbackFocusRef?.current;
       /* eslint-enable react-hooks/exhaustive-deps */
-    
+
       target?.focus({ preventScroll: true });
     };
   }, [open, titleId, initialFocusRef, returnFocusRef, fallbackFocusRef]);

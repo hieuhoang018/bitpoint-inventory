@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,7 +24,7 @@ const scalarFields = [
   ["barcode", "Barcode"],
   ["unit", "Quantity unit"],
   ["price", "Price"],
-  ["serialNumber", "Serial number"]
+  ["serialNumber", "Serial number"],
 ] as const;
 const coordinateFields = [
   ["shelfRow", "Shelf row"],
@@ -64,7 +64,6 @@ export function ItemCreateModal({
     register,
     control,
     handleSubmit,
-    setValue,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<ItemFormDraft, unknown, ItemFormValues>({
     defaultValues: {
@@ -92,7 +91,6 @@ export function ItemCreateModal({
   const nicknames = useFieldArray({ control, name: "nicknames" });
   const locations = useFieldArray({ control, name: "locations" });
   const locationDrafts = useWatch({ control, name: "locations" });
-  const serialNumber = useWatch({ control, name: "serialNumber" });
   const exit = useFormExit(isDirty);
   const issues: FormIssue[] = scalarFields.map(([name, label]) => ({
     name,
@@ -126,40 +124,32 @@ export function ItemCreateModal({
     );
   });
 
-  const manufacturerId = useWatch({
-  control,
-  name: "manufacturerId",
-});
-
-const deviceTypeId = useWatch({
-  control,
-  name: "deviceTypeId",
-});
-
   return (
     <FormModal title="Add item" exit={exit} onCancel={onCancel}>
       <form
         className="record-form"
         noValidate
-        onSubmit={handleSubmit(async (values) => {
-          if (saving.current) return;
+        onSubmit={(event) =>
+          void handleSubmit(async (values) => {
+            if (saving.current) return;
 
-          saving.current = true;
-          setSaveError("");
+            saving.current = true;
+            setSaveError("");
 
-          try {
-            await onSave(values);
-            exit.complete(onSaved);
-          } catch (error) {
-            console.error(error);
-            setSaveError(
-              "The item could not be saved. Please try again. \
-              Your entries have been kept."
-            );
-          } finally {
-            saving.current = false
-          }
-        }, focusErrorSummary)}
+            try {
+              await onSave(values);
+              exit.complete(onSaved);
+            } catch (error) {
+              console.error(error);
+              setSaveError(
+                "The item could not be saved. Please try again. \
+              Your entries have been kept.",
+              );
+            } finally {
+              saving.current = false;
+            }
+          }, focusErrorSummary)(event)
+        }
       >
         <div className="record-form__body">
           <p className="form-hint">
@@ -186,7 +176,7 @@ const deviceTypeId = useWatch({
           )}
           <fieldset className="record-form__section">
             <legend>Item information</legend>
-            
+
             <div className="form-grid">
               {scalarFields.map(([name, label]) => (
                 <FormField
@@ -449,9 +439,7 @@ const deviceTypeId = useWatch({
               warehouses keeps your entered coordinates for review.
             </p>
           </fieldset>
-          <p className="form-hint">
-            Photograph upload is not available.
-          </p>
+          <p className="form-hint">Photograph upload is not available.</p>
           <ErrorSummary issues={issues} />
           {saveError && (
             <p className="form-error-summary" role="alert">
