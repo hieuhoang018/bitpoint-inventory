@@ -1,3 +1,4 @@
+import { demoItemCatalogs } from "@/demo/catalogs";
 import { useId } from "react";
 import { ItemEditForm } from "@/features/inventory";
 import { ModalDialog } from "@/shared/ui";
@@ -50,6 +51,7 @@ export function ItemEditRoute({
 
   return (
     <ItemEditForm
+      catalogs={demoItemCatalogs}
       key={itemId}
       item={item}
       warehouses={warehouses}

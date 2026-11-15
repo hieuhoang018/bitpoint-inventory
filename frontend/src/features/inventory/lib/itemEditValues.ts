@@ -7,6 +7,8 @@ export function itemEditValues(item: ItemView): ItemEditDraft {
     barcode: item.barcode ?? "",
     price: item.price ?? "",
     serialNumber: item.serialNumber ?? "",
+    manufacturerId: item.manufacturerId ?? "",
+    deviceTypeId: item.deviceTypeId ?? "",
     unit: item.unit ?? "",
   };
 }

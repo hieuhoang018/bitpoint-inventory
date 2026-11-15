@@ -148,6 +148,31 @@ describe("API-01 live collections", () => {
     },
   );
 
+  it("enables live creation, keeps warehouse deletion disabled and links to the preview", async () => {
+    const fetchMock = vi.fn(async () => Response.json([]));
+    vi.stubGlobal("fetch", fetchMock);
+    const router = mountLive("/items");
+    expect(
+      screen
+        .getByRole("link", { name: "Add item", exact: true })
+        .getAttribute("href"),
+    ).toBe("/items/new");
+    expect(
+      screen
+        .getByRole("link", { name: "Open demo preview" })
+        .getAttribute("href"),
+    ).toBe("/demo.html");
+    await act(async () => router.navigate("/warehouses"));
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Delete warehouse",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps item transport cancellation independent of the warehouse query", async () => {
     const itemSignals: AbortSignal[] = [];
     const warehouseSignals: AbortSignal[] = [];

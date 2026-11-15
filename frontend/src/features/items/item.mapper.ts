@@ -1,42 +1,18 @@
-import type { ItemReadDto } from "@/shared/utils/schemas/item.schema";
-import type { ItemView, WarehouseView, LocationView } from "@/shared/model";
-
+import type { InventoryItemRead } from "@/features/inventory/api/inventoryRead";
+import { toInventoryViews } from "@/features/inventory/api/inventoryRead";
+import type { WarehouseView, ItemView } from "@/shared/model";
 export function toItemView(
-  dto: ItemReadDto,
+  dto: InventoryItemRead,
   warehouses: readonly WarehouseView[],
 ): ItemView {
+  const item = toInventoryViews([dto])[0];
   return {
-    id: String(dto.id),
-    name: dto.name,
-    nicknames: dto.nicknames ?? [],
-    barcode: dto.barcode ?? null,
-    serialNumber: dto.serialNumber ?? null,
-    price: dto.price == null ? null : String(dto.price),
-    unit: dto.unit ?? null,
-    photographPath: dto.photographPath ?? null,
-    locations: (dto.locations ?? []).map((location): LocationView => ({
-      key: JSON.stringify([
-        dto.id,
-        location.warehouseId,
-        location.shelfRow,
-        location.shelfBay,
-        location.shelfLocation,
-      ]),
-
-      warehouseId: String(location.warehouseId),
-
+    ...item,
+    locations: item.locations.map((location) => ({
+      ...location,
       warehouseName:
-        warehouses.find(
-          (warehouse) => warehouse.id === String(location.warehouseId),
-        )?.name ?? null,
-
-      shelfRow: location.shelfRow,
-
-      shelfBay: String(location.shelfBay),
-
-      shelfLocation: String(location.shelfLocation),
-
-      quantity: location.quantity == null ? null : String(location.quantity),
+        warehouses.find((warehouse) => warehouse.id === location.warehouseId)
+          ?.name ?? null,
     })),
   };
 }

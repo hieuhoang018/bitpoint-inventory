@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import type { MouseEvent } from "react";
 import type { WarehousesQuery } from "@/features/warehouses/useWarehouses";
 import { warehouseQueryStatus } from "@/features/warehouses/lib/warehouseQueryStatus";
@@ -9,21 +10,6 @@ import {
   type InventoryItemsQuery,
 } from "./hooks/useInventoryItems";
 import { inventoryQueryStatus } from "./lib/inventoryQueryStatus";
-import { Link } from "react-router";
-
-interface LiveInventoryPageProps {
-  readonly items: InventoryItemsQuery;
-  readonly warehouses: WarehousesQuery;
-  readonly onOpenItem: (
-    event: MouseEvent<HTMLAnchorElement>,
-    itemId: string,
-  ) => void;
-  readonly onOpenForm: (
-    event: MouseEvent<HTMLAnchorElement>,
-    path: string,
-  ) => void;
-  readonly getItemHref: (id: string) => string;
-}
 
 /** The complete snapshot supplies options/totals; the active query supplies matches. */
 export function LiveInventoryPage({
@@ -31,8 +17,18 @@ export function LiveInventoryPage({
   warehouses: warehouseCollection,
   onOpenItem,
   onOpenForm,
-  getItemHref,
-}: LiveInventoryPageProps) {
+}: {
+  readonly onOpenItem?: (
+    event: MouseEvent<HTMLAnchorElement>,
+    id: string,
+  ) => void;
+  readonly onOpenForm?: (
+    event: MouseEvent<HTMLAnchorElement>,
+    path: string,
+  ) => void;
+  readonly items: InventoryItemsQuery;
+  readonly warehouses: WarehousesQuery;
+}) {
   const search = useInventorySearch(undefined, true);
   const results = useInventoryItems(
     search.committedMode,
@@ -42,7 +38,6 @@ export function LiveInventoryPage({
   const status: StatusPanelProps | undefined = search.isSearchPending
     ? { kind: "loading", label: "Waiting to search", variant: "list" }
     : inventoryQueryStatus(results, searching);
-
   const warehouseStatus = warehouseQueryStatus(warehouseCollection, "list");
   const snapshotStatus = searching
     ? inventoryQueryStatus(collection)
@@ -74,13 +69,16 @@ export function LiveInventoryPage({
           allItems={collection.data ?? null}
           warehouses={warehouseCollection.data}
           status={status}
+          getItemHref={(id) => `/items/${id}`}
+          onOpenItem={onOpenItem}
           actions={
             <div className="stack">
               <Link
                 id="add-item"
                 className="form-button form-button--primary"
+                aria-label="Add item"
                 to="/items/new"
-                onClick={(event) => onOpenForm(event, "/items/new")}
+                onClick={(event) => onOpenForm?.(event, "/items/new")}
               >
                 + Add item
               </Link>
@@ -99,8 +97,6 @@ export function LiveInventoryPage({
             </div>
           }
           emptyActions={null}
-          onOpenItem={onOpenItem}
-          getItemHref={getItemHref}
         />
       </section>
     </>

@@ -4,15 +4,18 @@ import { ItemDetailsContent, ItemDetailState } from "@/features/inventory";
 import { ModalDialog } from "@/shared/ui";
 import { DeleteConfirmation } from "@/features/inventory/components/DeleteConfirmation";
 import { ItemView, WarehouseView } from "@/shared/model";
-import { useDeleteItem } from "@/features/items/hooks/useDeleteItem";
 
 type DetailView = "details" | "delete-confirmation";
 
 export interface ItemDetailScreenProps {
+  readonly live?: boolean;
+  readonly canDelete?: boolean;
   readonly itemId: string;
   readonly state: ItemDetailState;
   readonly warehouses: readonly WarehouseView[];
   readonly overlay: boolean; // True if shown modal/overlay
+  /** False means the item was already absent; a rejection means the delete failed. */
+  readonly deleteItem: (id: string) => boolean | Promise<boolean>;
   readonly onClose: () => void;
   readonly onEdit?: () => void;
   readonly onDelete: () => void;
@@ -27,10 +30,13 @@ export interface ItemDetailScreenProps {
  * components and handlers.
  */
 export function ItemDetailScreen({
+  live = false,
   itemId,
+  canDelete = true,
   state,
   warehouses,
   overlay,
+  deleteItem,
   onClose,
   onEdit,
   onDelete,
@@ -39,26 +45,26 @@ export function ItemDetailScreen({
   const titleId = useId();
   const [view, setView] = useState<DetailView>("details");
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   const location = useLocation();
   const navigate = useNavigate();
 
+  // Overlay confirmations live in history state so Back/Forward cannot leave
+  // a stale modal open and lock the page.
   const deleteConfirmationOpen = overlay
     ? (location.state as { itemDeleteConfirmation?: boolean } | null)
         ?.itemDeleteConfirmation === true
     : view === "delete-confirmation";
 
-  const deleteMutation = useDeleteItem();
-
   const item: ItemView | undefined =
     state.kind === "ready" ? state.item : undefined;
 
-  // TODO create custom hook or something so this can be moved away
   function openDeleteConfirmation() {
     setError(null);
 
     if (overlay) {
-      navigate(location.pathname + location.search + location.hash, {
+      void navigate(location.pathname + location.search + location.hash, {
         state: {
           ...(location.state && typeof location.state === "object"
             ? location.state
@@ -72,7 +78,7 @@ export function ItemDetailScreen({
   }
 
   function closeDeleteConfirmation() {
-    if (deleteMutation.isPending) return;
+    if (pending) return;
 
     setError(null);
 
@@ -84,26 +90,31 @@ export function ItemDetailScreen({
   }
 
   async function confirmDelete() {
-    if (!item || deleteMutation.isPending) return;
+    if (!item || pending) return;
 
     setError(null);
+    setPending(true);
 
     try {
-      await deleteMutation.mutateAsync(itemId);
-
-      if (!overlay) {
-        setView("details");
+      const deleted = await deleteItem(itemId);
+      if (!deleted) {
+        setError("This item could not be deleted. It may already be absent.");
+        return;
       }
 
+      if (!overlay) setView("details");
       onDelete();
     } catch {
       setError("This item could not be deleted. Please try again.");
+    } finally {
+      setPending(false);
     }
   }
 
   // Item details content that's used as part of returnal later
   const content = (
     <ItemDetailsContent
+      live={live}
       itemId={itemId}
       state={state}
       warehouses={warehouses}
@@ -113,7 +124,7 @@ export function ItemDetailScreen({
       onEdit={onEdit}
       editHref={onEdit ? `/items/${itemId}/edit` : undefined}
       feedback={feedback}
-      onDelete={item ? openDeleteConfirmation : undefined}
+      onDelete={item && canDelete ? openDeleteConfirmation : undefined}
     />
   );
 
@@ -144,20 +155,18 @@ export function ItemDetailScreen({
           open
           title="Delete item"
           titleId="delete-confirmation-title"
-          busy={deleteMutation.isPending}
+          busy={pending}
           closePolicy="allow"
           onRequestClose={closeDeleteConfirmation}
         >
           <DeleteConfirmation
             itemName={item.name}
-            pending={deleteMutation.isPending}
+            pending={pending}
             error={error}
             needsReconciliation={false}
             onKeep={closeDeleteConfirmation}
             onConfirm={confirmDelete}
-            onReconcile={() => {
-              closeDeleteConfirmation();
-            }}
+            onReconcile={closeDeleteConfirmation}
           />
         </ModalDialog>
       )}

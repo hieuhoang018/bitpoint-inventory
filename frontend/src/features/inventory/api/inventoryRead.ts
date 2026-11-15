@@ -2,12 +2,12 @@ import { z } from "zod";
 import type { ItemView } from "@/shared/model";
 import { itemReadSchema } from "@/shared/utils/schemas/item.schema";
 
-const idSchema = z.union([
+export const inventoryIdSchema = z.union([
   z
     .string()
     .regex(/^[1-9]\d*$/)
     .pipe(z.string().refine((value) => BigInt(value) <= 9223372036854775807n)),
-  z.number().int().positive().transform(String),
+  z.number().int().positive().max(Number.MAX_SAFE_INTEGER).transform(String),
 ]);
 const decimalSchema = z.union([
   z.string().regex(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/),
@@ -19,14 +19,14 @@ const coordinateSchema = z.union([
 ]);
 const nameSchema = z.string().refine((value) => value.trim().length > 0);
 const locationSchema = z.object({
-  warehouseId: idSchema,
+  warehouseId: inventoryIdSchema,
   shelfRow: z.string(),
   shelfBay: coordinateSchema,
   shelfLocation: coordinateSchema,
   quantity: decimalSchema.nullish(),
 });
-const itemSchema = itemReadSchema.extend({
-  id: idSchema,
+export const inventoryItemReadSchema = itemReadSchema.extend({
+  id: inventoryIdSchema,
   name: nameSchema,
   price: decimalSchema.nullish(),
   // SQL json_agg returns null when no child rows exist.
@@ -34,8 +34,8 @@ const itemSchema = itemReadSchema.extend({
   images: z.array(z.string()).nullish(),
   locations: z.array(locationSchema).nullable(),
 });
-export const inventoryItemsReadSchema = z.array(itemSchema);
-export type InventoryItemRead = z.output<typeof itemSchema>;
+export const inventoryItemsReadSchema = z.array(inventoryItemReadSchema);
+export type InventoryItemRead = z.output<typeof inventoryItemReadSchema>;
 
 export function decodeInventoryItems(data: unknown): readonly ItemView[] {
   return toInventoryViews(inventoryItemsReadSchema.parse(data));
@@ -64,6 +64,16 @@ export function toInventoryViews(
     nicknames: item.nicknames ?? [],
     barcode: item.barcode ?? null,
     serialNumber: item.serialNumber ?? null,
+    ...(item.manufacturer === undefined
+      ? {}
+      : { manufacturer: item.manufacturer }),
+    ...(item.deviceType === undefined ? {} : { deviceType: item.deviceType }),
+    ...(item.manufacturerId == null
+      ? {}
+      : { manufacturerId: String(item.manufacturerId) }),
+    ...(item.deviceTypeId == null
+      ? {}
+      : { deviceTypeId: String(item.deviceTypeId) }),
     price: item.price ?? null,
     unit: item.unit ?? null,
     photographPath: getItemImageUrl(

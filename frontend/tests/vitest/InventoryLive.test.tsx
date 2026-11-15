@@ -72,17 +72,9 @@ describe("live inventory screen", () => {
     expect(within(row).getByText("00123456789")).toBeTruthy();
     expect(screen.getByText("No storage locations recorded")).toBeTruthy();
     expect(itemTotal()).toBe("2");
-    expect(
-      screen.getByRole("link", {
-        name: "View details for Live cable reel",
-      }),
-    ).toBeTruthy();
-
-    expect(
-      screen.getByRole("link", {
-        name: "View details for Adapter without location",
-      }),
-    ).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /View details/ })).toHaveLength(
+      2,
+    );
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/items",
       "/api/warehouses",

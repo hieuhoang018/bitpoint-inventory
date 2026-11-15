@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { ItemDetailScreen } from "@/app/routing/ItemDetailScreen";
-import { useItem } from "@/features/items/hooks/useItem";
+import { useItem } from "@/features/items/useItem";
+import { useDeleteItem } from "@/features/items/hooks/useDeleteItem";
 import { toItemView } from "@/features/items/item.mapper";
 import { useWarehouses } from "@/features/warehouses/useWarehouses";
-import axios from "axios";
+import { ApiRequestError } from "@/shared/api/errors";
 
 interface ItemDetailRouteProps {
   readonly itemId: string;
@@ -29,6 +30,7 @@ export function ItemDetailRoute({
 }: ItemDetailRouteProps) {
   const warehousesQuery = useWarehouses();
   const itemQuery = useItem(itemId);
+  const deleteMutation = useDeleteItem();
 
   const warehouses = warehousesQuery.data ?? [];
 
@@ -38,8 +40,9 @@ export function ItemDetailRoute({
     state = { kind: "loading" } as const;
   } else if (itemQuery.isError) {
     state =
-      axios.isAxiosError(itemQuery.error) &&
-      itemQuery.error.response?.status === 404
+      itemQuery.error instanceof ApiRequestError &&
+      itemQuery.error.failure.kind === "http" &&
+      itemQuery.error.failure.status === 404
         ? ({ kind: "missing" } as const)
         : ({
             kind: "error",
@@ -62,9 +65,14 @@ export function ItemDetailRoute({
 
   return (
     <ItemDetailScreen
+      live
       itemId={itemId}
       state={state}
       warehouses={warehouses}
+      deleteItem={async (id) => {
+        await deleteMutation.mutateAsync(id);
+        return true;
+      }}
       overlay
       onClose={onClose}
       onEdit={onEdit}

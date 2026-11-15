@@ -1,3 +1,4 @@
+import { demoItemCatalogs } from "@/demo/catalogs";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ItemEditForm } from "@/features/inventory";
@@ -66,6 +67,7 @@ export function ItemEditPreview({ example }: { readonly example: string }) {
         </button>
       )}
       <ItemEditForm
+        catalogs={demoItemCatalogs}
         item={item}
         warehouses={example === "partial" ? undefined : demoWarehouses}
         overlay={false}

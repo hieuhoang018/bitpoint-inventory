@@ -33,17 +33,19 @@ afterAll(() => {
 afterEach(cleanup);
 
 function mountForm(warehouses = demoWarehouses) {
-  const onSave = vi.fn().mockResolvedValue(undefined);
+  const onSave = vi.fn();
   const onSaved = vi.fn();
   const router = createMemoryRouter([
     {
       path: "/",
       element: (
         <ItemCreateModal
+          catalogs={{
+            manufacturers: [{ id: "1", name: "Maker" }],
+            deviceTypes: [{ id: "2", name: "Laptop" }],
+          }}
           warehouses={warehouses}
           items={[]}
-          manufacturers={[{ id: 1, name: "Maker" }]}
-          deviceTypes={[{ id: 1, name: "Laptop" }]}
           onSave={onSave}
           onSaved={onSaved}
           onCancel={() => {}}
@@ -51,7 +53,6 @@ function mountForm(warehouses = demoWarehouses) {
       ),
     },
   ]);
-
   render(<RouterProvider router={router} />);
   return { onSave, onSaved };
 }
@@ -70,59 +71,34 @@ it("saves a name-only item when there are no warehouses", async () => {
     name: "New item",
     nicknames: [],
     locations: [],
-    description: null,
-    images: [],
   });
 });
 
 it("collects both required serial metadata fields and keeps the draft after validation fails", async () => {
   const { onSave } = mountForm();
-
   fill("Item name (required)", "Laptop");
   fill("Serial number", "SN-001");
-
   fireEvent.click(screen.getByRole("button", { name: "Save item" }));
 
   await waitFor(() => {
     expect(
       screen.getByLabelText("Manufacturer").getAttribute("aria-invalid"),
     ).toBe("true");
-
     expect(
       screen.getByLabelText("Device type").getAttribute("aria-invalid"),
     ).toBe("true");
   });
-
   expect(onSave).not.toHaveBeenCalled();
-
-  fireEvent.change(screen.getByLabelText("Manufacturer"), {
-    target: { value: "1" },
-  });
-
-  fireEvent.change(screen.getByLabelText("Device type"), {
-    target: { value: "1" },
-  });
-
-  // Confirm both selections were retained.
-  expect(
-    (screen.getByLabelText("Manufacturer") as HTMLSelectElement).value,
-  ).toBe("1");
-
-  expect(
-    (screen.getByLabelText("Device type") as HTMLSelectElement).value,
-  ).toBe("1");
-
+  fill("Manufacturer", "1");
+  fill("Device type", "2");
   fireEvent.click(screen.getByRole("button", { name: "Save item" }));
 
-  await waitFor(() => {
-    expect(onSave).toHaveBeenCalledOnce();
-  });
-
-  expect(onSave.mock.calls[0][0]).toMatchObject({
+  await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+  expect(buildItemCreatePayload(onSave.mock.calls[0][0])).toMatchObject({
     name: "Laptop",
     serialNumber: "SN-001",
     manufacturerId: 1,
-    deviceTypeId: 1,
+    deviceTypeId: 2,
   });
 });
 

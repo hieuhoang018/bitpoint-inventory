@@ -1,3 +1,4 @@
+import { demoItemCatalogs } from "@/demo/catalogs";
 import { useDemoInventory } from "@/demo/useDemoInventory";
 import { ItemCreateModal } from "@/features/inventory";
 import type { FormRouteDefinition, FormRouteProps } from "./FormRoute";
@@ -15,15 +16,14 @@ function ItemCreateRoute({
   const { warehouses, items, actions } = useDemoInventory();
   return (
     <ItemCreateModal
+      catalogs={demoItemCatalogs}
       warehouses={warehouses}
       items={items}
       contextWarehouseId={
         new URLSearchParams(search).get("warehouseId") ?? undefined
       }
       createWarehouseHref={createWarehouseHref}
-      manufacturers={[]}
-      deviceTypes={[]}
-      onSave={async (values) => {
+      onSave={(values) => {
         actions.createItem(values);
       }}
       onSaved={() => onSaved("Item created in demo data.")}

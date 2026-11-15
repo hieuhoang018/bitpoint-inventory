@@ -106,7 +106,9 @@ describe("live warehouse list/create/edit", () => {
     const requests = backend();
     const router = mount("/warehouses/new");
     fill("Warehouse name (required)", "Keep this draft");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancel", exact: true }),
+    );
     const dialog = screen.getByRole("dialog");
     expect(
       within(dialog).getByRole("heading", { name: "Discard unsaved changes?" }),
@@ -121,7 +123,9 @@ describe("live warehouse list/create/edit", () => {
         }) as HTMLInputElement
       ).value,
     ).toBe("Keep this draft");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancel", exact: true }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/warehouses"),
@@ -408,9 +412,8 @@ describe("live warehouse list/create/edit", () => {
     fill("Warehouse name (required)", "Saved draft");
     fill("Physical location (required)", "Espoo");
     fireEvent.click(screen.getByRole("button", { name: "Save warehouse" }));
-    expect(await screen.findByText("Warehouse created.")).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: "Unable to load warehouses" }),
+      await screen.findByText(/saved.*list.*could not be loaded/i),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
   });

@@ -22,7 +22,7 @@ preview. Live request failures never fall back to demo records.
 ### Live data boundary
 
 `main.tsx` mounts `LiveApp` inside a `QueryClientProvider`. Item lists/searches and
-warehouse lists, lookups and edit reads use the shared Axios client and TanStack
+warehouse lists, lookups, catalog lists and edit reads use the shared Axios client and TanStack
 Query cache. The demo entry keeps
 local data and does not require the backend or a QueryClient.
 
@@ -39,12 +39,35 @@ editing, including when the cache updates in the background.
 
 Create/edit mutations do not retry or queue offline. Bodyless POST 201 and PATCH
 200 acknowledgements succeed without a returned record. Confirmed saves invalidate
-warehouse lists/details; a failed refresh stays distinct from a failed save.
+item and warehouse lists/details; a failed refresh stays distinct from a failed save.
 Unknown outcomes require explicit collection review before another attempt.
 
-Live warehouse deletion and item writes remain outside this integration. Vili's
-live item-detail entry remains separate from the demo details. Both `index.html`
+Live Add/Edit item forms use `POST /api/items` and `PATCH /api/items/:id`.
+Manufacturer and device-type dropdowns share the management page's catalog
+queries, display names, and submit numeric IDs. Both item forms have a separate
+**Manufacturer and device type** section. Enter a new name beneath its dropdown
+and choose **Add** (or press Enter); the saved name is selected automatically
+without submitting the item or resetting its draft.
+
+The sidebar has separate **Manufacturers** and **Device types** pages with inline
+creation, renaming, and confirmed deletion through the existing catalog APIs.
+Names still used by items cannot be deleted. Successful item creation closes the
+form without a success notification; save failures and failed refreshes keep
+recovery feedback. Catalog read failures retain Retry controls.
+
+Current item GET responses supply catalog names without IDs. Edit preselection
+uses one exact name match in the corresponding catalog; unresolved or unchanged
+metadata is never silently cleared. A serial number requires both selections
+and at most one storage location. Locations, nicknames and photographs remain
+read-only during editing. Item and warehouse deletion remain outside the live
+integration. Both `index.html`
 and `demo.html` are build entries; API failures never fall back to demo fixtures.
+
+This checkout includes the backend team's APIs synchronized from `develop`.
+Run `npm run dev` from the repository root to start both workspaces, using your
+local backend configuration and a migrated database. Older local item tables
+with text catalog columns need the backend team's migration before they can
+persist catalog IDs; merging backend source does not migrate the database.
 
 ### Development tooling
 
@@ -265,6 +288,53 @@ Warehouse IDs are retained only in API data, route parameters, option values and
 record keys. Visible cards, location groups, warehouse filters, scoped headings
 and item-create options use warehouse names/physical locations. Missing metadata
 shows “Warehouse name unavailable” without hiding the item's coordinates or quantity.
+
+## Manufacturer and device-type creation forms
+
+On the development server, open `/screens.html` and choose **Manufacturer form**
+or **Device type form**. Choose ready, pending, rejected, or uncertain, then click
+**Add manufacturer** or **Add device type**. Preview saves make no API requests
+and do not add records to item dropdowns.
+
+The two modal components accept `onSave({ name }): Promise<void>`, `onSaved()`,
+`onCancel()`, and optional `onReview()` callbacks. Names are required and trimmed.
+The parent owns persistence and should refresh its collection after a successful
+save. `onCancel` must navigate through a React Router data router so the shared
+unsaved-draft guard can run. An uncertain `ApiRequestError` blocks further saves
+until the user reviews the collection through `onReview` (defaults to `onCancel`).
+
+The previews use isolated callbacks without API requests. Catalog creation in the
+live app depends on the backend team's existing APIs; this branch does not add
+backend routes, schemas, or migration commands.
+
+### Live catalog integration
+
+The live app links to **Manage manufacturers and device types** (`/reference-data`).
+It uses the backend team's existing endpoints on `develop`:
+
+| Operation            | Endpoint                                 | Response                      |
+| -------------------- | ---------------------------------------- | ----------------------------- |
+| List manufacturers   | `GET /api/manufacturers`                 | `[{ manufacturer_id, name }]` |
+| List device types    | `GET /api/device-types`                  | `[{ device_type_id, name }]`  |
+| Create either record | `POST` to its collection with `{ name }` | `201` acknowledgement         |
+
+The frontend maps resource-specific IDs to internal string IDs and displays names.
+Successful creation refreshes the corresponding list. A rejected save retains the
+draft; an uncertain outcome requires reviewing the collection before another save.
+The backend currently returns `500` for some constraint violations, so the frontend
+does not guess that a server error means a duplicate name. A failed list refresh
+remains separate from a confirmed save.
+
+Run the backend from a **separate checkout of `develop`** on port 3000 using the
+backend team's database setup/configuration. Run this branch's frontend with
+`npm run dev -w frontend`; Vite forwards `/api` to `http://localhost:3000`.
+This feature branch does not add or modify backend files. Its older bundled backend
+snapshot does not contain the catalog endpoints, so running that snapshot will
+return 404 for these requests.
+
+No backend migration from this feature branch is required or supported. Item
+form dropdown wiring remains a separate ticket. The `/screens.html` examples use
+isolated preview callbacks and make no API requests.
 
 ### Live backend search
 

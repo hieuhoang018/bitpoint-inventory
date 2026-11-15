@@ -1,3 +1,4 @@
+import type { ItemCatalogs } from "@/features/reference-data/reference.queries";
 import { z } from "zod";
 import {
   itemDraftSchema,
@@ -6,7 +7,10 @@ import {
 } from "@/shared/utils/schemas/item.schema";
 
 /** RHF needs object rows; the shared validation still owns domain rules. */
-export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
+export function createItemFormSchema(
+  warehouseIds: ReadonlySet<string>,
+  catalogs?: ItemCatalogs,
+) {
   return itemDraftSchema
     .extend({
       nicknames: z.array(z.object({ value: z.string() })),
@@ -14,11 +18,8 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
     .transform((draft, ctx) => {
       const parsed = itemCreateValuesSchema.safeParse({
         ...draft,
-        description: null,
-        images: [],
         nicknames: draft.nicknames.map((entry) => entry.value),
       });
-
       if (!parsed.success) {
         for (const issue of parsed.error.issues) {
           ctx.addIssue({
@@ -32,6 +33,33 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
         return z.NEVER;
       }
       const item = parsed.data;
+      for (const [field, options] of [
+        ["manufacturerId", catalogs?.manufacturers],
+        ["deviceTypeId", catalogs?.deviceTypes],
+      ] as const) {
+        if (
+          item[field] &&
+          (!/^[1-9]\d*$/.test(item[field]) ||
+            !Number.isSafeInteger(Number(item[field])))
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message:
+              "This selection cannot be submitted safely. Choose another.",
+          });
+        if (
+          item[field] &&
+          options &&
+          !options.some((option) => option.id === item[field])
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message: "This selection is no longer available. Choose another.",
+          });
+      }
+
       item.locations.forEach((location, index) => {
         if (!warehouseIds.has(location.warehouseId))
           ctx.addIssue({
@@ -44,13 +72,9 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
         name: item.name,
         barcode: item.barcode ?? null,
         serialNumber: item.serialNumber ?? null,
-
-        manufacturerId: item.manufacturerId,
-        deviceTypeId: item.deviceTypeId,
-
+        manufacturerId: item.manufacturerId ?? null,
+        deviceTypeId: item.deviceTypeId ?? null,
         unit: item.unit ?? null,
-        description: item.description,
-        images: item.images,
         price: item.price?.text ?? null,
         nicknames: item.nicknames
           .filter((value) => value.trim())
@@ -60,7 +84,7 @@ export function createItemFormSchema(warehouseIds: ReadonlySet<string>) {
           shelfRow: location.shelfRow,
           shelfBay: location.shelfBay,
           shelfLocation: location.shelfLocation,
-          quantity: location.quantity?.text ?? null, // was ?? ""
+          quantity: location.quantity?.text ?? null,
         })),
       };
     });
@@ -76,28 +100,15 @@ export function buildItemCreatePayload(values: ItemFormValues) {
     barcode: values.barcode ?? "",
     price: values.price ?? "",
     serialNumber: values.serialNumber ?? "",
+    manufacturerId: values.manufacturerId ?? "",
+    deviceTypeId: values.deviceTypeId ?? "",
     unit: values.unit ?? "",
-    manufacturerId: values.manufacturerId ?? null,
-    deviceTypeId: values.deviceTypeId ?? null,
     locations: values.locations.map((location) => ({
       ...location,
       quantity: location.quantity ?? "",
     })),
   });
 }
-
-/*
-export function buildItemCreatePayload(values: ItemFormValues) {
-  return itemCreateSchema.parse({
-    ...values,
-    barcode: values.barcode ?? "",
-    price: values.price ?? "",
-    serialNumber: values.serialNumber ?? "",
-    unit: values.unit ?? "",
-    manufacturerId: values.manufacturerId ?? null,
-    deviceTypeId: values.deviceTypeId ?? null,
-  });
-}*/
 
 export const emptyLocation = (warehouseId = "") => ({
   warehouseId,

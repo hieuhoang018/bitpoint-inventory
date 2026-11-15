@@ -1,3 +1,4 @@
+import { decimalTextSchema } from "@/shared/utils/schemas/shared.schema";
 import {
   itemPatchSchema,
   type ItemPatchPayload,
@@ -17,8 +18,17 @@ export function buildItemPatch(
 ): ItemPatchPayload {
   const changes = buildItemChanges(draft, baseline);
   if (Object.keys(changes).length === 0) return {};
-
-  return itemPatchSchema.parse(changes);
+  return itemPatchSchema.parse({
+    ...changes,
+    ...(changes.price === undefined
+      ? {}
+      : {
+          price:
+            changes.price === null
+              ? null
+              : decimalTextSchema.parse(changes.price).value,
+        }),
+  });
 }
 /**
  * Builds a warehouse PATCH payload by comparing the edited warehouse

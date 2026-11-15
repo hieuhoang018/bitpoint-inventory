@@ -1,10 +1,16 @@
 import {
+  ReferenceNameInput,
+  type ReferenceDraftState,
+} from "@/features/reference-data/ReferenceNameInput";
+import type { ReferenceKind } from "@/shared/utils/schemas/reference.schema";
+import {
   useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,13 +27,29 @@ import {
 import { itemEditValues } from "../lib/itemEditValues";
 import { useItemEditGuard } from "../hooks/useItemEditGuard";
 import { LocationList } from "./LocationList";
+import { Photograph } from "./Photograph";
 import "./ItemEditForm.css";
+import { ItemCatalogSelect } from "./ItemCatalogSelect";
+import type { ItemCatalogs } from "@/features/reference-data/reference.queries";
+import { ApiRequestError } from "@/shared/api/errors";
 
 export interface ItemEditFormProps {
+  readonly onCreateReference?: (
+    kind: ReferenceKind,
+    name: string,
+  ) => Promise<string>;
+  readonly onFindReference?: (
+    kind: ReferenceKind,
+    name: string,
+  ) => Promise<string>;
+  readonly catalogs?: ItemCatalogs;
+  readonly catalogFeedback?: ReactNode;
+  readonly live?: boolean;
+  readonly onReview?: () => void;
   readonly item: ItemView;
   readonly warehouses?: readonly WarehouseView[];
   readonly overlay: boolean;
-  readonly onSave: (changes: ItemScalarChanges) => Promise<void>;
+  readonly onSave: (changes: ItemScalarChanges) => void | Promise<void>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
   readonly onClose: () => void;
@@ -41,11 +63,19 @@ const fields = [
   { name: "price", label: "Price" },
   { name: "serialNumber", label: "Serial number" },
   { name: "unit", label: "Quantity unit" },
+  { name: "manufacturerId", label: "Manufacturer" },
+  { name: "deviceTypeId", label: "Device type" },
 ] as const;
 
 export function ItemEditForm({
   item,
   warehouses,
+  catalogs = { manufacturers: [], deviceTypes: [] },
+  catalogFeedback,
+  onCreateReference,
+  onFindReference,
+  live = false,
+  onReview,
   overlay,
   onSave,
   onSaved,
@@ -53,13 +83,22 @@ export function ItemEditForm({
   onClose,
   operation,
 }: ItemEditFormProps) {
+  const [catalogDrafts, setCatalogDrafts] = useState<
+    Record<string, ReferenceDraftState>
+  >({});
+  const catalogBusy = Object.values(catalogDrafts).some((draft) => draft.busy);
+  const catalogDirty = Object.values(catalogDrafts).some(
+    (draft) => draft.dirty,
+  );
   const [baseline, setBaseline] = useState(item);
   const schema = useMemo(
-    () => itemEditSchema(baseline.price),
-    [baseline.price],
+    () => itemEditSchema(baseline.price, baseline),
+    [baseline],
   );
   const {
     register,
+    setValue,
+    clearErrors,
     control,
     handleSubmit,
     reset,
@@ -76,6 +115,8 @@ export function ItemEditForm({
   const values = useWatch({ control });
   const [saveError, setSaveError] = useState<string | null>(null);
   const submitLock = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -83,9 +124,14 @@ export function ItemEditForm({
   const id = useId();
   const titleId = `${id}-title`;
   const protectedOperation =
-    isSubmitting || operation === "pending" || operation === "uncertain";
+    catalogBusy ||
+    pending ||
+    uncertain ||
+    isSubmitting ||
+    operation === "pending" ||
+    operation === "uncertain";
   const { blocker, returnFocus, release } = useItemEditGuard(
-    isDirty,
+    isDirty || catalogDirty,
     protectedOperation,
   );
   const blocked = blocker.state === "blocked";
@@ -125,20 +171,24 @@ export function ItemEditForm({
     event.preventDefault();
     if (submitLock.current || protectedOperation || !hasChanges) return;
     submitLock.current = true;
-    setSaveError(null);
     try {
       await handleSubmit(async (draft) => {
         const changes = buildItemChanges(draft, baseline);
-
         if (!Object.keys(changes).length) return;
         try {
+          setPending(true);
           await onSave(changes);
-        } catch {
+        } catch (error) {
+          setUncertain(error instanceof ApiRequestError && error.uncertain);
           setSaveError(
-            "The changes could not be saved. Your entries have been kept. Review them and try again.",
+            error instanceof ApiRequestError
+              ? error.message
+              : "The changes could not be saved. Your entries have been kept. Review them and try again.",
           );
+          setPending(false);
           return;
         }
+        setPending(false);
         release();
         reset(draft);
         onSaved();
@@ -213,7 +263,9 @@ export function ItemEditForm({
         aria-busy={protectedOperation || undefined}
       >
         <div className="item-edit__body">
-          {overlay && <></>}
+          {overlay && !live && (
+            <p className="text-muted">Demo data — changes reset on reload</p>
+          )}
           {stale && (
             <section className="item-edit__notice" role="status">
               <p>
@@ -234,53 +286,140 @@ export function ItemEditForm({
               </button>
             </section>
           )}
-          <fieldset className="item-edit__fields" disabled={protectedOperation}>
-            <legend>Item information</legend>
-            {fields.map(({ name, label }) => {
-              const hintId =
-                name === "price" || name === "unit"
-                  ? `${id}-${name}-hint`
-                  : undefined;
-              const error = errors[name];
-              return (
-                <div className="item-edit__field" key={name}>
-                  <label htmlFor={`${id}-${name}`}>
-                    {label}
-                    {name === "name" ? " (required)" : " (optional)"}
-                  </label>
-                  <input
-                    {...register(name)}
-                    id={`${id}-${name}`}
-                    type="text"
-                    required={name === "name"}
-                    inputMode={name === "price" ? "decimal" : undefined}
-                    aria-invalid={!!error}
-                    aria-describedby={
-                      [hintId, error ? `${id}-${name}-error` : null]
-                        .filter(Boolean)
-                        .join(" ") || undefined
-                    }
-                  />
-                  {name === "price" && (
-                    <p id={hintId} className="text-muted">
-                      Use a dot as the decimal separator.
-                    </p>
-                  )}
-                  {name === "unit" && (
-                    <p id={hintId} className="text-muted">
-                      This label applies to quantities at every location;
-                      amounts are not converted.
-                    </p>
-                  )}
-                  {error && (
-                    <p className="item-edit__error" id={`${id}-${name}-error`}>
-                      {error.message}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </fieldset>
+          {[false, true].map((catalogSection) => (
+            <fieldset
+              key={String(catalogSection)}
+              className={`item-edit__fields${catalogSection ? " item-edit__fields--catalogs" : ""}`}
+              disabled={protectedOperation}
+            >
+              <legend>
+                {catalogSection
+                  ? "Manufacturer and device type"
+                  : "Item information"}
+              </legend>
+              {catalogSection && catalogFeedback && (
+                <section className="item-edit__catalogs">
+                  {catalogFeedback}
+                </section>
+              )}
+              {fields
+                .filter(
+                  ({ name }) =>
+                    catalogSection ===
+                    (name === "manufacturerId" || name === "deviceTypeId"),
+                )
+                .map(({ name, label }) => {
+                  const hintId =
+                    name === "price" || name === "unit"
+                      ? `${id}-${name}-hint`
+                      : undefined;
+                  const error = errors[name];
+                  return (
+                    <div
+                      className={`item-edit__field${name === "name" ? " item-edit__field--name" : ""}`}
+                      key={name}
+                    >
+                      <label htmlFor={`${id}-${name}`}>
+                        {label}
+                        {name === "name" ? " (required)" : " (optional)"}
+                      </label>
+                      {name === "manufacturerId" || name === "deviceTypeId" ? (
+                        <>
+                          <ItemCatalogSelect
+                            {...register(name)}
+                            id={`${id}-${name}`}
+                            aria-invalid={!!error}
+                            aria-describedby={
+                              error ? `${id}-${name}-error` : undefined
+                            }
+                            currentValue={values[name] ?? ""}
+                            currentName={
+                              name === "manufacturerId"
+                                ? baseline.manufacturer
+                                : baseline.deviceType
+                            }
+                            options={
+                              name === "manufacturerId"
+                                ? catalogs.manufacturers
+                                : catalogs.deviceTypes
+                            }
+                          />
+                          {onCreateReference && (
+                            <ReferenceNameInput
+                              label={`New ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              buttonLabel={`Add ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              onStateChange={(state) =>
+                                setCatalogDrafts((previous) => ({
+                                  ...previous,
+                                  [name]: state,
+                                }))
+                              }
+                              onSave={async (value) => {
+                                const id = await onCreateReference(
+                                  name === "manufacturerId"
+                                    ? "manufacturers"
+                                    : "device-types",
+                                  value,
+                                );
+                                setValue(name, id, { shouldDirty: true });
+                                clearErrors(name);
+                              }}
+                              onReview={
+                                onFindReference
+                                  ? async (value) => {
+                                      const id = await onFindReference(
+                                        name === "manufacturerId"
+                                          ? "manufacturers"
+                                          : "device-types",
+                                        value,
+                                      );
+                                      setValue(name, id, { shouldDirty: true });
+                                      clearErrors(name);
+                                    }
+                                  : undefined
+                              }
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <input
+                          {...register(name)}
+                          id={`${id}-${name}`}
+                          type="text"
+                          required={name === "name"}
+                          inputMode={name === "price" ? "decimal" : undefined}
+                          aria-invalid={!!error}
+                          aria-describedby={
+                            [hintId, error ? `${id}-${name}-error` : null]
+                              .filter(Boolean)
+                              .join(" ") || undefined
+                          }
+                        />
+                      )}
+                      {name === "price" && (
+                        <p id={hintId} className="text-muted">
+                          Use a dot as the decimal separator.
+                        </p>
+                      )}
+                      {name === "unit" && (
+                        <p id={hintId} className="text-muted">
+                          This label applies to quantities at every location;
+                          amounts are not converted.
+                        </p>
+                      )}
+                      {error && (
+                        <p
+                          className="item-edit__error"
+                          id={`${id}-${name}-error`}
+                        >
+                          {error.message}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+            </fieldset>
+          ))}
           <section className="item-edit__readonly">
             <SectionHeading>Nicknames</SectionHeading>
             <p className="text-muted">
@@ -313,13 +452,10 @@ export function ItemEditForm({
             <p className="text-muted">
               Uploading or removing photographs is not available yet.
             </p>
-            {/*
             <Photograph
               path={baseline.photographPath}
               itemName={baseline.name}
-            
             />
-            */}
           </section>
           {errorFields.length > 0 && (
             <div
@@ -353,7 +489,19 @@ export function ItemEditForm({
               {failure}
             </p>
           )}
-          {operation === "uncertain" && (
+          {uncertain && (
+            <button
+              className="form-button"
+              type="button"
+              onClick={() => {
+                release();
+                (onReview ?? onCancel)();
+              }}
+            >
+              Review inventory
+            </button>
+          )}
+          {(operation === "uncertain" || uncertain) && (
             <p className="item-edit__notice" role="status">
               The result could not be confirmed. Check the current record before
               retrying. Saving and leaving are unavailable until the outcome is
@@ -375,7 +523,7 @@ export function ItemEditForm({
               className="item-edit__primary"
               disabled={protectedOperation || !hasChanges}
             >
-              {isSubmitting || operation === "pending"
+              {pending || isSubmitting || operation === "pending"
                 ? "Saving…"
                 : "Save changes"}
             </button>
@@ -387,7 +535,9 @@ export function ItemEditForm({
                 ? "Save outcome needs review."
                 : !hasChanges
                   ? "No changes to save."
-                  : "Save changes to update."}
+                  : live
+                    ? "Save changes to update this item on the server."
+                    : "Save changes to update this demo session."}
           </p>
         </footer>
       </form>
