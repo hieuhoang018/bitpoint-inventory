@@ -142,8 +142,7 @@ export function ItemCreateModal({
             } catch (error) {
               console.error(error);
               setSaveError(
-                "The item could not be saved. Please try again. \
-              Your entries have been kept.",
+                "The item could not be saved. Please try again. Your entries have been kept.",
               );
             } finally {
               saving.current = false;
