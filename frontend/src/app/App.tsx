@@ -122,6 +122,7 @@ function App() {
       )}
       {currentRoute.name === "item-edit" && (
         <ItemEditRoute
+          warehouses={data.warehouses}
           itemId={currentRoute.itemId}
           onClose={closeItem}
           onCancel={returnToDetail}

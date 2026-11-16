@@ -20,6 +20,9 @@ import {
 import { createMemoryRouter, RouterProvider } from "react-router";
 import App from "../../src/app/App";
 import { DemoInventoryProvider } from "../../src/demo/DemoInventoryProvider";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+let queryClient: QueryClient;
 
 // jsdom has no native dialog implementation; native focus/Escape require separate
 // browser acceptance. These shims expose modal content for route assertions.
@@ -42,10 +45,18 @@ afterAll(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 beforeEach(() => {
+  queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {
   cleanup();
+  queryClient.clear();
   vi.restoreAllMocks();
 });
 
@@ -53,14 +64,17 @@ function setup(entry: string) {
   const router = createMemoryRouter([{ path: "*", element: <App /> }], {
     initialEntries: [entry],
   });
+
   render(
-    <DemoInventoryProvider>
-      <RouterProvider router={router} />
-    </DemoInventoryProvider>,
+    <QueryClientProvider client={queryClient}>
+      <DemoInventoryProvider>
+        <RouterProvider router={router} />
+      </DemoInventoryProvider>
+    </QueryClientProvider>,
   );
+
   return router;
 }
-
 describe("all-items and detail filter journeys", () => {
   it("resets all-items filters without changing preferences and supports Back/Forward", async () => {
     const router = setup(
@@ -127,9 +141,7 @@ describe("all-items and detail filter journeys", () => {
         within(dialog).getByRole("region", { name: "All storage locations" }),
       ).getAllByRole("listitem"),
     ).toHaveLength(3);
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Close", exact: true }),
-    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(router.state.location.pathname + router.state.location.search).toBe(
       origin,
@@ -155,16 +167,12 @@ describe("all-items and detail filter journeys", () => {
     expect(
       screen.queryByRole("link", { name: /Browse inventory in/ }),
     ).toBeNull();
-    fireEvent.click(
-      screen.getByRole("link", { name: "Edit Main Warehouse", exact: true }),
-    );
+    fireEvent.click(screen.getByRole("link", { name: "Edit Main Warehouse" }));
     const editDialog = await screen.findByRole("dialog", {
       name: "Edit warehouse",
     });
     expect(router.state.location.pathname).toBe("/warehouses/1/edit");
-    fireEvent.click(
-      within(editDialog).getByRole("button", { name: "Cancel", exact: true }),
-    );
+    fireEvent.click(within(editDialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/warehouses"),
     );
@@ -174,7 +182,7 @@ describe("all-items and detail filter journeys", () => {
     });
     expect(router.state.location.pathname).toBe("/warehouses/new");
     fireEvent.click(
-      within(createDialog).getByRole("button", { name: "Cancel", exact: true }),
+      within(createDialog).getByRole("button", { name: "Cancel" }),
     );
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/warehouses"),
@@ -207,21 +215,16 @@ describe("all-items and detail filter journeys", () => {
     const detail = await screen.findByRole("dialog", {
       name: "Cordless Drill",
     });
-    fireEvent.click(
-      within(detail).getByRole("link", { name: "Edit item", exact: true }),
-    );
+    fireEvent.click(within(detail).getByRole("link", { name: "Edit item" }));
     const edit = await screen.findByRole("dialog", {
       name: "Edit item",
-      exact: true,
     });
     fireEvent.change(within(edit).getByLabelText("Item name (required)"), {
       target: { value: "Renamed tool" },
     });
     fireEvent.click(within(edit).getByRole("button", { name: "Save changes" }));
     const updated = await screen.findByRole("dialog", { name: "Renamed tool" });
-    fireEvent.click(
-      within(updated).getByRole("button", { name: "Close", exact: true }),
-    );
+    fireEvent.click(within(updated).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/items"));
     expect(
       new URLSearchParams(router.state.location.search).get("warehouseId"),

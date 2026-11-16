@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef } from "react";
 import type { ModalDialogProps } from "@/shared/contracts";
 import "./ModalDialog.css";
 
+let gCount = 0;
+let originalBodyOverflow = "";
+
 /** Content supplies the visible title with titleId and its close action. */
 export function ModalDialog({
   open,
@@ -21,21 +24,35 @@ export function ModalDialog({
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
-    const overflow = document.body.style.overflow;
+
+    if (gCount === 0) {
+      originalBodyOverflow = document.body.style.overflow;
+    }
+
+    gCount += 1;
     document.body.style.overflow = "hidden";
+
     if (!dialog.open) dialog.showModal();
+
     (initialFocusRef?.current ?? document.getElementById(titleId))?.focus({
       preventScroll: true,
     });
+
     return () => {
       if (dialog.open) dialog.close();
-      document.body.style.overflow = overflow;
-      // These refs point outside the dialog; read them at close time on purpose.
+
+      gCount = Math.max(0, gCount - 1);
+
+      if (gCount === 0) {
+        document.body.style.overflow = originalBodyOverflow;
+      }
+
       /* eslint-disable react-hooks/exhaustive-deps */
       const target = returnFocusRef?.current?.isConnected
         ? returnFocusRef.current
         : fallbackFocusRef?.current;
       /* eslint-enable react-hooks/exhaustive-deps */
+
       target?.focus({ preventScroll: true });
     };
   }, [open, titleId, initialFocusRef, returnFocusRef, fallbackFocusRef]);

@@ -30,10 +30,15 @@ export function useInventorySearch(fixedWarehouseId?: string, live = false) {
     mode: requestMode,
   });
   const [routeKey, setRouteKey] = useState(location.key);
+  const [typed, setTyped] = useState<string | null>(null);
+
   // History restores its saved criteria immediately; clearing observes the list key.
   if (live && routeKey !== location.key) {
     setRouteKey(location.key);
-    if (navigationType === "POP" || !term)
+    const restoredFromHistory = navigationType === "POP" && typed !== q;
+    // Typing is no longer in flight once history has been restored.
+    if (restoredFromHistory) setTyped(null);
+    if (restoredFromHistory || !term)
       setCommitted({ query: term, mode: requestMode });
   }
   const isSearchPending =
@@ -51,8 +56,10 @@ export function useInventorySearch(fixedWarehouseId?: string, live = false) {
   }, [isSearchPending, term, requestMode]);
 
   function changeKeyword(value: string) {
-    if (live) update({ q: value }, true);
-    else setKeyword(value);
+    if (live) {
+      setTyped(value);
+      update({ q: value }, true);
+    } else setKeyword(value);
   }
 
   const clearedLocations = {

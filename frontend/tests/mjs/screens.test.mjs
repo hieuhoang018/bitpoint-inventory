@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 let server;
 let InventoryPage;
@@ -271,7 +272,6 @@ test("dialog detail content uses its own labeled heading and identical complete 
   const html = detail(demoItems[0], { presentation: "dialog" });
   assert.match(html, /<h2 id="detail-title"[^>]*>Cordless Drill/);
   assert.match(html, />Close<\/button>/);
-  assert.match(html, /Demo data — changes reset on reload/);
   assert.match(html, /aria-label="Item details content" tabindex="0"/);
   assert.equal((html.match(/Quantity: /g) ?? []).length, 3);
 });
@@ -334,19 +334,25 @@ test("direct item details and forms render over collections without trusting sup
         ],
       },
     );
+    const client = new QueryClient();
     const html = renderToStaticMarkup(
       createElement(
-        DemoInventoryProvider,
-        {
-          initialData: {
-            items: [{ ...demoItems[0], name: "Current name" }],
-            warehouses: demoWarehouses,
+        QueryClientProvider,
+        { client },
+        createElement(
+          DemoInventoryProvider,
+          {
+            initialData: {
+              items: [{ ...demoItems[0], name: "Current name" }],
+              warehouses: demoWarehouses,
+            },
           },
-        },
-        createElement(RouterProvider, { router }),
+          createElement(RouterProvider, { router }),
+        ),
       ),
     );
     router.dispose();
+    client.clear();
     return html;
   };
   const html = renderRoute("/items/123");

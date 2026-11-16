@@ -41,6 +41,19 @@ export function decodeInventoryItems(data: unknown): readonly ItemView[] {
   return toInventoryViews(inventoryItemsReadSchema.parse(data));
 }
 
+export function getItemImageUrl(
+  itemId: string,
+  imagePath: string | null | undefined,
+): string | null {
+  if (!imagePath) return null;
+
+  const filename = imagePath.split("/").filter(Boolean).pop();
+
+  if (!filename) return null;
+
+  return `/api/images/${itemId}/${encodeURIComponent(filename)}`;
+}
+
 /** Derive presentation outside the cache; warehouse names stay in their own query. */
 export function toInventoryViews(
   items: readonly InventoryItemRead[],
@@ -63,11 +76,10 @@ export function toInventoryViews(
       : { deviceTypeId: String(item.deviceTypeId) }),
     price: item.price ?? null,
     unit: item.unit ?? null,
-    photographPath:
-      item.photographPath ??
-      (item.images?.[0]
-        ? `/api/images/${item.id}/${encodeURIComponent(item.images[0])}`
-        : null),
+    photographPath: getItemImageUrl(
+      item.id,
+      item.photographPath ?? item.images?.[0],
+    ),
     locations: (item.locations ?? []).map((location) => ({
       ...location,
       key: JSON.stringify([

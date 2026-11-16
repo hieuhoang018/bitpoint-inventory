@@ -27,3 +27,12 @@ export async function updateItem(
     body: values,
   });
 }
+
+export async function deleteItem(id: string): Promise<void> {
+  await requestApi({
+    path: `/items/${encodeURIComponent(inventoryIdSchema.parse(id))}`,
+    method: "DELETE",
+    expectedStatus: 204,
+    response: "ack",
+  });
+}

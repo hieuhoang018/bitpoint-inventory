@@ -32,6 +32,7 @@ export function LiveApp() {
     closeItem,
     editItem,
     returnToDetail,
+    returnAfterDelete,
   } = useItemDetailNavigation();
   const [notice, setNotice] = useState<{
     message: string;
@@ -103,6 +104,7 @@ export function LiveApp() {
       ) : pageRoute.name === "warehouses" ? (
         <LiveWarehousesPage
           collection={data.warehouses}
+          items={data.items}
           onOpenForm={openForm}
         />
       ) : pageRoute.name === "items" ? (
@@ -145,7 +147,7 @@ export function LiveApp() {
           onClose={closeItem}
           onEdit={editItem}
           feedback={feedback}
-          onDelete={() => void navigate("/items")}
+          onDelete={returnAfterDelete}
         />
       )}
       {route.name === "item-new" && (

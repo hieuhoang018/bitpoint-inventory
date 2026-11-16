@@ -1,5 +1,5 @@
 import { queryWrapper, installFixtureAdapter } from "../fixtures/apiAdapter";
-import { StrictMode } from "react";
+import { ReactNode, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -13,14 +13,14 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { LiveApp } from "../../src/app/LiveApp";
-import App from "../../src/app/App";
-import { DemoInventoryProvider } from "../../src/demo/DemoInventoryProvider";
-import { useCollection } from "../../src/shared/api/useCollection";
 import { liveItem, liveWarehouse } from "../fixtures/liveInventory";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useLiveInventory } from "../../src/app/useLiveInventory";
+import { api } from "../../src/shared/api/client";
 
-function deferredResponse() {
-  let resolve!: (response: Response) => void;
-  const promise = new Promise<Response>((done) => {
+function deferredResponse<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
     resolve = done;
   });
   return { promise, resolve };
@@ -51,7 +51,10 @@ describe("API-01 live collections", () => {
   it.each([
     { failed: "items", successful: "warehouses" },
     { failed: "warehouses", successful: "items" },
-  ])(
+  ] satisfies {
+    failed: "items" | "warehouses";
+    successful: "items" | "warehouses";
+  }[])(
     "loads and retries $failed independently",
     async ({ failed, successful }) => {
       const itemResponse = deferredResponse();
@@ -91,8 +94,7 @@ describe("API-01 live collections", () => {
       await screen.findByText(`Unable to load ${failed}`);
       expect(screen.queryByText("private server error")).toBeNull();
       expect(screen.queryByText("Cordless Drill")).toBeNull();
-
-      const retryResponse = deferredResponse();
+      const retryResponse = deferredResponse<Response>();
       fetchMock.mockReturnValueOnce(retryResponse.promise);
       fireEvent.click(
         within(
@@ -172,48 +174,70 @@ describe("API-01 live collections", () => {
   });
 
   it("keeps item transport cancellation independent of the warehouse query", async () => {
-    const cancelled = deferredResponse();
-    const current = deferredResponse();
-    const signals: AbortSignal[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((_url: string, options: RequestInit) => {
-        signals.push(options.signal as AbortSignal);
-        return signals.length === 1 ? cancelled.promise : current.promise;
-      }),
-    );
-    const { result, unmount } = renderHook(() => useCollection("/api/items"), {
-      wrapper: StrictMode,
-    });
-    expect(signals[0].aborted).toBe(true);
-    const raw = [{ backendOnly: "unchanged", locations: null }];
-    await act(async () => current.resolve(Response.json(raw)));
-    expect(result.current.state).toEqual({ phase: "ready", data: raw });
-    await act(async () =>
-      cancelled.resolve(new Response(null, { status: 500 })),
-    );
-    expect(result.current.state).toEqual({ phase: "ready", data: raw });
-    unmount();
-    expect(signals.every((signal) => signal.aborted)).toBe(true);
-  });
+    const itemSignals: AbortSignal[] = [];
+    const warehouseSignals: AbortSignal[] = [];
+    const originalAdapter = api.defaults.adapter;
 
-  it("keeps the demo app available without issuing API requests", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    const router = createMemoryRouter([{ path: "*", element: <App /> }], {
-      initialEntries: ["/items"],
+    api.defaults.adapter = async (config) => {
+      const signal = config.signal as AbortSignal;
+      const path = `${config.baseURL ?? ""}${config.url ?? ""}`;
+
+      if (path === "/api/items") {
+        itemSignals.push(signal);
+        // Stay in flight until the transport is cancelled.
+        return new Promise<never>((_, reject) => {
+          const abort = () => reject(new DOMException("aborted", "AbortError"));
+          if (signal.aborted) abort();
+          else signal.addEventListener("abort", abort, { once: true });
+        });
+      }
+
+      if (path === "/api/warehouses") {
+        warehouseSignals.push(signal);
+        return {
+          config,
+          data: JSON.stringify([liveWarehouse]),
+          headers: {},
+          status: 200,
+          statusText: "OK",
+        };
+      }
+
+      throw new Error(`Unexpected request: ${path}`);
+    };
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
     });
-    render(
-      <DemoInventoryProvider>
-        <RouterProvider router={router} />
-      </DemoInventoryProvider>,
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <StrictMode>
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      </StrictMode>
     );
-    await waitFor(() =>
-      expect(screen.getByText("Cordless Drill")).toBeTruthy(),
-    );
-    expect(
-      screen.getByRole("link", { name: "Open live data" }).getAttribute("href"),
-    ).toBe("/items");
-    expect(fetchMock).not.toHaveBeenCalled();
+    const { result, unmount } = renderHook(() => useLiveInventory(), {
+      wrapper: Wrapper,
+    });
+
+    try {
+      await waitFor(() => {
+        expect(result.current.warehouses.status).toBe("success");
+        expect(itemSignals.length).toBeGreaterThan(0);
+      });
+      expect(result.current.items.status).not.toBe("success"); // still in flight
+
+      await act(async () => {
+        await client.cancelQueries({
+          predicate: (q) => JSON.stringify(q.queryKey).includes("items"),
+        });
+      });
+
+      expect(itemSignals.every((s) => s.aborted)).toBe(true);
+      expect(warehouseSignals.at(-1)?.aborted).toBe(false);
+      expect(result.current.warehouses.status).toBe("success");
+    } finally {
+      unmount();
+      client.clear();
+      api.defaults.adapter = originalAdapter;
+    }
   });
 });

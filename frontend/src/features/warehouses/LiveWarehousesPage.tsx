@@ -3,9 +3,11 @@ import type { MouseEvent } from "react";
 import type { WarehousesQuery } from "./useWarehouses";
 import { warehouseQueryStatus } from "./lib/warehouseQueryStatus";
 import { WarehousesPage } from "./WarehousesPage";
+import { InventoryItemsQuery } from "../inventory/hooks/useInventoryItems";
 
 interface LiveWarehousesPageProps {
   readonly collection: WarehousesQuery;
+  readonly items: InventoryItemsQuery;
   readonly onOpenForm: (
     event: MouseEvent<HTMLAnchorElement>,
     path: string,
@@ -14,6 +16,7 @@ interface LiveWarehousesPageProps {
 
 export function LiveWarehousesPage({
   collection,
+  items,
   onOpenForm,
 }: LiveWarehousesPageProps) {
   const actions = (
@@ -40,6 +43,7 @@ export function LiveWarehousesPage({
   return (
     <WarehousesPage
       warehouses={collection.data ?? []}
+      items={items.data}
       status={warehouseQueryStatus(collection)}
       actions={actions}
       getWarehouseEditHref={(id) => `/warehouses/${id}/edit`}

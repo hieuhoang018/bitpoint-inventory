@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ItemDetailScreen } from "@/app/routing/ItemDetailScreen";
 import { useItem } from "@/features/items/useItem";
+import { useDeleteItem } from "@/features/items/hooks/useDeleteItem";
 import { toItemView } from "@/features/items/item.mapper";
 import { useWarehouses } from "@/features/warehouses/useWarehouses";
 import { ApiRequestError } from "@/shared/api/errors";
@@ -29,6 +30,7 @@ export function ItemDetailRoute({
 }: ItemDetailRouteProps) {
   const warehousesQuery = useWarehouses();
   const itemQuery = useItem(itemId);
+  const deleteMutation = useDeleteItem();
 
   const warehouses = warehousesQuery.data ?? [];
 
@@ -64,11 +66,13 @@ export function ItemDetailRoute({
   return (
     <ItemDetailScreen
       live
-      canDelete={false}
       itemId={itemId}
       state={state}
       warehouses={warehouses}
-      deleteItem={() => false}
+      deleteItem={async (id) => {
+        await deleteMutation.mutateAsync(id);
+        return true;
+      }}
       overlay
       onClose={onClose}
       onEdit={onEdit}
