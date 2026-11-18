@@ -45,7 +45,7 @@ export function buildItemPatch(
  */
 export function buildWarehousePatch(
   draft: WarehouseDraft,
-  baseline: WarehouseRead,
+  baseline: Pick<WarehouseRead, "name" | "location">,
 ) {
   const patch: Record<string, unknown> = {};
 

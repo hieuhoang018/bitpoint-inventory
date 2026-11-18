@@ -1,4 +1,5 @@
-export type NavigationSection = "items" | "warehouses" | "shelves";
+export type NavigationSection =
+  "items" | "warehouses" | "shelves" | "manufacturers" | "device-types";
 
 export interface NavigationLink {
   readonly section: NavigationSection;

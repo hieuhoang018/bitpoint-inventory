@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
+import { showsCollection } from "@/shared/ui";
 import { SearchControl } from "@/shared/ui/SearchControl/SearchControl";
-import { useInventorySearch } from "./hooks/useInventorySearch";
+import {
+  useInventorySearch,
+  type InventorySearchState,
+} from "./hooks/useInventorySearch";
 import type { InventoryResultsProps } from "./components/InventoryResults";
 import type { InventorySearchPresentation } from "./components/InventoryResults.types";
 import { LocationFilters } from "./components/LocationFilters";
@@ -24,6 +28,31 @@ export interface InventoryPageContainerProps extends InventoryResultsProps {
 /** Derive options from the complete snapshot and results from current criteria. */
 export function InventoryPageContainer({
   items,
+  status,
+  ...props
+}: InventoryPageContainerProps) {
+  const search = useInventorySearch(props.warehouseScope?.id, true);
+
+  return (
+    <InventorySearchResults
+      {...props}
+      searchState={search}
+      items={selectItemsBySearch(items, {
+        q: search.query,
+        searchMode: search.mode,
+      })}
+      allItems={
+        showsCollection(status) || status?.kind === "empty" ? items : undefined
+      }
+      status={status}
+    />
+  );
+}
+
+/** Live callers supply server matches; both modes keep location filtering local. */
+export function InventorySearchResults({
+  items,
+  allItems,
   warehouses,
   status,
   actions,
@@ -31,15 +60,23 @@ export function InventoryPageContainer({
   getItemHref,
   onOpenItem,
   warehouseScope,
-}: InventoryPageContainerProps) {
-  const search = useInventorySearch(warehouseScope?.id);
+  searchState: search,
+  live = false,
+}: InventoryPageContainerProps & {
+  readonly searchState: InventorySearchState;
+  readonly live?: boolean;
+}) {
   const filters: FilterValues = {
     warehouseId: search.warehouseId,
     shelfRow: search.shelfRow,
     shelfBay: search.shelfBay,
     shelfLocation: search.shelfLocation,
   };
-  const filterOptions = buildFilterOptions(items, warehouses ?? [], filters);
+  const filterOptions = buildFilterOptions(
+    allItems ?? [],
+    warehouses ?? [],
+    filters,
+  );
   const labels = {
     warehouseId: "Warehouse",
     shelfRow: "Shelf row",
@@ -54,11 +91,12 @@ export function InventoryPageContainer({
       return {
         label: labels[key],
         value:
-          formatFilterLabel(option?.label ?? value) +
-          (option?.unavailable
-            ? key === "warehouseId"
-              ? " — name unavailable"
-              : " — unavailable"
+          formatFilterLabel(
+            option?.label ??
+              (key === "warehouseId" ? "Warehouse name unavailable" : value),
+          ) +
+          (option?.unavailable && key !== "warehouseId"
+            ? " — unavailable"
             : ""),
       };
     });
@@ -82,7 +120,7 @@ export function InventoryPageContainer({
         mode={search.mode}
         hasFilters={hasRemovableFilters}
         warehouseScoped={!!warehouseScope}
-        busy={busy}
+        busy={busy && !live}
         onChange={search.setKeyword}
         onModeChange={search.setMode}
         onCommit={search.handleCommit}
@@ -95,7 +133,7 @@ export function InventoryPageContainer({
             filters={filters}
             options={filterOptions}
             fixedWarehouse={!!warehouseScope}
-            disabled={busy}
+            disabled={busy && !live}
             onWarehouseChange={search.setWarehouseId}
             onRowChange={search.setShelfRow}
             onBayChange={search.setShelfBay}
@@ -111,23 +149,16 @@ export function InventoryPageContainer({
     onClearFilters: search.handleClearFilters,
     onReset: search.handleClearAll,
   };
-  const visible = selectItemsByLocationFilters(
-    selectItemsBySearch(items, { q: search.query, searchMode: search.mode }),
-    filters,
-  );
+  const visible = selectItemsByLocationFilters(items, filters);
   return (
     <InventoryPage
       items={sortInventoryItems(visible, search.sort)}
-      allItems={items}
+      allItems={allItems}
       warehouses={warehouses}
       status={status}
       search={searchPresentation}
       title={warehouseScope?.name}
-      description={
-        warehouseScope
-          ? `Warehouse ID ${warehouseScope.id} · ${warehouseScope.location}`
-          : undefined
-      }
+      description={warehouseScope?.location}
       emptyActions={emptyActions}
       getItemHref={getItemHref}
       onOpenItem={onOpenItem}

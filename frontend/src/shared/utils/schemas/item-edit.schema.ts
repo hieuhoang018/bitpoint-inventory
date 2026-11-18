@@ -1,3 +1,4 @@
+import type { ItemView } from "@/shared/model";
 import { z } from "zod";
 import {
   canonicalDecimalTextSchema,
@@ -6,7 +7,10 @@ import {
 } from "./shared.schema";
 
 /** Raw scalar drafts only; normalization happens after successful validation. */
-export function itemEditSchema(baselinePrice: string | null = null) {
+export function itemEditSchema(
+  baselinePrice: string | null = null,
+  baseline?: ItemView,
+) {
   return z
     .object({
       name: z
@@ -32,9 +36,34 @@ export function itemEditSchema(baselinePrice: string | null = null) {
         }
       }),
       serialNumber: z.string(),
+      manufacturerId: z.string().optional(),
+      deviceTypeId: z.string().optional(),
       unit: z.string(),
     })
-    .strict();
+    .strict()
+    .superRefine((draft, ctx) => {
+      if (!baseline) return;
+      const changed =
+        draft.serialNumber.trim() !== (baseline.serialNumber ?? "").trim() ||
+        (draft.manufacturerId ?? "") !== (baseline.manufacturerId ?? "") ||
+        (draft.deviceTypeId ?? "") !== (baseline.deviceTypeId ?? "");
+      if (changed && draft.serialNumber.trim()) {
+        for (const field of ["manufacturerId", "deviceTypeId"] as const)
+          if (!(draft[field] ?? baseline[field]))
+            ctx.addIssue({
+              code: "custom",
+              path: [field],
+              message: "Required when a serial number is provided.",
+            });
+        if (baseline.locations.length > 1)
+          ctx.addIssue({
+            code: "custom",
+            path: ["serialNumber"],
+            message:
+              "An item with a serial number can have at most one location.",
+          });
+      }
+    });
 }
 
 export type ItemEditDraft = z.infer<ReturnType<typeof itemEditSchema>>;

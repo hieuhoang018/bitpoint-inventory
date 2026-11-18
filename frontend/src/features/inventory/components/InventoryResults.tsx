@@ -14,7 +14,7 @@ export interface InventoryResultsProps {
   /** Distinct results, each containing its relevant locations only. */
   readonly items: readonly ItemView[];
   /** Complete collection for global emptiness and other-location links. */
-  readonly allItems?: readonly ItemView[];
+  readonly allItems?: readonly ItemView[] | null;
   readonly warehouses?: readonly WarehouseView[];
   readonly status?: StatusPanelProps;
   readonly search?: InventorySearchPresentation;
@@ -161,7 +161,7 @@ export function InventoryResults({
             tone="warning"
             announcement="off"
             title="Warehouse names unavailable"
-            message="Storage locations remain visible by warehouse ID. The warehouse total is unavailable."
+            message="Storage locations remain visible without warehouse names. The warehouse total is unavailable."
           />
         )}
         {showItems &&

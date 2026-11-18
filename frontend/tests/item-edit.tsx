@@ -78,7 +78,7 @@ function FormProbe() {
       warehouses={demoWarehouses}
       overlay={false}
       operation={operation}
-      onSave={(changes) => {
+      onSave={async (changes) => {
         if (rejectSave) throw new Error("test rejection");
         writes.push(changes);
       }}

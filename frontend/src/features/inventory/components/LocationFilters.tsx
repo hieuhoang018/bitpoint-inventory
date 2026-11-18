@@ -50,10 +50,8 @@ export function LocationFilters({
           {options[key].map((option) => (
             <option key={option.value} value={`value:${option.value}`}>
               {formatFilterLabel(option.label)}
-              {option.unavailable
-                ? key === "warehouseId"
-                  ? " — name unavailable"
-                  : " — unavailable"
+              {option.unavailable && key !== "warehouseId"
+                ? " — unavailable"
                 : ""}
             </option>
           ))}

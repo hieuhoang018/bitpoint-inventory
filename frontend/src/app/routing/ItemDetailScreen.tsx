@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
-import { ItemDetailsContent } from "@/features/inventory";
+import { useLocation, useNavigate } from "react-router";
+import { ItemDetailsContent, ItemDetailState } from "@/features/inventory";
 import { ModalDialog } from "@/shared/ui";
 import { DeleteConfirmation } from "@/features/inventory/components/DeleteConfirmation";
 import { ItemView, WarehouseView } from "@/shared/model";
@@ -7,11 +8,14 @@ import { ItemView, WarehouseView } from "@/shared/model";
 type DetailView = "details" | "delete-confirmation";
 
 export interface ItemDetailScreenProps {
+  readonly live?: boolean;
+  readonly canDelete?: boolean;
   readonly itemId: string;
-  readonly item: ItemView | undefined;
+  readonly state: ItemDetailState;
   readonly warehouses: readonly WarehouseView[];
   readonly overlay: boolean; // True if shown modal/overlay
-  readonly deleteItem: (id: string) => boolean;
+  /** False means the item was already absent; a rejection means the delete failed. */
+  readonly deleteItem: (id: string) => boolean | Promise<boolean>;
   readonly onClose: () => void;
   readonly onEdit?: () => void;
   readonly onDelete: () => void;
@@ -26,8 +30,10 @@ export interface ItemDetailScreenProps {
  * components and handlers.
  */
 export function ItemDetailScreen({
+  live = false,
   itemId,
-  item,
+  canDelete = true,
+  state,
   warehouses,
   overlay,
   deleteItem,
@@ -39,24 +45,78 @@ export function ItemDetailScreen({
   const titleId = useId();
   const [view, setView] = useState<DetailView>("details");
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
-  function confirmDelete() {
-    if (!item) return;
+  const location = useLocation();
+  const navigate = useNavigate();
 
-    const deleted = deleteItem(itemId);
-    if (deleted) {
-      onDelete();
-      return;
+  // Overlay confirmations live in history state so Back/Forward cannot leave
+  // a stale modal open and lock the page.
+  const deleteConfirmationOpen = overlay
+    ? (location.state as { itemDeleteConfirmation?: boolean } | null)
+        ?.itemDeleteConfirmation === true
+    : view === "delete-confirmation";
+
+  const item: ItemView | undefined =
+    state.kind === "ready" ? state.item : undefined;
+
+  function openDeleteConfirmation() {
+    setError(null);
+
+    if (overlay) {
+      void navigate(location.pathname + location.search + location.hash, {
+        state: {
+          ...(location.state && typeof location.state === "object"
+            ? location.state
+            : {}),
+          itemDeleteConfirmation: true,
+        },
+      });
+    } else {
+      setView("delete-confirmation");
     }
+  }
 
-    setError("This item could not be deleted. It may already be absent.");
+  function closeDeleteConfirmation() {
+    if (pending) return;
+
+    setError(null);
+
+    if (overlay) {
+      void navigate(-1);
+    } else {
+      setView("details");
+    }
+  }
+
+  async function confirmDelete() {
+    if (!item || pending) return;
+
+    setError(null);
+    setPending(true);
+
+    try {
+      const deleted = await deleteItem(itemId);
+      if (!deleted) {
+        setError("This item could not be deleted. It may already be absent.");
+        return;
+      }
+
+      if (!overlay) setView("details");
+      onDelete();
+    } catch {
+      setError("This item could not be deleted. Please try again.");
+    } finally {
+      setPending(false);
+    }
   }
 
   // Item details content that's used as part of returnal later
   const content = (
     <ItemDetailsContent
+      live={live}
       itemId={itemId}
-      state={item ? { kind: "ready", item } : { kind: "missing" }}
+      state={state}
       warehouses={warehouses}
       presentation={overlay ? "dialog" : "page"}
       titleId={titleId}
@@ -64,14 +124,7 @@ export function ItemDetailScreen({
       onEdit={onEdit}
       editHref={onEdit ? `/items/${itemId}/edit` : undefined}
       feedback={feedback}
-      onDelete={
-        item
-          ? () => {
-              setError(null);
-              setView("delete-confirmation");
-            }
-          : undefined
-      }
+      onDelete={item && canDelete ? openDeleteConfirmation : undefined}
     />
   );
 
@@ -80,7 +133,12 @@ export function ItemDetailScreen({
       {overlay ? (
         <ModalDialog
           open
-          title={item?.name ?? "Item no longer exists"}
+          title={
+            item?.name ??
+            (state.kind === "missing"
+              ? "Item no longer exists"
+              : "Item details")
+          }
           titleId={titleId}
           busy={false}
           closePolicy="allow"
@@ -92,32 +150,23 @@ export function ItemDetailScreen({
         content
       )}
 
-      {view === "delete-confirmation" && item && (
+      {deleteConfirmationOpen && item && (
         <ModalDialog
           open
           title="Delete item"
           titleId="delete-confirmation-title"
-          busy={false}
+          busy={pending}
           closePolicy="allow"
-          onRequestClose={() => {
-            setError(null);
-            setView("details");
-          }}
+          onRequestClose={closeDeleteConfirmation}
         >
           <DeleteConfirmation
             itemName={item.name}
-            pending={false}
+            pending={pending}
             error={error}
             needsReconciliation={false}
-            onKeep={() => {
-              setError(null);
-              setView("details");
-            }}
+            onKeep={closeDeleteConfirmation}
             onConfirm={confirmDelete}
-            onReconcile={() => {
-              setError(null);
-              setView("details");
-            }}
+            onReconcile={closeDeleteConfirmation}
           />
         </ModalDialog>
       )}

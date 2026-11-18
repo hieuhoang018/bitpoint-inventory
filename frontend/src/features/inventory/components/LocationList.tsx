@@ -30,12 +30,8 @@ export function LocationList({
         return (
           <li key={location.key}>
             <span className="inventory-locations__warehouse">
-              {warehouseName !== null && <strong>{warehouseName}</strong>}
-              <span>Warehouse ID {location.warehouseId}</span>
+              <strong>{warehouseName ?? "Warehouse name unavailable"}</strong>
             </span>
-            {warehouseName === null && (
-              <span className="text-muted">Warehouse name unavailable</span>
-            )}
             <span className="inventory-locations__coordinates">
               Row {formatFilterLabel(location.shelfRow)} · Bay{" "}
               {formatFilterLabel(location.shelfBay)} · Position{" "}

@@ -1,3 +1,4 @@
+import { referenceIdSchema } from "./reference.schema";
 import { z } from "zod";
 import {
   requiredTextSchema,
@@ -8,6 +9,7 @@ import {
 import {
   itemLocationsCreateValuesSchema,
   locationDraftSchema,
+  locationReadSchema,
 } from "@/shared/utils/schemas/item-location.schema";
 
 /**
@@ -27,6 +29,8 @@ export const itemDraftSchema = z.object({
   barcode: optionalTextDraftSchema,
   price: z.string(),
   serialNumber: optionalTextDraftSchema,
+  manufacturerId: optionalTextDraftSchema.default(""),
+  deviceTypeId: optionalTextDraftSchema.default(""),
   unit: optionalTextDraftSchema,
   nicknames: z.array(z.string()),
   locations: z.array(locationDraftSchema),
@@ -67,11 +71,33 @@ export const itemCreateValuesSchema = z
     barcode: optionalTextForCreate,
     price: optionalDecimalTextSubmitSchema,
     serialNumber: optionalTextForCreate,
+    manufacturerId: optionalTextForCreate,
+    deviceTypeId: optionalTextForCreate,
     unit: optionalTextForCreate,
     nicknames: z.array(z.string()),
     locations: itemLocationsCreateValuesSchema,
   })
   .superRefine((item, ctx) => {
+    if (item.serialNumber !== undefined) {
+      for (const field of ["manufacturerId", "deviceTypeId"] as const) {
+        if (item[field] === undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message: "Required when a serial number is provided.",
+          });
+        }
+      }
+      if (item.locations.length > 1) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["locations"],
+          message:
+            "An item with a serial number can have at most one storage location.",
+        });
+      }
+    }
+
     // Chceks nicknames for duplicates
     const seen = new Set<string>();
 
@@ -92,16 +118,35 @@ export const itemCreateValuesSchema = z
     });
   });
 
-const numericCreateDecimalsSchema = z.object({
+const numericCatalogIdSchema = z
+  .string()
+  .regex(/^[1-9]\d*$/)
+  .transform(Number)
+  .pipe(z.number().int().positive().max(Number.MAX_SAFE_INTEGER));
+const numericCreateFieldsSchema = z.object({
+  manufacturerId: numericCatalogIdSchema.optional(),
+  deviceTypeId: numericCatalogIdSchema.optional(),
   price: decimalTextSchema.optional(),
-  locations: z.array(z.object({ quantity: decimalTextSchema.optional() })),
+  locations: z.array(
+    z.object({
+      warehouseId: z
+        .string()
+        .regex(/^[1-9]\d*$/, "Choose a valid warehouse.")
+        .transform(Number)
+        .pipe(z.number().int().positive()),
+      quantity: decimalTextSchema.optional(),
+    }),
+  ),
 });
 
 export const itemCreateSchema = itemCreateValuesSchema.transform(
   (item, ctx) => {
-    const numeric = numericCreateDecimalsSchema.safeParse({
+    const numeric = numericCreateFieldsSchema.safeParse({
       price: item.price?.text,
+      manufacturerId: item.manufacturerId,
+      deviceTypeId: item.deviceTypeId,
       locations: item.locations.map((location) => ({
+        warehouseId: location.warehouseId,
         quantity: location.quantity?.text,
       })),
     });
@@ -119,12 +164,18 @@ export const itemCreateSchema = itemCreateValuesSchema.transform(
       ...(item.serialNumber !== undefined
         ? { serialNumber: item.serialNumber }
         : {}),
+      ...(item.manufacturerId !== undefined
+        ? { manufacturerId: numeric.data.manufacturerId }
+        : {}),
+      ...(item.deviceTypeId !== undefined
+        ? { deviceTypeId: numeric.data.deviceTypeId }
+        : {}),
       ...(item.unit !== undefined ? { unit: item.unit } : {}),
       nicknames: item.nicknames.map((value) => value.trim()).filter(Boolean),
       locations: item.locations.map((location, index) => {
         const quantity = numeric.data.locations[index].quantity;
         return {
-          warehouseId: location.warehouseId,
+          warehouseId: numeric.data.locations[index].warehouseId,
           shelfRow: location.shelfRow,
           shelfBay: location.shelfBay,
           shelfLocation: location.shelfLocation,
@@ -164,6 +215,8 @@ export const itemPatchSchema = z
     barcode: z.string().nullable().optional(),
     price: z.number().nullable().optional(),
     serialNumber: z.string().nullable().optional(),
+    manufacturerId: z.string().nullable().optional(),
+    deviceTypeId: z.string().nullable().optional(),
     unit: z.string().nullable().optional(),
   })
   .strict()
@@ -188,6 +241,10 @@ export type ItemPatchPayload = z.output<typeof itemPatchSchema>;
  * when no value is available.
  */
 export const itemReadSchema = z.object({
+  manufacturer: z.string().nullable().optional(),
+  deviceType: z.string().nullable().optional(),
+  manufacturerId: referenceIdSchema.nullable().optional(),
+  deviceTypeId: referenceIdSchema.nullable().optional(),
   id: z.union([z.string(), z.number()]),
   name: z.string(),
   barcode: z.string().nullable().optional(),
@@ -198,10 +255,26 @@ export const itemReadSchema = z.object({
   nicknames: z.array(z.string()).optional(),
 });
 
+export const itemReadSchemaNew = z.object({
+  manufacturer: z.string().nullable().optional(),
+  deviceType: z.string().nullable().optional(),
+  manufacturerId: referenceIdSchema.nullable().optional(),
+  deviceTypeId: referenceIdSchema.nullable().optional(),
+  id: z.union([z.string(), z.number()]),
+  name: z.string(),
+  barcode: z.string().nullable().optional(),
+  price: z.union([z.string(), z.number()]).nullable().optional(),
+  serialNumber: z.string().nullable().optional(),
+  photographPath: z.string().nullable().optional(),
+  unit: z.string().nullable().optional(),
+  nicknames: z.array(z.string()).nullable().optional(),
+  locations: z.array(locationReadSchema),
+});
+
 /**
  * Type representing a validated item returned by the API.
  *
  * The type is inferred from itemReadSchema, keeping the read model
  * type consistent with the fields accepted by the schema.
  */
-export type ItemRead = z.output<typeof itemReadSchema>;
+export type ItemReadDto = z.output<typeof itemReadSchemaNew>;
