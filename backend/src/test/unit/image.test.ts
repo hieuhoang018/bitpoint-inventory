@@ -1,8 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
 import app from "../../app.js";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+
+import { resetTestDatabase } from "../../scripts/reset_test_db.js";
+
+beforeAll(async () => {
+  await resetTestDatabase();
+});
 
 const fixturePath = fileURLToPath(
   new URL("../fixtures/test.webp", import.meta.url),

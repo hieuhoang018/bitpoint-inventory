@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll } from "vitest";
+import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -8,6 +8,11 @@ import {
   resolveImagePath,
 } from "../../services/imageService.js";
 import { fileURLToPath } from "node:url";
+import { resetTestDatabase } from "../../scripts/reset_test_db.js";
+
+beforeAll(async () => {
+  await resetTestDatabase();
+});
 
 const fixturePath = fileURLToPath(
   new URL("../fixtures/test.webp", import.meta.url),
