@@ -10,6 +10,7 @@ import { Pool } from "pg";
 
 const upload = multer({
   storage: multer.memoryStorage(),
+  defParamCharset: "utf8",
   limits: {
     files: 10,
     fileSize: 5 * 1024 * 1024,
@@ -317,6 +318,12 @@ export default function CreateItemsRouter(
       const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
       for (const image of images) {
+        if (!image.originalname || image.originalname.length > 255) {
+          return res.status(400).json({
+            error: "Image file must have a valid filename.",
+          });
+        }
+
         const extension = path.extname(image.originalname).toLowerCase();
 
         if (!allowedExtensions.includes(extension)) {
@@ -791,6 +798,13 @@ export default function CreateItemsRouter(
         for (const file of files) {
           const imageName = path.basename(file.originalname);
 
+          if (!imageName || imageName.length > 255) {
+            await client.query("ROLLBACK");
+            return res.status(400).json({
+              error: "Image file must have a valid filename.",
+            });
+          }
+
           const existingImage = await client.query(
             `SELECT image_path
         FROM item_image
@@ -826,6 +840,10 @@ export default function CreateItemsRouter(
 
         // delete old physical image files after successful commit
         for (const imageName of removedImageNames) {
+          // if replaced by a new image with the same name, do not delete the new one
+          if (savedImageNames.includes(imageName)) {
+            continue;
+          }
           await deleteImage(imagesFolderPath, id, imageName);
         }
 
@@ -844,6 +862,26 @@ export default function CreateItemsRouter(
 
         await cleanupImageDirectory(imagesFolderPath, id);
         console.error(error);
+
+        if (
+          error instanceof Error &&
+          error.message === "An image with this filename already exists."
+        ) {
+          return res.status(409).json({
+            error: error.message,
+          });
+        }
+
+        if (
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error &&
+          error.code === "23505"
+        ) {
+          return res.status(409).json({
+            error: "An image with this filename already exists.",
+          });
+        }
 
         return res.status(500).json({
           error: "Internal server error",
