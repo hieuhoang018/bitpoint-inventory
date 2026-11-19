@@ -7,10 +7,12 @@ import {
   type ItemDetailOrigin,
 } from "./itemDetailOrigin";
 
+import { v4 as uuidv4 } from "uuid";
+
 export function useItemDetailNavigation() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [session] = useState(() => crypto.randomUUID());
+  const [session] = useState(() => uuidv4());
   const knownOrigins = useRef(new Map<string, ItemDetailOrigin>());
   const route = matchAppRoute(location.pathname);
   const origin = [
@@ -44,7 +46,7 @@ export function useItemDetailNavigation() {
     const itemPath = path.split("?")[0];
     const captured: ItemDetailOrigin = {
       session,
-      token: crypto.randomUUID(),
+      token: uuidv4(),
       itemPath,
       url: location.pathname + location.search + location.hash,
       background: { ...location, state: null },
