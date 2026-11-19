@@ -9,3 +9,5 @@
 - [S3-01 local search selector, demo assumptions and tests](frontend/S3-01-local-search.md)
 - [S3-05 results, no-results, and search feedback](frontend/S3-05-results-feedback.md)
 - [S3-03 location predicates, filter options, and sorting](frontend/S3-03-location-selectors.md)
+
+- [Live inventory and backend read compatibility](frontend/live-inventory.md)

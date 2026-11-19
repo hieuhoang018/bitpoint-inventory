@@ -6,11 +6,26 @@ import {
 } from "@/shared/utils/schemas/item-edit.schema";
 
 export type ItemScalarChanges = Partial<
-  Pick<ItemView, "name" | "barcode" | "price" | "serialNumber" | "unit">
+  Pick<
+    ItemView,
+    | "name"
+    | "barcode"
+    | "price"
+    | "serialNumber"
+    | "unit"
+    | "manufacturerId"
+    | "deviceTypeId"
+  >
 >;
 export type ItemScalarBaseline = Pick<
   ItemView,
-  "name" | "barcode" | "price" | "serialNumber" | "unit"
+  | "name"
+  | "barcode"
+  | "price"
+  | "serialNumber"
+  | "unit"
+  | "manufacturerId"
+  | "deviceTypeId"
 >;
 
 /** Only meaningful scalar differences; stored decimals stay textual in the demo. */
@@ -24,6 +39,8 @@ export function buildItemChanges(
     barcode: draft.barcode,
     price: draft.price,
     serialNumber: draft.serialNumber,
+    manufacturerId: draft.manufacturerId,
+    deviceTypeId: draft.deviceTypeId,
     unit: draft.unit,
   });
   const changes: {
@@ -34,6 +51,11 @@ export function buildItemChanges(
   for (const field of ["barcode", "serialNumber", "unit"] as const) {
     const value = draft[field].trim() || null;
     if (value !== (baseline[field]?.trim() || null)) changes[field] = value;
+  }
+  for (const field of ["manufacturerId", "deviceTypeId"] as const) {
+    if (draft[field] === undefined) continue;
+    const value = draft[field]!.trim() || null;
+    if (value !== (baseline[field] ?? null)) changes[field] = value;
   }
   const price = draft.price.trim()
     ? canonicalDecimalTextSchema.parse(draft.price)

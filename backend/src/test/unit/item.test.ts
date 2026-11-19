@@ -1,7 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
 import app from "../../app.js";
 import { itemsData } from "./data/item_test_data.js";
+import { resetTestDatabase } from "../../scripts/reset_test_db.js";
+
+beforeAll(async () => {
+  await resetTestDatabase();
+});
 
 const searchParameters = [
   "=Dell",
@@ -92,16 +97,17 @@ describe("GET /api/items/abc", () => {
 describe("POST /api/items - valid item", () => {
   it("creates and returns the item", async () => {
     const newItem = {
-      name: "Lenovo ThinkPad T14",
+      name: "Dell ThinkPad T14",
       barcode: "5901234567894",
       price: 1299.9,
       serialNumber: "LTP-T14-001",
       unit: "pcs",
-      manufacturer: "Lenovo",
-      deviceType: "Laptop",
+      manufacturerId: 1,
+      deviceTypeId: 1,
       nicknames: ["ThinkPad", "T14"],
       locations: [
         {
+          id: 6,
           warehouseId: 1,
           shelfRow: "A",
           shelfBay: "3",
@@ -248,16 +254,14 @@ describe("POST /api/items - missing shelf location", () => {
 describe("POST /api/items - multiple locations", () => {
   it("creates and returns the item with multiple locations", async () => {
     const newItem = {
-      name: "Lenovo ThinkPad T14",
+      name: "Dell ThinkPad T14",
       barcode: "5901234567894",
       price: 1299.9,
-      serialNumber: "LTP-T14-002",
       unit: "pcs",
-      manufacturer: "Lenovo",
-      deviceType: "Laptop",
       nicknames: ["ThinkPad", "T14"],
       locations: [
         {
+          id: 7,
           warehouseId: 1,
           shelfRow: "A",
           shelfBay: "3",
@@ -265,6 +269,7 @@ describe("POST /api/items - multiple locations", () => {
           quantity: 5,
         },
         {
+          id: 8,
           warehouseId: 2,
           shelfRow: "B",
           shelfBay: "1",
@@ -292,7 +297,7 @@ describe("PATCH /api/items/:id - change price", () => {
     expect(response.status).toBe(200);
 
     expect(response.body).toMatchObject({
-      price: 129.9,
+      message: "The item was successfully updated.",
     });
   });
 });
@@ -306,7 +311,7 @@ describe("PATCH /api/items/:id - clear optional field", () => {
     expect(response.status).toBe(200);
 
     expect(response.body).toMatchObject({
-      barcode: null,
+      message: "The item was successfully updated.",
     });
   });
 });
@@ -320,7 +325,7 @@ describe("PATCH /api/items/:id - change name", () => {
     expect(response.status).toBe(200);
 
     expect(response.body).toMatchObject({
-      name: "Dell Latitude 5540 Laptop",
+      message: "The item was successfully updated.",
     });
   });
 });

@@ -7,12 +7,6 @@ export function createItem(
   state: DemoInventoryState,
   values: NewDemoItem,
 ): DemoInventoryState {
-  if (values.locations.length === 0) {
-    throw new DemoActionError(
-      "location-required",
-      "Add at least one storage location.",
-    );
-  }
   // Recheck current prerequisites, even if a form validated an earlier snapshot.
   for (const location of values.locations) {
     if (
@@ -35,6 +29,12 @@ export function createItem(
     price: values.price,
     serialNumber: values.serialNumber,
     unit: values.unit,
+    ...(values.manufacturerId === undefined
+      ? {}
+      : { manufacturerId: values.manufacturerId }),
+    ...(values.deviceTypeId === undefined
+      ? {}
+      : { deviceTypeId: values.deviceTypeId }),
     photographPath: null,
     nicknames: [...values.nicknames],
     locations: values.locations.map((location) => ({

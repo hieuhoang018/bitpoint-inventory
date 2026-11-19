@@ -1,16 +1,18 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
-import App from "@/app/App";
-import { DemoInventoryProvider } from "@/demo/DemoInventoryProvider";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { LiveApp } from "@/app/LiveApp";
 import "./index.css";
 
-const router = createBrowserRouter([{ path: "*", element: <App /> }]);
+const queryClient = new QueryClient();
+
+const router = createBrowserRouter([{ path: "*", element: <LiveApp /> }]);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <DemoInventoryProvider>
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
-    </DemoInventoryProvider>
+    </QueryClientProvider>
   </StrictMode>,
 );

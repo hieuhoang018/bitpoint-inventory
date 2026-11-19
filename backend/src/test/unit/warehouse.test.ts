@@ -1,7 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
 import app from "../../app.js";
 import { warehousesData } from "./data/warehouse_test_data.js";
+import { resetTestDatabase } from "../../scripts/reset_test_db.js";
+
+beforeAll(async () => {
+  await resetTestDatabase();
+});
 
 describe("GET /api/warehouses", () => {
   it("returns warehouses", async () => {
@@ -64,6 +69,7 @@ describe("POST /api/warehouses - valid warehouse", () => {
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
       message: "Warehouse created.",
+      warehouseId: "3",
     });
   });
 });

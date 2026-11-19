@@ -19,7 +19,13 @@ export interface DemoInventoryState extends DemoInventoryData {
 /** Validated, normalized domain values, not raw form drafts or HTTP payloads. */
 export type ItemScalarValues = Pick<
   ItemView,
-  "name" | "barcode" | "price" | "serialNumber" | "unit"
+  | "name"
+  | "barcode"
+  | "price"
+  | "serialNumber"
+  | "unit"
+  | "manufacturerId"
+  | "deviceTypeId"
 >;
 export type ItemScalarChanges = Partial<ItemScalarValues>;
 export type NewDemoLocation = Omit<LocationView, "key" | "warehouseName">;
