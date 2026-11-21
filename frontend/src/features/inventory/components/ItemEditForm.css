@@ -73,15 +73,20 @@
   font-weight: 600;
 }
 .item-edit input,
-.item-edit select {
+.item-edit select,
+.item-edit textarea {
   min-width: 0;
   width: 100%;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-shelf-divider);
   border-radius: var(--radius-field);
 }
+.item-edit textarea {
+  resize: vertical;
+}
 .item-edit input[aria-invalid="true"],
-.item-edit select[aria-invalid="true"] {
+.item-edit select[aria-invalid="true"],
+.item-edit textarea[aria-invalid="true"] {
   border-color: var(--color-error);
 }
 .item-edit__field p,

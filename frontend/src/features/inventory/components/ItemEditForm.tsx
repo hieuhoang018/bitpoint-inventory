@@ -63,6 +63,7 @@ const fields = [
   { name: "price", label: "Price" },
   { name: "serialNumber", label: "Serial number" },
   { name: "unit", label: "Quantity unit" },
+  { name: "description", label: "Description" },
   { name: "manufacturerId", label: "Manufacturer" },
   { name: "deviceTypeId", label: "Device type" },
 ] as const;
@@ -381,6 +382,16 @@ export function ItemEditForm({
                             />
                           )}
                         </>
+                      ) : name === "description" ? (
+                        <textarea
+                          {...register(name)}
+                          id={`${id}-${name}`}
+                          rows={3}
+                          aria-invalid={!!error}
+                          aria-describedby={
+                            error ? `${id}-${name}-error` : undefined
+                          }
+                        />
                       ) : (
                         <input
                           {...register(name)}
