@@ -19,6 +19,7 @@ export function itemEditSchema(
           (value) => requiredTextSchema.safeParse(value).success,
           "Enter an item name.",
         ),
+      description: z.string().optional(),
       barcode: z.string(),
       price: z.string().superRefine((value, ctx) => {
         if (!value.trim()) return;

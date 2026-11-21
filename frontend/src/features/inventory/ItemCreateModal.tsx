@@ -104,6 +104,7 @@ export function ItemCreateModal({
   } = useForm<ItemFormDraft, unknown, ItemFormValues>({
     defaultValues: {
       name: "",
+      description: "",
       barcode: "",
       price: "",
       serialNumber: "",
@@ -316,6 +317,15 @@ export function ItemCreateModal({
                     </FormField>
                   ))}
               </div>
+              {!catalogSection && (
+                <FormField name="description" label="Description (optional)">
+                  <textarea
+                    id="description"
+                    rows={3}
+                    {...register("description")}
+                  />
+                </FormField>
+              )}
               <p className="form-hint">
                 {catalogSection
                   ? "Manufacturer and device type are required when a serial number is entered."

@@ -20,6 +20,7 @@ export interface DemoInventoryState extends DemoInventoryData {
 export type ItemScalarValues = Pick<
   ItemView,
   | "name"
+  | "description"
   | "barcode"
   | "price"
   | "serialNumber"

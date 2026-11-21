@@ -18,6 +18,7 @@ export interface LocationView {
 export interface ItemView {
   readonly id: IdText;
   readonly name: string;
+  readonly description?: string | null;
   readonly nicknames: readonly string[];
   readonly barcode: string | null;
   readonly serialNumber: string | null;

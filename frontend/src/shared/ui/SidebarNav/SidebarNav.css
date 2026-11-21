@@ -15,7 +15,7 @@
   text-decoration: none;
 }
 
-.sidebar-nav__link:hover {
+.sidebar-nav__link:hover .sidebar-nav__label {
   text-decoration: underline;
 }
 
@@ -23,4 +23,17 @@
   color: var(--color-on-navigation-active);
   background: var(--color-navigation-active);
   font-weight: 700;
+}
+
+.sidebar-nav__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  height: 20px;
+  line-height: 1;
+}
+
+.sidebar-nav__icon--warehouse {
+  font-size: 1.75rem;
+  transform: translateY(-4px);
 }

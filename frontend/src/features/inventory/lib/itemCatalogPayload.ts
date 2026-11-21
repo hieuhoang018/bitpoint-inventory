@@ -69,7 +69,13 @@ export function buildLiveItemPatch(
 ) {
   const { manufacturerId, deviceTypeId, price } = changes;
   const patch: Record<string, unknown> = {};
-  for (const field of ["name", "barcode", "serialNumber", "unit"] as const) {
+  for (const field of [
+    "name",
+    "description",
+    "barcode",
+    "serialNumber",
+    "unit",
+  ] as const) {
     if (changes[field] !== undefined) patch[field] = changes[field];
   }
   if (
