@@ -20,6 +20,7 @@ export interface DemoInventoryState extends DemoInventoryData {
 export type ItemScalarValues = Pick<
   ItemView,
   | "name"
+  | "description"
   | "barcode"
   | "price"
   | "serialNumber"
@@ -30,7 +31,6 @@ export type ItemScalarValues = Pick<
 export type ItemScalarChanges = Partial<ItemScalarValues>;
 export type NewDemoLocation = Omit<LocationView, "key" | "warehouseName">;
 export type NewDemoItem = ItemScalarValues & {
-  readonly description?: string;
   readonly nicknames: readonly string[];
   readonly locations: readonly NewDemoLocation[];
 };

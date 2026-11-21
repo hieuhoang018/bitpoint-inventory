@@ -86,7 +86,7 @@ function setup(entry: string) {
         writes.push({ method: init.method, body });
         if (writeResponse) return writeResponse();
         if (typeof body.name === "string") item.name = body.name;
-        if (typeof body.description === "string")
+        if (typeof body.description === "string" || body.description === null)
           item.description = body.description;
         if (body.manufacturerId === 3) item.manufacturer = "Other maker";
         return Response.json(
@@ -184,6 +184,39 @@ it("creates an item with catalog IDs and displays its saved multiline descriptio
     await screen.findByText(
       (_, element) => element?.textContent === description,
     );
+  } finally {
+    data.restore();
+  }
+});
+it("prefills, updates and clears a saved description through Edit item", async () => {
+  const data = setup("/items/123/edit");
+  data.item.description = "Original description";
+  try {
+    data.mount();
+    const label = "Description (optional)";
+    const updated = "Includes a spare battery.\nStore in the original case.";
+    const field = await screen.findByLabelText<HTMLTextAreaElement>(label);
+    expect(field.value).toBe("Original description");
+    fireEvent.change(field, { target: { value: `  ${updated}  ` } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await screen.findByText((_, element) => element?.textContent === updated);
+    expect(data.writes).toEqual([
+      { method: "PATCH", body: { description: updated } },
+    ]);
+
+    fireEvent.click(screen.getByRole("link", { name: "Edit item" }));
+    const reopened = await screen.findByLabelText<HTMLTextAreaElement>(label);
+    expect(reopened.value).toBe(updated);
+    fireEvent.change(reopened, { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await screen.findByRole("link", { name: "Edit item" });
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: "Description" })).toBeNull(),
+    );
+    expect(data.writes[1]).toEqual({
+      method: "PATCH",
+      body: { description: null },
+    });
   } finally {
     data.restore();
   }

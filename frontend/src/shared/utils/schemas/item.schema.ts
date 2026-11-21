@@ -217,6 +217,7 @@ export type ItemCreatePayload = z.output<typeof itemCreateSchema>;
 export const itemPatchSchema = z
   .object({
     name: requiredTextSchema.optional(),
+    description: z.string().nullable().optional(),
     barcode: z.string().nullable().optional(),
     price: z.number().nullable().optional(),
     serialNumber: z.string().nullable().optional(),
