@@ -122,6 +122,12 @@ export function ItemDetailsContent({
         {item && (
           <>
             <Photograph path={item.photographPath} itemName={item.name} />
+            {item.description?.trim() && (
+              <section className="stack">
+                <SectionHeading>Description</SectionHeading>
+                <p className="item-details__description">{item.description}</p>
+              </section>
+            )}
             <section className="stack" aria-label="Nicknames">
               <SectionHeading>Nicknames</SectionHeading>
               {item.nicknames.length > 0 ? (

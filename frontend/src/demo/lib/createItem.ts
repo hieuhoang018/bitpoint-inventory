@@ -25,6 +25,9 @@ export function createItem(
   const item: ItemView = {
     id,
     name: values.name,
+    ...(values.description === undefined
+      ? {}
+      : { description: values.description }),
     barcode: values.barcode,
     price: values.price,
     serialNumber: values.serialNumber,

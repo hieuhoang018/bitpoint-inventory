@@ -78,7 +78,10 @@ export function SidebarNav({
             className="sidebar-nav__link"
             aria-current={currentPath === link.href ? "page" : undefined}
           >
-            <span className="sidebar-nav__icon" aria-hidden="true">
+            <span
+              className={`sidebar-nav__icon${link.section === "warehouses" ? " sidebar-nav__icon--warehouse" : ""}`}
+              aria-hidden="true"
+            >
               {link.icon}
             </span>
             <span className="sidebar-nav__label">{link.label}</span>

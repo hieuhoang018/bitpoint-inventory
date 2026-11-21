@@ -26,6 +26,7 @@ import {
  */
 export const itemDraftSchema = z.object({
   name: z.string(),
+  description: z.string().optional(),
   barcode: optionalTextDraftSchema,
   price: z.string(),
   serialNumber: optionalTextDraftSchema,
@@ -68,6 +69,7 @@ const optionalTextForCreate = z
 export const itemCreateValuesSchema = z
   .object({
     name: requiredTextSchema,
+    description: optionalTextForCreate.optional(),
     barcode: optionalTextForCreate,
     price: optionalDecimalTextSubmitSchema,
     serialNumber: optionalTextForCreate,
@@ -157,6 +159,9 @@ export const itemCreateSchema = itemCreateValuesSchema.transform(
     return {
       // Validated item data to final create payload
       name: item.name,
+      ...(item.description === undefined
+        ? {}
+        : { description: item.description }),
       ...(item.barcode !== undefined ? { barcode: item.barcode } : {}),
       ...(numeric.data.price !== undefined
         ? { price: numeric.data.price.value }
@@ -241,6 +246,7 @@ export type ItemPatchPayload = z.output<typeof itemPatchSchema>;
  * when no value is available.
  */
 export const itemReadSchema = z.object({
+  description: z.string().nullish(),
   manufacturer: z.string().nullable().optional(),
   deviceType: z.string().nullable().optional(),
   manufacturerId: referenceIdSchema.nullable().optional(),

@@ -57,6 +57,9 @@
 .item-details__demo {
   font-size: var(--font-size-secondary);
 }
+.item-details__description {
+  white-space: pre-wrap;
+}
 .item-details__nicknames {
   display: flex;
   gap: var(--space-2);

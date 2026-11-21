@@ -70,6 +70,9 @@ export function createItemFormSchema(
       });
       return {
         name: item.name,
+        ...(item.description === undefined
+          ? {}
+          : { description: item.description }),
         barcode: item.barcode ?? null,
         serialNumber: item.serialNumber ?? null,
         manufacturerId: item.manufacturerId ?? null,
