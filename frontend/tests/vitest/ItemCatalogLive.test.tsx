@@ -40,6 +40,7 @@ function setup(entry: string) {
   const item = {
     id: "123",
     name: "Existing device",
+    description: null as string | null,
     barcode: "00123",
     serialNumber: null,
     price: "0",
@@ -85,6 +86,8 @@ function setup(entry: string) {
         writes.push({ method: init.method, body });
         if (writeResponse) return writeResponse();
         if (typeof body.name === "string") item.name = body.name;
+        if (typeof body.description === "string")
+          item.description = body.description;
         if (body.manufacturerId === 3) item.manufacturer = "Other maker";
         return Response.json(
           { message: "Saved." },
@@ -138,7 +141,7 @@ function setup(entry: string) {
     },
   };
 }
-it("opens live Add item, loads catalog names and saves numeric IDs", async () => {
+it("creates an item with catalog IDs and displays its saved multiline description", async () => {
   const data = setup("/items");
   try {
     data.mount();
@@ -148,6 +151,11 @@ it("opens live Add item, loads catalog names and saves numeric IDs", async () =>
     await screen.findByRole("option", { name: "Maker", exact: true });
     fireEvent.change(screen.getByLabelText("Item name (required)"), {
       target: { value: "New device" },
+    });
+    const description =
+      "Includes a spare battery.\nStore in the original case.";
+    fireEvent.change(screen.getByLabelText("Description (optional)"), {
+      target: { value: `  ${description}  ` },
     });
     fireEvent.change(
       screen.getByRole("combobox", { name: "Manufacturer", exact: true }),
@@ -164,11 +172,18 @@ it("opens live Add item, loads catalog names and saves numeric IDs", async () =>
     expect(data.writes).toHaveLength(1);
     expect(data.writes[0].body).toMatchObject({
       name: "New device",
+      description,
       manufacturerId: 1,
       deviceTypeId: 2,
     });
     expect(data.writes[0].body).not.toHaveProperty("manufacturer");
     await screen.findByText("New device");
+    fireEvent.click(
+      screen.getByRole("link", { name: "View details for New device" }),
+    );
+    await screen.findByText(
+      (_, element) => element?.textContent === description,
+    );
   } finally {
     data.restore();
   }

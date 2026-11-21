@@ -61,6 +61,9 @@ export function toInventoryViews(
   return items.map((item) => ({
     id: item.id,
     name: item.name,
+    ...(item.description === undefined
+      ? {}
+      : { description: item.description }),
     nicknames: item.nicknames ?? [],
     barcode: item.barcode ?? null,
     serialNumber: item.serialNumber ?? null,
