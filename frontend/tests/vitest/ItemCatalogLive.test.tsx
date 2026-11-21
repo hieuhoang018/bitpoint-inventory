@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { QueryClient } from "@tanstack/react-query";
@@ -181,9 +182,18 @@ it("creates an item with catalog IDs and displays its saved multiline descriptio
     fireEvent.click(
       screen.getByRole("link", { name: "View details for New device" }),
     );
-    await screen.findByText(
+    const details = within(
+      await screen.findByRole("dialog", { name: "New device" }),
+    );
+    await details.findByText(
       (_, element) => element?.textContent === description,
     );
+    expect(
+      details.getByText("Device type").nextElementSibling?.textContent,
+    ).toBe("Type");
+    expect(
+      details.getByText("Manufacturer").nextElementSibling?.textContent,
+    ).toBe("Maker");
   } finally {
     data.restore();
   }
