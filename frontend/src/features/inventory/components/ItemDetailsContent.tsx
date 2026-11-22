@@ -163,6 +163,14 @@ export function ItemDetailsContent({
               <SectionHeading id={metadataId}>Item information</SectionHeading>
               <dl className="item-details__metadata">
                 <div>
+                  <dt>Device type</dt>
+                  <dd>{item.deviceType?.trim() || "Not set"}</dd>
+                </div>
+                <div>
+                  <dt>Manufacturer</dt>
+                  <dd>{item.manufacturer?.trim() || "Not set"}</dd>
+                </div>
+                <div>
                   <dt>Barcode</dt>
                   <dd>{item.barcode ?? "Not set"}</dd>
                 </div>

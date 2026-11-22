@@ -257,7 +257,16 @@ test("details explain locationless items, null metadata, zero price and unknown 
   const empty = detail(demoItems[2]);
   assert.match(empty, /No storage locations recorded/);
   assert.match(empty, /No photograph available for Service kit/);
-  assert.equal((empty.match(/<dd>Not set<\/dd>/g) ?? []).length, 4);
+  for (const field of [
+    "Device type",
+    "Manufacturer",
+    "Barcode",
+    "Serial number",
+    "Price",
+    "Quantity unit",
+  ]) {
+    assert.ok(empty.includes(`<dt>${field}</dt><dd>Not set</dd>`), field);
+  }
   const unknown = detail(demoItems[3]);
   assert.doesNotMatch(unknown, /Warehouse ID/);
   assert.equal((unknown.match(/Warehouse name unavailable/g) ?? []).length, 2);
@@ -343,7 +352,14 @@ test("direct item details and forms render over collections without trusting sup
           DemoInventoryProvider,
           {
             initialData: {
-              items: [{ ...demoItems[0], name: "Current name" }],
+              items: [
+                {
+                  ...demoItems[0],
+                  name: "Current name",
+                  manufacturerId: "1",
+                  deviceTypeId: "2",
+                },
+              ],
               warehouses: demoWarehouses,
             },
           },
@@ -358,6 +374,8 @@ test("direct item details and forms render over collections without trusting sup
   const html = renderRoute("/items/123");
   assert.match(html, /Current name/);
   assert.match(html, /<dialog[^>]*aria-label="Current name"/);
+  assert.match(html, /<dt>Device type<\/dt><dd>Example device type<\/dd>/);
+  assert.match(html, /<dt>Manufacturer<\/dt><dd>Example manufacturer<\/dd>/);
   assert.doesNotMatch(html, /Cordless Drill|https:\/\/other\.example/);
   for (const [pathname, title, collection] of [
     ["/items/123", "Current name", "All items"],
