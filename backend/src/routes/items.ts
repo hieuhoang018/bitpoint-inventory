@@ -279,12 +279,12 @@ export default function CreateItemsRouter(
       }
 
       // Serial number requires manufacturer and device type and multiple copies cannot have serial numbers
-      const normalizedSerialNumber =
-        serialNumber === "" ? null : serialNumber;
+      const normalizedSerialNumber = serialNumber === "" ? null : serialNumber;
 
       if (copies > 1 && normalizedSerialNumber != null) {
         return res.status(400).json({
-          error: "Serial numbers cannot be provided when creating multiple copies.",
+          error:
+            "Serial numbers cannot be provided when creating multiple copies.",
         });
       }
 
@@ -359,7 +359,6 @@ export default function CreateItemsRouter(
           error: "Duplicate image filenames are not allowed.",
         });
       }
-
 
       const client = await pool.connect();
 
@@ -467,17 +466,12 @@ export default function CreateItemsRouter(
           message: `Successfully created ${copies} item(s).`,
           itemIds: createdItemIds,
         });
-
       } catch (error) {
         await client.query("ROLLBACK");
 
         // delete files posted if the transaction failed
         for (const image of savedImages) {
-          await deleteImage(
-            imagesFolderPath,
-            image.itemId,
-            image.imageName,
-          );
+          await deleteImage(imagesFolderPath, image.itemId, image.imageName);
         }
 
         for (const itemId of createdItemIds) {
@@ -489,7 +483,6 @@ export default function CreateItemsRouter(
         return res.status(500).json({
           error: "Internal server error",
         });
-
       } finally {
         client.release();
       }
