@@ -1,12 +1,13 @@
 import { Router, type Request, type Response } from "express";
 import { pool } from "../database/db.js";
+import { parsePagination } from "../common/common.js";
 
 const router = Router();
 
 // returns the select query for the item get methods, based on the search parameter provided
 // separate function so both / and /:id can use it
-// expects searchCondition to be valid sql
-function getItemQuery(searchCondition: string): string {
+// expects searchCondition and paginationClause to be valid sql
+function getItemQuery(searchCondition: string, paginationClause = ""): string {
   return `
       SELECT
         i.item_id AS "id",
@@ -59,11 +60,19 @@ function getItemQuery(searchCondition: string): string {
 
       FROM item i
       ${searchCondition ? `WHERE ${searchCondition}` : ""}
-      ORDER BY i.item_id;
+      ORDER BY i.item_id
+      ${paginationClause};
     `;
 }
 
 router.get("/", async (req: Request, res: Response) => {
+  // optional pagination (?page=&limit=), full list if neither is given
+  const paginationResult = parsePagination(req.query);
+  if (!paginationResult.ok) {
+    return res.status(400).json({ error: paginationResult.error });
+  }
+  const { pagination } = paginationResult;
+
   // accepted params
   const searchParameters = [
     "searchByName",
@@ -135,16 +144,35 @@ router.get("/", async (req: Request, res: Response) => {
 
   try {
     //create search value
-    let values: string[];
+    let values: (string | number)[];
     if (searchValue === "") {
       values = [];
     } else {
       values = [`%${searchValue}%`];
     }
 
-    // run query
-    const result = await pool.query(getItemQuery(searchCondition), values);
+    if (!pagination) {
+      // run query
+      const result = await pool.query(getItemQuery(searchCondition), values);
+      return res.json(result.rows);
+    }
 
+    // paginated: fetch one page and the total number of matching items
+    const paginationClause = `LIMIT $${values.length + 1} OFFSET $${values.length + 2}`;
+    const [result, countResult] = await Promise.all([
+      pool.query(getItemQuery(searchCondition, paginationClause), [
+        ...values,
+        pagination.limit,
+        pagination.offset,
+      ]),
+      pool.query(
+        `SELECT COUNT(*)::int AS total FROM item i
+         ${searchCondition ? `WHERE ${searchCondition}` : ""}`,
+        values,
+      ),
+    ]);
+
+    res.set("X-Total-Count", String(countResult.rows[0].total));
     res.json(result.rows);
   } catch (error) {
     console.error(error);

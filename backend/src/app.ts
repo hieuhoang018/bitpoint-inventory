@@ -15,7 +15,8 @@ if (!imagesFolderPath) {
 
 const app = express();
 
-app.use(cors());
+// expose the pagination total so browser clients can read it
+app.use(cors({ exposedHeaders: ["X-Total-Count"] }));
 app.use(express.json());
 
 app.use("/api/health", healthRouter);

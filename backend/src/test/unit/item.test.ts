@@ -28,6 +28,49 @@ describe("GET /api/items", () => {
   });
 });
 
+describe("GET /api/items with pagination", () => {
+  it("returns the requested page and total count", async () => {
+    const response = await request(app).get("/api/items?page=2&limit=3");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["x-total-count"]).toBe("4");
+    expect(response.body).toEqual([itemsData[3]]);
+  });
+
+  it("returns an empty page past the end", async () => {
+    const response = await request(app).get("/api/items?page=5&limit=3");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["x-total-count"]).toBe("4");
+    expect(response.body).toEqual([]);
+  });
+
+  it("counts only matching items when combined with search", async () => {
+    const response = await request(app).get(
+      "/api/items?searchByName=Dell&page=1&limit=1",
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers["x-total-count"]).toBe("1");
+    expect(response.body).toEqual([itemsData[0]]);
+  });
+
+  it("does not set the total header without pagination", async () => {
+    const response = await request(app).get("/api/items");
+
+    expect(response.headers["x-total-count"]).toBeUndefined();
+  });
+
+  it.each(["page=0", "limit=101", "page=abc"])(
+    "returns 400 for %s",
+    async (query) => {
+      const response = await request(app).get("/api/items?" + query);
+
+      expect(response.status).toBe(400);
+    },
+  );
+});
+
 describe(
   "GET /api/items?search" +
     searchParameters[1] +

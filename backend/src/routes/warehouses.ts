@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { pool } from "../database/db.js";
-import { isValidId } from "../common/common.js";
+import { isValidId, parsePagination } from "../common/common.js";
 
 const router = Router();
 
@@ -17,13 +17,31 @@ const WAREHOUSE_SELECT = `
 
 const intMax = 9223372036854775807n; // max value for POSTGRES BIGINT
 
-// Gets all warehouses
+// Gets all warehouses, optionally paginated with ?page=&limit=
 router.get("/", async (req: Request, res: Response) => {
-  try {
-    const result = await pool.query(
-      `${WAREHOUSE_SELECT} ORDER BY w.warehouse_id`,
-    );
+  const paginationResult = parsePagination(req.query);
+  if (!paginationResult.ok) {
+    return res.status(400).json({ error: paginationResult.error });
+  }
+  const { pagination } = paginationResult;
 
+  try {
+    if (!pagination) {
+      const result = await pool.query(
+        `${WAREHOUSE_SELECT} ORDER BY w.warehouse_id`,
+      );
+      return res.status(200).json(result.rows);
+    }
+
+    const [result, countResult] = await Promise.all([
+      pool.query(
+        `${WAREHOUSE_SELECT} ORDER BY w.warehouse_id LIMIT $1 OFFSET $2`,
+        [pagination.limit, pagination.offset],
+      ),
+      pool.query("SELECT COUNT(*)::int AS total FROM warehouse"),
+    ]);
+
+    res.set("X-Total-Count", String(countResult.rows[0].total));
     return res.status(200).json(result.rows);
   } catch (error) {
     console.error(error);
