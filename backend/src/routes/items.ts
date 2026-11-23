@@ -248,6 +248,12 @@ export default function CreateItemsRouter(
 
       const images = (req.files as Express.Multer.File[]) ?? [];
 
+      if (copies > 1 && images.length > 0) {
+        return res.status(400).json({
+          error: "Image uploads are not allowed when creating multiple copies.",
+        });
+      }
+
       // check mandatory
       if (typeof name !== "string" || !name.trim()) {
         return res
