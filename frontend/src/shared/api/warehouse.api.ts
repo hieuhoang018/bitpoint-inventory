@@ -60,3 +60,13 @@ export async function updateWarehouse(
     response: "ack",
   });
 }
+
+export async function deleteWarehouse(id: string): Promise<void> {
+  const warehouseId = warehouseIdSchema.parse(id);
+  await requestApi({
+    path: `/warehouses/${encodeURIComponent(warehouseId)}`,
+    method: "DELETE",
+    expectedStatus: 204,
+    response: "ack",
+  });
+}
