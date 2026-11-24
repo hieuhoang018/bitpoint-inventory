@@ -226,6 +226,14 @@ export default function CreateItemsRouter(
         description,
       } = req.body;
 
+      const copies = Number(req.body.copies ?? 1);
+
+      if (!Number.isInteger(copies) || copies < 1 || copies > 100) {
+        return res.status(400).json({
+          error: "Copies must be an integer between 1 and 100.",
+        });
+      }
+
       let locations;
       let nicknames;
 
@@ -239,6 +247,12 @@ export default function CreateItemsRouter(
       }
 
       const images = (req.files as Express.Multer.File[]) ?? [];
+
+      if (copies > 1 && images.length > 0) {
+        return res.status(400).json({
+          error: "Image uploads are not allowed when creating multiple copies.",
+        });
+      }
 
       // check mandatory
       if (typeof name !== "string" || !name.trim()) {
@@ -270,9 +284,32 @@ export default function CreateItemsRouter(
         }
       }
 
-      // Serial number requires manufacturer and device type
+      // each copy is one unit, so a location quantity above 1 would multiply stock by the number of copies
       if (
-        serialNumber != null &&
+        copies > 1 &&
+        (locations ?? []).some(
+          (location: { quantity?: unknown }) =>
+            location.quantity != null && location.quantity !== 1,
+        )
+      ) {
+        return res.status(400).json({
+          error:
+            "Location quantity must be 1 or omitted when creating multiple copies.",
+        });
+      }
+
+      // Serial number requires manufacturer and device type and multiple copies cannot have serial numbers
+      const normalizedSerialNumber = serialNumber === "" ? null : serialNumber;
+
+      if (copies > 1 && normalizedSerialNumber != null) {
+        return res.status(400).json({
+          error:
+            "Serial numbers cannot be provided when creating multiple copies.",
+        });
+      }
+
+      if (
+        normalizedSerialNumber != null &&
         (manufacturerId == null || deviceTypeId == null)
       ) {
         return res.status(400).json({
@@ -333,113 +370,139 @@ export default function CreateItemsRouter(
         }
       }
 
-      const client = await pool.connect();
-      let itemId: string = "";
-      const savedImages: string[] = [];
+      const imageNames = images.map((image) =>
+        path.basename(image.originalname),
+      );
 
-      // add the information to the database
+      if (new Set(imageNames).size !== imageNames.length) {
+        return res.status(400).json({
+          error: "Duplicate image filenames are not allowed.",
+        });
+      }
+
+      const client = await pool.connect();
+
+      const createdItemIds: string[] = [];
+      const savedImages: { itemId: string; imageName: string }[] = [];
+
       try {
         await client.query("BEGIN");
 
-        //create the actual item
-        // returns item id to use in storing nikcnames and locations
-        const insertItemQuery = `
-      INSERT INTO item (name, barcode, price, serial_number, unit, manufacturer_id, device_type_id, description)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-      RETURNING item_id;
-    `;
-        const insertItemValues = [
-          name,
-          barcode ?? null,
-          price ?? null,
-          serialNumber ?? null,
-          unit ?? null,
-          manufacturerId ?? null,
-          deviceTypeId ?? null,
-          description ?? null,
-        ];
-        const itemResult = await client.query(
-          insertItemQuery,
-          insertItemValues,
-        );
-        itemId = itemResult.rows[0].item_id.toString();
+        for (let i = 0; i < copies; i++) {
+          const insertItemQuery = `
+            INSERT INTO item (
+              name,
+              barcode,
+              price,
+              serial_number,
+              unit,
+              manufacturer_id,
+              device_type_id,
+              description
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            RETURNING item_id;
+          `;
 
-        // insert nicknames if any
-        for (const nickname of nicknames) {
-          await client.query(
-            `INSERT INTO item_nickname (item_id, nickname)
-                 VALUES ($1, $2)`,
-            [itemId, nickname],
+          const insertItemValues = [
+            name,
+            barcode ?? null,
+            price ?? null,
+            normalizedSerialNumber,
+            unit ?? null,
+            manufacturerId ?? null,
+            deviceTypeId ?? null,
+            description ?? null,
+          ];
+
+          const itemResult = await client.query(
+            insertItemQuery,
+            insertItemValues,
           );
-        }
 
-        // insert locations
-        for (const location of locations ?? []) {
-          await client.query(
-            `INSERT INTO item_location (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location, quantity)
-        VALUES ($1, $2, $3, $4, $5, $6)`,
-            [
+          const itemId = itemResult.rows[0].item_id.toString();
+          createdItemIds.push(itemId);
+
+          // nicknames
+          for (const nickname of nicknames) {
+            await client.query(
+              `INSERT INTO item_nickname (item_id, nickname)
+              VALUES ($1, $2)`,
+              [itemId, nickname],
+            );
+          }
+
+          // locations
+          for (const location of locations ?? []) {
+            await client.query(
+              `INSERT INTO item_location (
+                item_id,
+                warehouse_id,
+                shelf_row,
+                shelf_bay,
+                shelf_location,
+                quantity
+              )
+              VALUES ($1, $2, $3, $4, $5, $6)`,
+              [
+                itemId,
+                location.warehouseId,
+                location.shelfRow,
+                location.shelfBay,
+                location.shelfLocation,
+                location.quantity ?? null,
+              ],
+            );
+          }
+
+          // images
+          for (const image of images) {
+            const imageName = path.basename(image.originalname);
+
+            const saved = await saveImage(
+              imagesFolderPath,
               itemId,
-              location.warehouseId,
-              location.shelfRow,
-              location.shelfBay,
-              location.shelfLocation,
-              location.quantity ?? null,
-            ],
-          );
-        }
+              imageName,
+              image.buffer,
+            );
 
-        // insert images last so that if item creation failed we don't have random images leftover
-        for (const image of images) {
-          const imageName = path.basename(image.originalname);
+            if (!saved) {
+              throw new Error("Failed to save image.");
+            }
 
-          const existingImage = await client.query(
-            `SELECT image_path
-        FROM item_image
-        WHERE item_id = $1 AND image_path = $2`,
-            [itemId, imageName],
-          );
+            savedImages.push({ itemId, imageName });
 
-          if (existingImage.rows.length > 0) {
-            throw new Error("An image with this filename already exists.");
+            await client.query(
+              `INSERT INTO item_image (item_id, image_path)
+              VALUES ($1, $2)`,
+              [itemId, imageName],
+            );
           }
-
-          const saved = await saveImage(
-            imagesFolderPath,
-            itemId,
-            imageName,
-            image.buffer,
-          );
-
-          if (!saved) {
-            throw new Error("Failed to save image.");
-          }
-
-          savedImages.push(imageName);
-
-          await client.query(
-            `INSERT INTO item_image (item_id, image_path)
-        VALUES ($1, $2)`,
-            [itemId, imageName],
-          );
         }
 
         await client.query("COMMIT");
-        res.status(201).json({ message: "The item was succesfully created." });
+
+        return res.status(201).json({
+          message: `Successfully created ${copies} item(s).`,
+          itemIds: createdItemIds,
+        });
       } catch (error) {
         await client.query("ROLLBACK");
 
-        if (itemId) {
-          for (const imageName of savedImages) {
-            await deleteImage(imagesFolderPath, itemId, imageName);
-          }
+        // delete files posted if the transaction failed
+        for (const image of savedImages) {
+          await deleteImage(imagesFolderPath, image.itemId, image.imageName);
+        }
 
+        for (const itemId of createdItemIds) {
           await cleanupImageDirectory(imagesFolderPath, itemId);
         }
 
         console.error(error);
-        // could give more specific in case submitted data is wrong, we do not validate optional data right now
-        res.status(500).json({ error: "Internal server error" });
+
+        return res.status(500).json({
+          error: "Internal server error",
+        });
       } finally {
         client.release();
       }
