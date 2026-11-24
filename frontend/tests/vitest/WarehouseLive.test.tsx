@@ -307,6 +307,7 @@ describe("live warehouse list/create/edit", () => {
   it("creates with trimmed fields, accepts a bodyless 201, and reloads the server collection", async () => {
     let saved = false;
     const requests = backend((url, options) => {
+      if (url === "/api/items") return new Response(null, { status: 503 });
       if (options.method === "POST") {
         saved = true;
         return new Response(null, { status: 201 });
@@ -339,6 +340,7 @@ describe("live warehouse list/create/edit", () => {
           request.url === "/api/warehouses" && request.method === "GET",
       ),
     ).toHaveLength(2);
+    expect(screen.queryByText(/warehouse created/i)).toBeNull();
     expect(screen.queryByText(/changes reset on reload/i)).toBeNull();
   });
 
