@@ -148,7 +148,7 @@ describe("API-01 live collections", () => {
     },
   );
 
-  it("enables live creation, keeps warehouse deletion disabled and links to the preview", async () => {
+  it("enables live creation, disables deletion for an empty warehouse list and links to the preview", async () => {
     const fetchMock = vi.fn(async () => Response.json([]));
     vi.stubGlobal("fetch", fetchMock);
     const router = mountLive("/items");

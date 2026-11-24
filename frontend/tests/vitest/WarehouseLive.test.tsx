@@ -102,6 +102,95 @@ function fill(name: string, value: string) {
 }
 
 describe("live warehouse list/create/edit", () => {
+  async function chooseWarehouseToDelete() {
+    await screen.findByRole("heading", { name: warehouse.name });
+    fireEvent.click(screen.getByRole("button", { name: "Delete warehouse" }));
+    const dialog = within(screen.getByRole("dialog"));
+    const confirm = dialog.getByRole<HTMLButtonElement>("button", {
+      name: "Delete warehouse",
+    });
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText("Warehouse"), {
+      target: { value: warehouse.id },
+    });
+    return { dialog, confirm };
+  }
+
+  it("deletes only the confirmed warehouse and refreshes the list", async () => {
+    const second = {
+      ...warehouse,
+      id: "2",
+      name: "West Depot",
+      itemCount: "0",
+    };
+    let deleted = false;
+    let finishDelete!: (response: Response) => void;
+    const response = new Promise<Response>((resolve) => {
+      finishDelete = resolve;
+    });
+    const requests = backend((url, options) => {
+      if (url === "/api/warehouses" && options.method === "GET")
+        return Response.json(deleted ? [second] : [warehouse, second]);
+      if (url === "/api/warehouses/1" && options.method === "DELETE")
+        return response;
+    });
+    mount();
+    const first = await chooseWarehouseToDelete();
+    fireEvent.click(first.dialog.getByRole("button", { name: "Cancel" }));
+    expect(requests.filter(({ method }) => method === "DELETE")).toHaveLength(
+      0,
+    );
+
+    const { confirm } = await chooseWarehouseToDelete();
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() =>
+      expect(requests.filter(({ method }) => method === "DELETE")).toEqual([
+        { url: "/api/warehouses/1", method: "DELETE", body: undefined },
+      ]),
+    );
+    deleted = true;
+    await act(async () => finishDelete(new Response(null, { status: 204 })));
+    await screen.findByText("Warehouse deleted.");
+    expect(screen.queryByRole("heading", { name: warehouse.name })).toBeNull();
+    expect(screen.getByRole("heading", { name: second.name })).toBeTruthy();
+  });
+
+  it("keeps the warehouse and explains how to resolve a backend conflict", async () => {
+    backend((_url, options) =>
+      options.method === "DELETE"
+        ? new Response(null, { status: 409 })
+        : undefined,
+    );
+    mount();
+    const { confirm } = await chooseWarehouseToDelete();
+    fireEvent.click(confirm);
+    await screen.findByText(/Move the items to another warehouse/);
+    expect(screen.getByRole("heading", { name: warehouse.name })).toBeTruthy();
+  });
+
+  it("checks the list instead of repeating a delete with an uncertain result", async () => {
+    let removed = false;
+    const requests = backend((url, options) => {
+      if (options.method === "DELETE") {
+        removed = true;
+        return new Response(null, { status: 503 });
+      }
+      if (url === "/api/warehouses" && removed) return Response.json([]);
+    });
+    mount();
+    const { confirm, dialog } = await chooseWarehouseToDelete();
+    fireEvent.click(confirm);
+    fireEvent.click(
+      await dialog.findByRole("button", { name: "Check warehouse list" }),
+    );
+    await screen.findByText("Warehouse is no longer listed.");
+    expect(requests.filter(({ method }) => method === "DELETE")).toHaveLength(
+      1,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("protects an unsaved draft through Cancel, Keep editing and Discard", async () => {
     const requests = backend();
     const router = mount("/warehouses/new");
