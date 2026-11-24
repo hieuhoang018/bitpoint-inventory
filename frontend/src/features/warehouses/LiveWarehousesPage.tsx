@@ -1,8 +1,9 @@
 import { Link } from "react-router";
-import type { MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import type { WarehousesQuery } from "./useWarehouses";
 import { warehouseQueryStatus } from "./lib/warehouseQueryStatus";
 import { WarehousesPage } from "./WarehousesPage";
+import { DeleteWarehouseModal } from "./DeleteWarehouseModal";
 import { InventoryItemsQuery } from "../inventory/hooks/useInventoryItems";
 
 interface LiveWarehousesPageProps {
@@ -19,6 +20,9 @@ export function LiveWarehousesPage({
   items,
   onOpenForm,
 }: LiveWarehousesPageProps) {
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteNotice, setDeleteNotice] = useState("");
+  const warehouses = collection.data ?? [];
   const actions = (
     <>
       <Link
@@ -33,23 +37,39 @@ export function LiveWarehousesPage({
       <button
         className="form-button"
         type="button"
-        disabled
-        title="Warehouse deletion is not available in live mode"
+        disabled={warehouses.length === 0}
+        onClick={() => {
+          setDeleteNotice("");
+          setDeleteOpen(true);
+        }}
       >
         Delete warehouse
       </button>
     </>
   );
   return (
-    <WarehousesPage
-      warehouses={collection.data ?? []}
-      items={items.data}
-      status={warehouseQueryStatus(collection)}
-      actions={actions}
-      getWarehouseEditHref={(id) => `/warehouses/${id}/edit`}
-      onEditWarehouse={(event, id) =>
-        onOpenForm(event, `/warehouses/${id}/edit`)
-      }
-    />
+    <>
+      {deleteNotice && <p role="status">{deleteNotice}</p>}
+      <WarehousesPage
+        warehouses={warehouses}
+        items={items.data}
+        status={warehouseQueryStatus(collection)}
+        actions={actions}
+        getWarehouseEditHref={(id) => `/warehouses/${id}/edit`}
+        onEditWarehouse={(event, id) =>
+          onOpenForm(event, `/warehouses/${id}/edit`)
+        }
+      />
+      {deleteOpen && (
+        <DeleteWarehouseModal
+          collection={collection}
+          onClose={() => setDeleteOpen(false)}
+          onRemoved={(message) => {
+            setDeleteNotice(message);
+            setDeleteOpen(false);
+          }}
+        />
+      )}
+    </>
   );
 }

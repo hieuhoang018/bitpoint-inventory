@@ -148,6 +148,10 @@
   color: var(--color-on-primary);
   border-color: var(--color-primary);
 }
+.form-button--danger {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
 .form-button:disabled {
   opacity: 0.6;
 }
