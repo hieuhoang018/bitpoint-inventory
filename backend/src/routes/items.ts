@@ -284,6 +284,20 @@ export default function CreateItemsRouter(
         }
       }
 
+      // each copy is one unit, so a location quantity above 1 would multiply stock by the number of copies
+      if (
+        copies > 1 &&
+        (locations ?? []).some(
+          (location: { quantity?: unknown }) =>
+            location.quantity != null && location.quantity !== 1,
+        )
+      ) {
+        return res.status(400).json({
+          error:
+            "Location quantity must be 1 or omitted when creating multiple copies.",
+        });
+      }
+
       // Serial number requires manufacturer and device type and multiple copies cannot have serial numbers
       const normalizedSerialNumber = serialNumber === "" ? null : serialNumber;
 
