@@ -63,15 +63,15 @@ export function LiveApp() {
   function savedItem(message: string) {
     setNotice({ message, resource: "item" });
   }
-  const feedback = notice && (!notice.quiet || data.items.isError) && (
+  const noticeRefreshFailed =
+    notice?.resource === "warehouse"
+      ? data.warehouses.isError
+      : data.items.isError;
+  const feedback = notice && (!notice.quiet || noticeRefreshFailed) && (
     <div className="panel stack" role="status">
       <p>
         {notice.message}{" "}
-        {(
-          notice.resource === "warehouse"
-            ? data.warehouses.isError
-            : data.items.isError
-        )
+        {noticeRefreshFailed
           ? `Your ${notice.resource} was saved, but the refreshed list could not be loaded. Use Retry below.`
           : "Changes are saved to the server."}
       </p>
@@ -135,7 +135,11 @@ export function LiveApp() {
             closeItem();
           }}
           onSaved={(message) => {
-            setNotice({ message, resource: "warehouse" });
+            setNotice({
+              message,
+              quiet: route.name === "warehouse-new",
+              resource: "warehouse",
+            });
             closeItem();
           }}
         />
