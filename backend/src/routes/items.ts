@@ -4,6 +4,7 @@ import {
   saveImage,
   deleteImage,
   cleanupImageDirectory,
+  renameImage,
 } from "../services/imageService.js";
 import path from "node:path";
 import { Pool } from "pg";
@@ -29,6 +30,31 @@ const upload = multer({
     callback(null, true);
   },
 });
+
+const allowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+
+// returns an error message if any uploaded image has an invalid name or extension, otherwise null
+function validateImageFiles(images: Express.Multer.File[]): string | null {
+  for (const image of images) {
+    if (!image.originalname || image.originalname.length > 255) {
+      return "Image file must have a valid filename.";
+    }
+
+    const extension = path.extname(image.originalname).toLowerCase();
+
+    if (!allowedImageExtensions.includes(extension)) {
+      return "Invalid image type. Allowed types: JPG, JPEG, PNG, WebP.";
+    }
+  }
+
+  const imageNames = images.map((image) => path.basename(image.originalname));
+
+  if (new Set(imageNames).size !== imageNames.length) {
+    return "Duplicate image filenames are not allowed.";
+  }
+
+  return null;
+}
 
 // returns the select query for the item get methods, based on the search parameter provided
 // separate function so both / and /:id can use it
@@ -238,8 +264,15 @@ export default function CreateItemsRouter(
       let nicknames;
 
       try {
-        locations = JSON.parse(req.body.locations ?? "[]");
-        nicknames = JSON.parse(req.body.nicknames ?? "[]");
+        // multipart sends JSON strings, JSON bodies send arrays as they are
+        locations =
+          typeof req.body.locations === "string"
+            ? JSON.parse(req.body.locations)
+            : (req.body.locations ?? []);
+        nicknames =
+          typeof req.body.nicknames === "string"
+            ? JSON.parse(req.body.nicknames)
+            : (req.body.nicknames ?? []);
       } catch {
         return res.status(400).json({
           error: "Locations and nicknames must contain valid JSON.",
@@ -318,6 +351,13 @@ export default function CreateItemsRouter(
         });
       }
 
+      if (normalizedSerialNumber != null && (locations ?? []).length > 1) {
+        return res.status(400).json({
+          error:
+            "If serial number is provided an item can only have one location.",
+        });
+      }
+
       if (!Array.isArray(nicknames) || !Array.isArray(images)) {
         return res.status(400).json({
           error: "Nicknames and image paths must be arrays.",
@@ -352,32 +392,10 @@ export default function CreateItemsRouter(
       }
 
       //validate images
-      const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+      const imageError = validateImageFiles(images);
 
-      for (const image of images) {
-        if (!image.originalname || image.originalname.length > 255) {
-          return res.status(400).json({
-            error: "Image file must have a valid filename.",
-          });
-        }
-
-        const extension = path.extname(image.originalname).toLowerCase();
-
-        if (!allowedExtensions.includes(extension)) {
-          return res.status(400).json({
-            error: "Invalid image type. Allowed types: JPG, JPEG, PNG, WebP.",
-          });
-        }
-      }
-
-      const imageNames = images.map((image) =>
-        path.basename(image.originalname),
-      );
-
-      if (new Set(imageNames).size !== imageNames.length) {
-        return res.status(400).json({
-          error: "Duplicate image filenames are not allowed.",
-        });
+      if (imageError) {
+        return res.status(400).json({ error: imageError });
       }
 
       const client = await pool.connect();
@@ -539,11 +557,19 @@ export default function CreateItemsRouter(
 
         if (typeof req.body.removeImages === "string") {
           removeImages = JSON.parse(req.body.removeImages);
+        } else if (req.body.removeImages !== undefined) {
+          removeImages = req.body.removeImages;
         }
       } catch {
         return res.status(400).json({
           error: "Invalid JSON in nicknames, locations, or removeImages.",
         });
+      }
+
+      const imageError = validateImageFiles(files);
+
+      if (imageError) {
+        return res.status(400).json({ error: imageError });
       }
 
       if (nicknames !== undefined && !Array.isArray(nicknames)) {
@@ -685,6 +711,9 @@ export default function CreateItemsRouter(
       }
 
       const savedImageNames: string[] = [];
+      // images replaced under the same name are written to a temp file and renamed after COMMIT,
+      // so a failed transaction never overwrites or deletes the original file
+      const replacedImages: { tempName: string; imageName: string }[] = [];
       let removedImageNames: string[] = [];
       const client = await pool.connect();
 
@@ -879,10 +908,15 @@ export default function CreateItemsRouter(
             throw new Error("An image with this filename already exists.");
           }
 
+          const isReplacement = removedImageNames.includes(imageName);
+          const fileName = isReplacement
+            ? `.tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`
+            : imageName;
+
           const saved = await saveImage(
             imagesFolderPath,
             id,
-            imageName,
+            fileName,
             file.buffer,
           );
 
@@ -890,7 +924,12 @@ export default function CreateItemsRouter(
             throw new Error("Failed to save image.");
           }
 
-          savedImageNames.push(imageName);
+          // savedImageNames holds the files on disk to delete if the transaction fails
+          savedImageNames.push(fileName);
+
+          if (isReplacement) {
+            replacedImages.push({ tempName: fileName, imageName });
+          }
 
           await client.query(
             `INSERT INTO item_image (item_id, image_path)
@@ -901,10 +940,15 @@ export default function CreateItemsRouter(
 
         await client.query("COMMIT");
 
+        // move replacement images over the old files after successful commit
+        for (const { tempName, imageName } of replacedImages) {
+          await renameImage(imagesFolderPath, id, tempName, imageName);
+        }
+
         // delete old physical image files after successful commit
         for (const imageName of removedImageNames) {
-          // if replaced by a new image with the same name, do not delete the new one
-          if (savedImageNames.includes(imageName)) {
+          // replaced images were already overwritten by the rename above
+          if (replacedImages.some((image) => image.imageName === imageName)) {
             continue;
           }
           await deleteImage(imagesFolderPath, id, imageName);

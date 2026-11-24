@@ -1,4 +1,4 @@
-import { readdir, rmdir, unlink } from "fs/promises";
+import { readdir, rename, rmdir, unlink } from "fs/promises";
 import { writeFile, mkdir } from "fs/promises";
 import { isValidId } from "../common/common.js";
 import path from "path";
@@ -62,6 +62,38 @@ export async function deleteImage(
     return true;
   } catch (error) {
     console.error("Image deletion failed:", error);
+    return false;
+  }
+}
+
+/**
+ * Rename an image inside an item's folder, replacing the target if it exists
+ * @param itemId Integer ID of item
+ * @param fromName Current image name
+ * @param toName New image name
+ * @returns True for successful rename, false otherwise.
+ */
+export async function renameImage(
+  imagesFolderPath: string,
+  itemId: string,
+  fromName: string,
+  toName: string,
+): Promise<boolean> {
+  if (!isValidId(itemId)) {
+    console.error("The ID is invalid. ID must be integer.");
+    return false;
+  }
+
+  const fromPath = resolveImagePath(imagesFolderPath, itemId, fromName);
+  const toPath = resolveImagePath(imagesFolderPath, itemId, toName);
+
+  if (!fromPath || !toPath) return false;
+
+  try {
+    await rename(fromPath, toPath);
+    return true;
+  } catch (error) {
+    console.error("Image rename failed:", error);
     return false;
   }
 }
