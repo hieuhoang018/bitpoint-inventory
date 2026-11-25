@@ -41,9 +41,19 @@ describe("live inventory response decoding", () => {
       price: null,
       unit: null,
       photographPath: null,
+      images: [],
       nicknames: [],
       locations: [],
     });
+  });
+
+  it("retains every exact image filename and builds encoded URLs", () => {
+    const names = ["front #1.jpg", "back.webp"];
+    const item = decodeInventoryItems([
+      { ...locationlessItem, images: names },
+    ])[0];
+    expect(item.images).toEqual(names);
+    expect(item.photographPath).toBe("/api/images/2/front%20%231.jpg");
   });
 
   it.each([

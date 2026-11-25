@@ -4,6 +4,7 @@ import { StatusPanel, type ErrorPanelProps } from "@/shared/ui";
 import { isPlainLeftClick } from "@/shared/lib/isPlainLeftClick";
 import { LocationList } from "./LocationList";
 import { Photograph } from "./Photograph";
+import { getItemImageUrl } from "../api/inventoryRead";
 import "./ItemDetailsContent.css";
 
 export type ItemDetailState =
@@ -121,7 +122,23 @@ export function ItemDetailsContent({
         )}
         {item && (
           <>
-            <Photograph path={item.photographPath} itemName={item.name} />
+            {item.images?.length ? (
+              <section className="stack" aria-label="Photos">
+                {item.images.map((filename) => (
+                  <Photograph
+                    key={filename}
+                    path={getItemImageUrl(
+                      item.id,
+                      filename,
+                      item.imageRevision,
+                    )}
+                    itemName={`${item.name} — ${filename}`}
+                  />
+                ))}
+              </section>
+            ) : (
+              <Photograph path={item.photographPath} itemName={item.name} />
+            )}
             {item.description?.trim() && (
               <section className="stack">
                 <SectionHeading>Description</SectionHeading>

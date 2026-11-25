@@ -9,6 +9,7 @@ import {
   requireCurrentCatalogs,
 } from "./hooks/useItemCatalogs";
 import type { ItemFormValues } from "./lib/itemCreateForm";
+import { validatePhotos } from "./lib/itemPhotos";
 export function LiveItemCreateRoute({
   warehouses,
   onClose,
@@ -23,13 +24,27 @@ export function LiveItemCreateRoute({
   const catalogs = useItemCatalogs();
   const client = useQueryClient();
   const mutation = useMutation({
-    mutationFn: (values: ItemFormValues) => {
+    mutationFn: ({
+      values,
+      images,
+    }: {
+      values: ItemFormValues;
+      images: readonly File[];
+    }) => {
+      const problem = validatePhotos({
+        uploads: images.map((file) => ({ file })),
+        removed: [],
+      });
+      if (problem) throw new Error(problem);
       requireCurrentCatalogs(
         catalogs,
         values.manufacturerId,
         values.deviceTypeId,
       );
-      return createItem(buildLiveItemCreatePayload(values, catalogs.data));
+      return createItem(
+        buildLiveItemCreatePayload(values, catalogs.data),
+        images,
+      );
     },
     retry: false,
     networkMode: "always",
@@ -58,7 +73,7 @@ export function LiveItemCreateRoute({
           )}
         </>
       }
-      onSave={(values) => mutation.mutateAsync(values)}
+      onSave={(values, images = []) => mutation.mutateAsync({ values, images })}
       onSaved={onSaved}
       onCancel={onClose}
       onReview={onReview}

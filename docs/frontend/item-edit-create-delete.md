@@ -1,3 +1,50 @@
+# Item creation, editing, and deletion notes
+
+## Photo implementation status
+
+The live item photo implementation is complete as of 25 November 2026. All
+implementation and automated test changes are under `frontend/`; no backend
+files were changed. See the [frontend README](../../frontend/README.md#item-photos-in-live-forms)
+for supported files, request encoding, and save/recovery behavior.
+
+- `PhotoEditor` provides shared selection, previews, validation, saved-photo
+  removal/replacement, and undo for the live create and edit forms.
+- `LiveItemCreateRoute` passes selected files to the existing item POST.
+  `LiveItemEditRoute` uses `saveItemPhotos` for photo-only and mixed edits.
+- File-free requests remain JSON. Uploads use `FormData` with repeated `images`
+  entries. Field clears are saved first in JSON when an edit also uploads files.
+- A confirmed price clear followed by a rejected upload shows
+  “Price cleared. Photo upload failed.” The retained photo can be retried without
+  repeating the saved price update. Unconfirmed saves require inspecting current
+  server data before retrying.
+- Details display every saved photo. Refreshed image URLs prevent a same-name
+  replacement from continuing to display the previous cached image.
+- Demo forms remain compatible with their local callbacks and do not upload photos.
+
+### Verification
+
+At completion, all 355 frontend tests passed: 63 Node tests, 272 Vitest tests, and
+20 screen tests. Frontend typecheck, production build, lint on changed files, and
+the whitespace check also passed.
+
+- `tests/vitest/itemApi.test.ts` covers JSON and multipart request encoding.
+- `tests/vitest/itemPhotos.test.ts` covers upload limits, file types, filenames,
+  duplicates, and replacement collisions.
+- `tests/vitest/ItemPhotosLive.test.tsx` covers live creation/editing, retained
+  drafts, partial success, upload-only retry, duplicate submissions, cancellation,
+  unconfirmed saves, failed refreshes, and replacement URL refresh.
+- `tests/vitest/inventoryRead.test.ts` covers the saved-photo read mapping.
+
+The developer also confirmed that the implementation works locally after manual
+verification.
+
+## Historical integration notes
+
+The notes below record the earlier integration work. Their implementation
+descriptions, test counts, and TODOs describe that earlier state, not the current
+feature status. In particular, photo upload/editing and automated live photo tests
+are now implemented as described above.
+
 # App
 
 - Pass warehouses as props to ItemEditRoute
