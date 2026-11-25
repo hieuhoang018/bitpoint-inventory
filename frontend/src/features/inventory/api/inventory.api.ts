@@ -30,12 +30,18 @@ export async function getInventoryItems(
     params,
     signal,
   });
-  return decodeResponse(inventoryItemsReadSchema, data, "readInventoryItems");
+  const items = decodeResponse(
+    inventoryItemsReadSchema,
+    data,
+    "readInventoryItems",
+  );
+  const imageRevision = String(Date.now());
+  return items.map((item) => ({ ...item, imageRevision }));
 }
 
 export async function getInventoryItem(id: string, signal?: AbortSignal) {
   const itemId = inventoryIdSchema.parse(id);
-  return decodeResponse(
+  const item = decodeResponse(
     inventoryItemReadSchema,
     await requestApi({
       path: `/items/${encodeURIComponent(itemId)}`,
@@ -46,4 +52,5 @@ export async function getInventoryItem(id: string, signal?: AbortSignal) {
     }),
     "readItem",
   );
+  return { ...item, imageRevision: String(Date.now()) };
 }

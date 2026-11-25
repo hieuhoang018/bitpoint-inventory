@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { itemDetailOptions } from "@/features/items/useItem";
 import { itemKeys } from "@/features/items/item.keys";
 import { toItemView } from "@/features/items/item.mapper";
-import { updateItem } from "@/shared/api/item.api";
+import { PhotoSaveError, saveItemPhotos } from "./lib/saveItemPhotos";
+import { emptyPhotoDraft, type PhotoDraft } from "./lib/itemPhotos";
 import { ApiRequestError } from "@/shared/api/errors";
 import type { ItemView, WarehouseView } from "@/shared/model";
 import type { ItemScalarChanges } from "@/shared/lib/buildItemChanges";
@@ -136,10 +137,18 @@ function EditReady({
   readonly onSaved: () => void;
   readonly onReview: () => void;
 }) {
-  const [baseline] = useState(() => resolveItemCatalogIds(item, catalogs.data));
+  const [baseline, setBaseline] = useState(() =>
+    resolveItemCatalogIds(item, catalogs.data),
+  );
   const client = useQueryClient();
   const mutation = useMutation({
-    mutationFn: async (changes: ItemScalarChanges) => {
+    mutationFn: async ({
+      changes,
+      photos,
+    }: {
+      changes: ItemScalarChanges;
+      photos: PhotoDraft;
+    }) => {
       requireCurrentCatalogs(
         catalogs,
         changes.manufacturerId !== baseline.manufacturerId
@@ -150,21 +159,27 @@ function EditReady({
           : undefined,
       );
       const patch = buildLiveItemPatch(changes, baseline, catalogs.data);
-      if (Object.keys(patch).length) await updateItem(item.id, patch);
+      try {
+        await saveItemPhotos(item.id, patch, photos, baseline.images ?? []);
+      } catch (error) {
+        if (error instanceof PhotoSaveError && error.fieldsSaved) {
+          setBaseline((current) => ({ ...current, ...changes }));
+          void client.invalidateQueries({ queryKey: ["items"] });
+        }
+        throw error;
+      }
     },
     retry: false,
     networkMode: "always",
     onSuccess: async () => {
-      await Promise.all([
-        client.invalidateQueries(
-          { queryKey: ["items"] },
+      // Refresh the inactive detail query before returning to it, too.
+      // A refresh failure cannot undo an acknowledged save.
+      await client
+        .invalidateQueries(
+          { queryKey: itemKeys.all, refetchType: "all" },
           { throwOnError: true },
-        ),
-        client.invalidateQueries(
-          { queryKey: itemKeys.detail(item.id) },
-          { throwOnError: true },
-        ),
-      ]).catch(() => {});
+        )
+        .catch(() => {});
     },
   });
   return (
@@ -177,7 +192,21 @@ function EditReady({
       onCreateReference={catalogs.add}
       onFindReference={catalogs.selectSaved}
       catalogFeedback={<CatalogFeedback queries={catalogs} />}
-      onSave={(changes) => mutation.mutateAsync(changes)}
+      onSave={(changes, photos = emptyPhotoDraft) =>
+        mutation.mutateAsync({ changes, photos })
+      }
+      onCheckPhotos={async () => {
+        const fresh = await client.fetchQuery({
+          ...itemDetailOptions(item.id),
+          staleTime: 0,
+        });
+        const current = resolveItemCatalogIds(
+          toItemView(fresh, warehouses),
+          catalogs.data,
+        );
+        setBaseline(current);
+        return current;
+      }}
       onSaved={onSaved}
       onCancel={onCancel}
       onClose={onClose}
