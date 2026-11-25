@@ -20,6 +20,25 @@ describe("GET /api/warehouses", () => {
   });
 });
 
+describe("GET /api/warehouses with pagination", () => {
+  it("returns the requested page and total count", async () => {
+    const response = await request(app).get("/api/warehouses?page=2&limit=1");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["x-total-count"]).toBe("2");
+    expect(response.body).toEqual([warehousesData[1]]);
+  });
+
+  it.each(["page=0", "limit=101", "limit=abc"])(
+    "returns 400 for %s",
+    async (query) => {
+      const response = await request(app).get("/api/warehouses?" + query);
+
+      expect(response.status).toBe(400);
+    },
+  );
+});
+
 describe("GET /api/warehouses/1", () => {
   it("returns warehouse with given id", async () => {
     const response = await request(app).get("/api/warehouses/1");
