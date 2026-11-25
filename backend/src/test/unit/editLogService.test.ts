@@ -8,7 +8,8 @@ const logDirectory = process.env.LOG_FOLDER_PATH!;
 
 describe("appendChangesToLog", () => {
   afterEach(async () => {
-    await rm(logDirectory, { recursive: true, force: true });
+    await rm(path.join(logDirectory, "items.log"), { force: true });
+    await rm(path.join(logDirectory, "warehouses.log"), { force: true });
   });
 
   it("creates a log file and writes an item change", async () => {
