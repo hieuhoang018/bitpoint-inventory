@@ -163,9 +163,8 @@ describe("POST /api/items - valid item", () => {
     const response = await request(app).post("/api/items").send(newItem);
 
     expect(response.status).toBe(201);
-    expect(response.body).toEqual({
-      message: "The item was succesfully created.",
-    });
+    expect(response.body.message).toBe("Successfully created 1 item(s).");
+    expect(response.body.itemIds).toHaveLength(1);
   });
 });
 
@@ -325,8 +324,86 @@ describe("POST /api/items - multiple locations", () => {
     const response = await request(app).post("/api/items").send(newItem);
 
     expect(response.status).toBe(201);
+    expect(response.body.message).toBe("Successfully created 1 item(s).");
+    expect(response.body.itemIds).toHaveLength(1);
+  });
+});
+
+describe("POST /api/items - multiple copies", () => {
+  it("creates the requested number of items", async () => {
+    const response = await request(app)
+      .post("/api/items")
+      .send({ name: "USB-C Cable", unit: "pcs", copies: 3 });
+
+    expect(response.status).toBe(201);
+    expect(response.body.message).toBe("Successfully created 3 item(s).");
+    expect(response.body.itemIds).toHaveLength(3);
+    expect(new Set(response.body.itemIds).size).toBe(3);
+  });
+
+  it("returns 400 when a serial number is given", async () => {
+    const response = await request(app).post("/api/items").send({
+      name: "Dell ThinkPad T14",
+      serialNumber: "LTP-T14-COPY",
+      manufacturerId: 1,
+      deviceTypeId: 1,
+      copies: 3,
+    });
+
+    expect(response.status).toBe(400);
     expect(response.body).toEqual({
-      message: "The item was succesfully created.",
+      error: "Serial numbers cannot be provided when creating multiple copies.",
+    });
+  });
+
+  it("returns 400 when images are uploaded", async () => {
+    const response = await request(app)
+      .post("/api/items")
+      .field("name", "USB-C Cable")
+      .field("copies", "3")
+      .attach("images", Buffer.from("fake image"), {
+        filename: "cable.png",
+        contentType: "image/png",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: "Image uploads are not allowed when creating multiple copies.",
+    });
+  });
+
+  it("returns 400 when a location quantity is above 1", async () => {
+    const response = await request(app)
+      .post("/api/items")
+      .send({
+        name: "USB-C Cable",
+        copies: 3,
+        locations: JSON.stringify([
+          {
+            warehouseId: 1,
+            shelfRow: "A",
+            shelfBay: "3",
+            shelfLocation: "2",
+            quantity: 5,
+          },
+        ]),
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error:
+        "Location quantity must be 1 or omitted when creating multiple copies.",
+    });
+  });
+
+  it.each([0, 101, "abc"])("returns 400 for copies=%s", async (copies) => {
+    const response = await request(app)
+      .post("/api/items")
+      .send({ name: "USB-C Cable", copies });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: "Copies must be an integer between 1 and 100.",
     });
   });
 });
