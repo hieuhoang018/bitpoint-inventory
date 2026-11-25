@@ -157,11 +157,34 @@ src/
 | Method | Path                  | Description                                |
 | ------ | --------------------- | ------------------------------------------ |
 | GET    | `/api/health`         | Health check                               |
-| GET    | `/api/warehouses`     | Warehouse list with textual IDs/counts     |
+| GET    | `/api/items`          | Item list; supports search and pagination  |
+| GET    | `/api/warehouses`     | Warehouse list; supports pagination        |
 | GET    | `/api/warehouses/:id` | Warehouse detail                           |
 | POST   | `/api/warehouses`     | Create using required name/location        |
 | PATCH  | `/api/warehouses/:id` | Update changed name/location fields        |
 | DELETE | `/api/warehouses/:id` | Delete; referenced warehouses are rejected |
+
+### Pagination
+
+`GET /api/items` and `GET /api/warehouses` accept optional `page` and `limit` query parameters.
+
+| Parameter | Default | Allowed values                |
+| --------- | ------- | ----------------------------- |
+| `page`    | `1`     | Positive integer              |
+| `limit`   | `20`    | Integer between `1` and `100` |
+
+- If neither parameter is given, the full list is returned.
+- If only one is given, the other uses its default.
+- The response body is always an array. A page past the end returns `[]`.
+- Paginated responses include an `X-Total-Count` header with the total number of matching records across all pages. For items, this respects any search parameter.
+- Invalid values return `400 Bad Request`.
+
+```http
+GET /api/items?searchByName=Dell&page=1&limit=10
+
+HTTP/1.1 200 OK
+X-Total-Count: 1
+```
 
 ## Tests
 

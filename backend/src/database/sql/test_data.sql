@@ -72,10 +72,10 @@ VALUES
 
 INSERT INTO item_image (item_id, image_path)
 VALUES
-(1, 'NOTREALIMAGE-dell-latitude-5540.jpg'),
-(2, 'NOTREALIMAGE-logitech-mx-master-3s.jpg'),
-(3, 'NOTREALIMAGE-cat6-cable.jpg'),
-(4, 'NOTREALIMAGE-samsung-990-pro.jpg');
+(1, 'dell-latitude-5540.jpg'),
+(2, 'logitech-mx-master-3s.jpg'),
+(3, 'cat6-cable.jpg'),
+(4, 'samsung-990-pro.jpg');
 
 INSERT INTO item_location (
     item_id,

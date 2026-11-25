@@ -125,6 +125,9 @@ export async function cleanupImageDirectory(
       await rmdir(imageDirectory);
     }
   } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return;
+    }
     console.error("Image directory cleanup failed:", error);
   }
 }
