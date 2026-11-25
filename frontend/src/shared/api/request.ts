@@ -27,6 +27,8 @@ export async function requestApi(options: RequestOptions): Promise<unknown> {
       url: path,
       method,
       data: body,
+      // Suppress Axios's default content type so the browser supplies the boundary.
+      headers: body instanceof FormData ? { "Content-Type": false } : undefined,
       params: options.params,
       signal,
       responseType: "text",
