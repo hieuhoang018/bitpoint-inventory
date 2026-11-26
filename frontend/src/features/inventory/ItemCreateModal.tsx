@@ -27,6 +27,8 @@ import { useFormExit } from "@/shared/ui/FormModal/useFormExit";
 import { ItemCatalogSelect } from "./components/ItemCatalogSelect";
 import type { ItemCatalogs } from "@/features/reference-data/reference.queries";
 import { ApiRequestError } from "@/shared/api/errors";
+import { PhotoEditor } from "./components/PhotoEditor";
+import { emptyPhotoDraft, type PhotoDraft } from "./lib/itemPhotos";
 
 const scalarFields = [
   ["name", "Item name (required)"],
@@ -76,7 +78,10 @@ export function ItemCreateModal({
   readonly contextWarehouseId?: string;
   /** Supply only when warehouse creation is implemented by the parent. */
   readonly createWarehouseHref?: string;
-  readonly onSave: (values: ItemFormValues) => void | Promise<void>;
+  readonly onSave: (
+    values: ItemFormValues,
+    images?: readonly File[],
+  ) => void | Promise<void>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
 }) {
@@ -91,6 +96,7 @@ export function ItemCreateModal({
     !contextWarehouseId ||
     warehouses.some((warehouse) => warehouse.id === contextWarehouseId);
   const [saveError, setSaveError] = useState("");
+  const [photos, setPhotos] = useState<PhotoDraft>(emptyPhotoDraft);
   const saving = useRef(false);
   const [pending, setPending] = useState(false);
   const [uncertain, setUncertain] = useState(false);
@@ -104,6 +110,7 @@ export function ItemCreateModal({
   } = useForm<ItemFormDraft, unknown, ItemFormValues>({
     defaultValues: {
       name: "",
+      description: "",
       barcode: "",
       price: "",
       serialNumber: "",
@@ -132,7 +139,10 @@ export function ItemCreateModal({
   const locked = busy || uncertain;
   const manufacturerId = useWatch({ control, name: "manufacturerId" });
   const deviceTypeId = useWatch({ control, name: "deviceTypeId" });
-  const exit = useFormExit(isDirty || catalogDirty, locked);
+  const exit = useFormExit(
+    isDirty || catalogDirty || photos.uploads.length > 0,
+    locked,
+  );
   const issues: FormIssue[] = scalarFields.map(([name, label]) => ({
     name,
     label,
@@ -176,7 +186,12 @@ export function ItemCreateModal({
             setPending(true);
             setSaveError("");
             try {
-              await onSave(values);
+              if (live)
+                await onSave(
+                  values,
+                  photos.uploads.map((upload) => upload.file),
+                );
+              else await onSave(values);
             } catch (error) {
               saving.current = false;
               const unknown =
@@ -316,6 +331,15 @@ export function ItemCreateModal({
                     </FormField>
                   ))}
               </div>
+              {!catalogSection && (
+                <FormField name="description" label="Description (optional)">
+                  <textarea
+                    id="description"
+                    rows={3}
+                    {...register("description")}
+                  />
+                </FormField>
+              )}
               <p className="form-hint">
                 {catalogSection
                   ? "Manufacturer and device type are required when a serial number is entered."
@@ -486,12 +510,18 @@ export function ItemCreateModal({
               warehouses keeps your entered coordinates for review.
             </p>
           </fieldset>
-          <p className="form-hint">
-            Photograph upload is not available.{" "}
-            {live
-              ? "Changes are saved to the server."
-              : "Demo data — changes reset on reload."}
-          </p>
+          {live ? (
+            <PhotoEditor
+              value={photos}
+              onChange={setPhotos}
+              disabled={locked}
+            />
+          ) : (
+            <p className="form-hint">
+              Photograph upload is not available. Demo data — changes reset on
+              reload.
+            </p>
+          )}
           <ErrorSummary issues={issues} />
           {saveError && (
             <p className="form-error-summary" role="alert">

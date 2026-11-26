@@ -18,6 +18,7 @@ export interface LocationView {
 export interface ItemView {
   readonly id: IdText;
   readonly name: string;
+  readonly description?: string | null;
   readonly nicknames: readonly string[];
   readonly barcode: string | null;
   readonly serialNumber: string | null;
@@ -30,6 +31,8 @@ export interface ItemView {
   readonly unit: string | null;
   /** Returned image reference; URL safety and image loading are separate concerns. */
   readonly photographPath: string | null;
+  readonly images?: readonly string[];
+  readonly imageRevision?: string;
   /** Every location is retained, including unresolved warehouse references. */
   readonly locations: readonly LocationView[];
 }
