@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { pool } from "../database/db.js";
 import { isValidId, parsePagination } from "../common/common.js";
+import { log } from "node:console";
 
 const router = Router();
 
@@ -33,6 +34,7 @@ router.get("/", async (req: Request, res: Response) => {
       return res.status(200).json(result.rows);
     }
 
+    log("Executing warehouses GET for all warehouses");
     const [result, countResult] = await Promise.all([
       pool.query(
         `${WAREHOUSE_SELECT} ORDER BY w.warehouse_id LIMIT $1 OFFSET $2`,
@@ -61,6 +63,7 @@ router.get("/:id", async (req: Request, res: Response) => {
   }
 
   try {
+    log(`Executing GET for warehouse with id ${id}`);
     const result = await pool.query(
       `${WAREHOUSE_SELECT} WHERE w.warehouse_id = $1`,
       [id],
@@ -115,6 +118,7 @@ router.patch("/:id", async (req: Request, res: Response) => {
   }
 
   try {
+    log(`Updating warehouse name or location with ID ${id}`);
     const result = await pool.query(
       `UPDATE warehouse
        SET name = COALESCE($1, name),
@@ -157,6 +161,7 @@ router.post("/", async (req: Request, res: Response) => {
   try {
     await client.query("BEGIN");
 
+    log(`Inserting a new warehouse (${name} in ${location}) to database`);
     // create the warehouse
     const result = await client.query(
       `INSERT INTO warehouse (name, location)
@@ -205,6 +210,7 @@ router.delete("/:id", async (req: Request, res: Response) => {
     }
 
     // delete warehouse
+    log(`Deleting a warehouse with ID ${id}`);
     await client.query("DELETE FROM warehouse WHERE warehouse_id = $1", [id]);
 
     await client.query("COMMIT");

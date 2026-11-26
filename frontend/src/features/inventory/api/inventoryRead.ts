@@ -35,7 +35,9 @@ export const inventoryItemReadSchema = itemReadSchema.extend({
   locations: z.array(locationSchema).nullable(),
 });
 export const inventoryItemsReadSchema = z.array(inventoryItemReadSchema);
-export type InventoryItemRead = z.output<typeof inventoryItemReadSchema>;
+export type InventoryItemRead = z.output<typeof inventoryItemReadSchema> & {
+  readonly imageRevision?: string;
+};
 
 export function decodeInventoryItems(data: unknown): readonly ItemView[] {
   return toInventoryViews(inventoryItemsReadSchema.parse(data));
@@ -44,6 +46,7 @@ export function decodeInventoryItems(data: unknown): readonly ItemView[] {
 export function getItemImageUrl(
   itemId: string,
   imagePath: string | null | undefined,
+  revision?: string,
 ): string | null {
   if (!imagePath) return null;
 
@@ -51,7 +54,7 @@ export function getItemImageUrl(
 
   if (!filename) return null;
 
-  return `/api/images/${itemId}/${encodeURIComponent(filename)}`;
+  return `/api/images/${itemId}/${encodeURIComponent(filename)}${revision ? `?v=${encodeURIComponent(revision)}` : ""}`;
 }
 
 /** Derive presentation outside the cache; warehouse names stay in their own query. */
@@ -79,9 +82,12 @@ export function toInventoryViews(
       : { deviceTypeId: String(item.deviceTypeId) }),
     price: item.price ?? null,
     unit: item.unit ?? null,
+    images: item.images ?? [],
+    imageRevision: item.imageRevision,
     photographPath: getItemImageUrl(
       item.id,
       item.photographPath ?? item.images?.[0],
+      item.imageRevision,
     ),
     locations: (item.locations ?? []).map((location) => ({
       ...location,

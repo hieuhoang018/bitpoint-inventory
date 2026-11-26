@@ -40,7 +40,9 @@ editing, including when the cache updates in the background.
 Create/edit mutations do not retry or queue offline. Bodyless POST 201 and PATCH
 200 acknowledgements succeed without a returned record. Confirmed saves invalidate
 item and warehouse lists/details; a failed refresh stays distinct from a failed save.
-Unknown outcomes require explicit collection review before another attempt.
+Unknown outcomes require explicit review before another attempt. Photo edits can
+fetch the current item and photos for inspection within the open form; uncertain
+creation uses the inventory review flow.
 
 Live Add/Edit item forms use `POST /api/items` and `PATCH /api/items/:id`.
 Manufacturer and device-type dropdowns share the management page's catalog
@@ -58,8 +60,8 @@ recovery feedback. Catalog read failures retain Retry controls.
 Current item GET responses supply catalog names without IDs. Edit preselection
 uses one exact name match in the corresponding catalog; unresolved or unchanged
 metadata is never silently cleared. A serial number requires both selections
-and at most one storage location. Locations, nicknames and photographs remain
-read-only during editing. Item and warehouse deletion remain outside the live
+and at most one storage location. Locations and nicknames remain
+read-only during editing. Live photo editing is described below. Item and warehouse deletion remain outside the live
 integration. Both `index.html`
 and `demo.html` are build entries; API failures never fall back to demo fixtures.
 
@@ -68,6 +70,52 @@ Run `npm run dev` from the repository root to start both workspaces, using your
 local backend configuration and a migrated database. Older local item tables
 with text catalog columns need the backend team's migration before they can
 persist catalog IDs; merging backend source does not migrate the database.
+
+### Item photos in live forms
+
+Create item supports selecting multiple photos, previewing them, and removing
+selections before saving. Edit item shows every saved photo and supports additions,
+removals, replacements, and undo before Save. Photo-only changes enable Save and
+trigger the unsaved-change guard. Files remain in memory while the form is open;
+preview object URLs are released when selections change or the form closes.
+The demo forms retain their existing behavior without photo uploads.
+
+Supported files are JPEG, PNG, and WebP, with `.jpg`, `.jpeg`, `.png`, or `.webp`
+extensions and the corresponding supported MIME types. Each file may be at most
+5 MiB, and each save may upload at most 10 new files; this is not a limit on the
+total number of stored photos. Filenames must contain 1–255 characters without
+slashes. Duplicate selected filenames are rejected. To reuse a saved filename,
+explicitly replace or remove that saved photo.
+
+Requests without files use JSON, including removal-only edits with `removeImages`.
+Requests with files use `FormData`, appending each file under `images`. Structured
+fields such as `locations`, `nicknames`, and `removeImages` are JSON strings within
+the multipart body. The browser supplies the multipart boundary. This changes
+the request encoding, not the POST 201 / PATCH 200 acknowledgement handling.
+
+One Save handles an edit containing both a field clear and uploaded files. After
+local validation, it sends all changed item fields in a JSON PATCH first so cleared
+values remain actual `null` values. Only after confirmation does it send files and
+photo removals together in a multipart PATCH. A replacement's old filename and new
+file stay in the same request, even when both filenames are identical.
+
+If clearing only the price succeeds and the photo upload is rejected, the form
+shows **“Price cleared. Photo upload failed.”** The file and pending photo changes
+remain selected. **Retry photo upload** sends only the remaining photo request
+unless the user makes further field changes. Cancel discards pending changes;
+it does not undo the acknowledged price update. Saving disables repeated submits.
+
+An unconfirmed photo edit requires **Check saved photos** before retrying. The
+form fetches current item fields and fresh image URLs for inspection, then offers
+**Use current server item** or **Allow retry of pending photos**. Matching filenames
+alone do not prove that a replacement succeeded. An unconfirmed first field PATCH
+also requires review before uploading. Confirmed saves refresh list and detail
+queries; image URL revisions refresh same-name replacements while API operations
+continue to use the original filenames. A failed refresh does not turn an
+acknowledged write into a rejected upload.
+
+See the [photo implementation and verification notes](../docs/frontend/item-edit-create-delete.md#photo-implementation-status)
+for the automated checks and manual verification record.
 
 ### Development tooling
 

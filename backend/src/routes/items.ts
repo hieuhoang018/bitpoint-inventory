@@ -7,8 +7,9 @@ import {
   renameImage,
 } from "../services/imageService.js";
 import path from "node:path";
-import { Pool } from "pg";
-import { parsePagination } from "../common/common.js";
+import { Pool, type PoolClient } from "pg";
+import { parsePagination, isValidId } from "../common/common.js";
+import { log } from "node:console";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -36,19 +37,50 @@ const allowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
 // returns an error message if any uploaded image has an invalid name or extension, otherwise null
 function validateImageFiles(images: Express.Multer.File[]): string | null {
-  for (const image of images) {
-    if (!image.originalname || image.originalname.length > 255) {
-      return "Image file must have a valid filename.";
-    }
+  log("Validating image files");
+  const imageNames = images.map((image) => image.originalname);
 
+  const nameError = validateImageNames(imageNames);
+
+  if (nameError) {
+    return nameError;
+  }
+
+  for (const image of images) {
     const extension = path.extname(image.originalname).toLowerCase();
 
     if (!allowedImageExtensions.includes(extension)) {
       return "Invalid image type. Allowed types: JPG, JPEG, PNG, WebP.";
     }
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(image.mimetype)) {
+      return "Unsupported image type. Only JPG, PNG and WEBP are allowed.";
+    }
   }
 
-  const imageNames = images.map((image) => path.basename(image.originalname));
+  return null;
+}
+
+function validateImageNames(imageNames: unknown): string | null {
+  log("Validating image names");
+  if (!Array.isArray(imageNames)) {
+    return "Image filenames must be an array.";
+  }
+
+  if (
+    !imageNames.every(
+      (filename) =>
+        typeof filename === "string" &&
+        filename.length > 0 &&
+        filename.length <= 255 &&
+        path.basename(filename) === filename &&
+        !filename.includes("\\"),
+    )
+  ) {
+    return "Invalid image filename.";
+  }
 
   if (new Set(imageNames).size !== imageNames.length) {
     return "Duplicate image filenames are not allowed.";
@@ -57,10 +89,583 @@ function validateImageFiles(images: Express.Multer.File[]): string | null {
   return null;
 }
 
+// does item with itemId exist in the database. lock to lock the row for update if true, false if not found
+// want to lock for patch at least
+async function itemExists(
+  client: PoolClient,
+  itemId: string,
+  lock = false,
+): Promise<boolean> {
+  log("Checking if item exists in database.");
+  const result = await client.query(
+    `SELECT item_id
+     FROM item
+     WHERE item_id = $1
+     ${lock ? "FOR UPDATE" : ""}`,
+    [itemId],
+  );
+
+  return result.rows.length > 0;
+}
+
+// validation for nicknames
+function validateNicknames(nicknames: unknown): string | null {
+  log("Validating nicknames");
+  if (!Array.isArray(nicknames)) {
+    return "Nicknames must be an array.";
+  }
+
+  if (!nicknames.every((nickname) => typeof nickname === "string")) {
+    return "Every nickname must be a string.";
+  }
+
+  return null;
+}
+
+// tests whether manufacturer id and device type id are valid
+// returns error message if invalid, otherwise null
+async function validateItemReferences(
+  pool: Pool,
+  manufacturerId: unknown,
+  deviceTypeId: unknown,
+): Promise<string | null> {
+  log("Validating manufacturer and device type");
+  if (manufacturerId != null) {
+    const result = await pool.query(
+      "SELECT manufacturer_id FROM manufacturer WHERE manufacturer_id = $1",
+      [manufacturerId],
+    );
+
+    if (result.rows.length === 0) {
+      return "The specified manufacturer does not exist.";
+    }
+  }
+
+  if (deviceTypeId != null) {
+    const result = await pool.query(
+      "SELECT device_type_id FROM device_type WHERE device_type_id = $1",
+      [deviceTypeId],
+    );
+
+    if (result.rows.length === 0) {
+      return "The specified device type does not exist.";
+    }
+  }
+
+  return null;
+}
+
+// parses json fields from the request body, returning the parsed values or an error if parsing fails
+// used with forms that send json as strings, at least POST and PATCH for now
+function parseJsonFields(
+  body: Record<string, any>,
+  fields: string[],
+  defaults: Record<string, unknown> = {},
+): { success: true; values: Record<string, any> } | { success: false } {
+  const values: Record<string, any> = {};
+  log("Parsing JSON from request body");
+  try {
+    for (const field of fields) {
+      const value = body[field] === undefined ? defaults[field] : body[field];
+
+      values[field] = typeof value === "string" ? JSON.parse(value) : value;
+    }
+
+    return { success: true, values };
+  } catch {
+    return { success: false };
+  }
+}
+
+type ItemUpdates = {
+  updates: string[];
+  values: unknown[];
+};
+
+const allowedItemFields: Record<string, string> = {
+  name: "name",
+  barcode: "barcode",
+  price: "price",
+  serialNumber: "serial_number",
+  unit: "unit",
+  manufacturerId: "manufacturer_id",
+  deviceTypeId: "device_type_id",
+  description: "description",
+};
+
+// builds the SQL updates and values for item fields
+function buildItemUpdates(
+  body: Record<string, unknown>,
+): { success: true; result: ItemUpdates } | { success: false; error: string } {
+  const updates: string[] = [];
+  const values: unknown[] = [];
+
+  for (const [field, value] of Object.entries(body)) {
+    // These fields are handled separately
+    if (
+      field === "nicknames" ||
+      field === "locations" ||
+      field === "removeImages"
+    ) {
+      continue;
+    }
+
+    // Reject unknown fields
+    if (!(field in allowedItemFields)) {
+      return {
+        success: false,
+        error: "Bad Request",
+      };
+    }
+
+    // Name cannot be empty
+    if (field === "name" && (typeof value !== "string" || !value.trim())) {
+      return {
+        success: false,
+        error: "Name cannot be null or empty.",
+      };
+    }
+
+    values.push(value);
+    updates.push(`${allowedItemFields[field]} = $${values.length}`);
+  }
+
+  return {
+    success: true,
+    result: { updates, values },
+  };
+}
+
+// validation for new locations
+function validateNewLocations(locations: unknown): string | null {
+  log("Validating locations");
+  if (!Array.isArray(locations)) {
+    return "Locations must be an array.";
+  }
+
+  for (const location of locations) {
+    if (
+      !location ||
+      typeof location !== "object" ||
+      Array.isArray(location) ||
+      typeof location.warehouseId !== "number" ||
+      typeof location.shelfRow !== "string" ||
+      typeof location.shelfBay !== "string" ||
+      typeof location.shelfLocation !== "string"
+    ) {
+      return "Location data is invalid. ID must be a number and shelf* fields must be strings.";
+    }
+  }
+
+  return null;
+}
+
+// validation for existing locations
+// does not check location id exists, that is a separate check
+function validateLocationUpdates(locations: unknown): string | null {
+  log("Validating location object(s)");
+  if (!locations || typeof locations !== "object" || Array.isArray(locations)) {
+    return "Locations must be an object.";
+  }
+
+  const allowedFields = [
+    "warehouseId",
+    "shelfRow",
+    "shelfBay",
+    "shelfLocation",
+    "quantity",
+  ];
+
+  for (const [locationId, locationData] of Object.entries(locations)) {
+    if (!isValidId(locationId) && locationId !== "new") {
+      return "Invalid location ID.";
+    }
+
+    if (
+      !locationData ||
+      typeof locationData !== "object" ||
+      Array.isArray(locationData)
+    ) {
+      return "Location data must be an object.";
+    }
+
+    for (const [field, value] of Object.entries(locationData)) {
+      if (
+        !allowedFields.includes(field) ||
+        (value === null && field !== "quantity")
+      ) {
+        return "Invalid location field or value.";
+      }
+    }
+  }
+
+  return null;
+}
+
+// validate location exists
+async function validateExistingLocations(
+  client: PoolClient,
+  itemId: string,
+  locations: Record<string, unknown>,
+): Promise<boolean> {
+  log("Validating existing locations");
+  const locationIds = Object.keys(locations).filter((id) => id !== "new");
+
+  if (locationIds.length === 0) {
+    return true;
+  }
+
+  const result = await client.query(
+    `SELECT location_id
+    FROM item_location
+    WHERE item_id = $1
+      AND location_id = ANY($2::bigint[])
+    FOR UPDATE`,
+    [itemId, locationIds],
+  );
+
+  return result.rows.length === locationIds.length;
+}
+
+// handle updating existing locations for patch route
+async function updateItemLocations(
+  client: PoolClient,
+  itemId: string,
+  locations: PatchLocations,
+): Promise<string | null> {
+  // Check that existing location IDs belong to this item
+  const locationsValid = await validateExistingLocations(
+    client,
+    itemId,
+    locations,
+  );
+
+  if (!locationsValid) {
+    return "One or more locations do not exist for this item.";
+  }
+
+  for (const [locationId, data] of Object.entries(locations)) {
+    // Insert new location
+    if (locationId === "new") {
+      const requiredFields = [
+        "warehouseId",
+        "shelfRow",
+        "shelfBay",
+        "shelfLocation",
+      ];
+
+      for (const field of requiredFields) {
+        if (!(field in data)) {
+          return "New location is missing required fields.";
+        }
+      }
+
+      log("Updating item locations to database");
+      await client.query(
+        `INSERT INTO item_location (
+          item_id,
+          warehouse_id,
+          shelf_row,
+          shelf_bay,
+          shelf_location,
+          quantity
+        )
+        VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          itemId,
+          data.warehouseId,
+          data.shelfRow,
+          data.shelfBay,
+          data.shelfLocation,
+          data.quantity ?? null,
+        ],
+      );
+
+      continue;
+    }
+
+    const updates: string[] = [];
+    const values: unknown[] = [];
+
+    for (const [field, value] of Object.entries(data)) {
+      values.push(value);
+      updates.push(`${allowedLocationFields[field]} = $${values.length}`);
+    }
+
+    if (updates.length > 0) {
+      values.push(locationId, itemId);
+
+      await client.query(
+        `UPDATE item_location
+         SET ${updates.join(", ")}
+         WHERE location_id = $${values.length - 1}
+           AND item_id = $${values.length}`,
+        values,
+      );
+    }
+  }
+
+  return null;
+}
+
+async function insertItemNicknames(
+  client: PoolClient,
+  itemId: string,
+  nicknames: string[],
+): Promise<void> {
+  log("Inserting nicknames to database.");
+  if (nicknames.length === 0) {
+    return;
+  }
+
+  await client.query(
+    `INSERT INTO item_nickname (item_id, nickname)
+     SELECT $1, nickname
+     FROM unnest($2::varchar[]) AS entries(nickname)`,
+    [itemId, nicknames],
+  );
+}
+
+async function deleteItemNicknames(
+  client: PoolClient,
+  itemId: string,
+): Promise<void> {
+  log("Deleting item nicknames");
+  await client.query("DELETE FROM item_nickname WHERE item_id = $1", [itemId]);
+}
+
+async function replaceItemNicknames(
+  client: PoolClient,
+  itemId: string,
+  nicknames: string[],
+): Promise<void> {
+  await deleteItemNicknames(client, itemId);
+  await insertItemNicknames(client, itemId, nicknames);
+}
+
+// logic for updating item images, used in PATCH route
+// now supports replacing images with the same name by writing to a temp file and renaming after COMMIT
+async function updateItemImages(
+  client: PoolClient,
+  imagesFolderPath: string,
+  itemId: string,
+  files: Express.Multer.File[],
+  removedImageNames: string[],
+  savedImageNames: string[],
+  replacedImages: ReplacedImage[],
+): Promise<void> {
+  log("Updating item images");
+  for (const file of files) {
+    const imageName = path.basename(file.originalname);
+
+    const existingImage = await client.query(
+      `SELECT image_path
+       FROM item_image
+       WHERE item_id = $1 AND image_path = $2`,
+      [itemId, imageName],
+    );
+
+    if (existingImage.rows.length > 0) {
+      throw new Error("An image with this filename already exists.");
+    }
+
+    const isReplacement = removedImageNames.includes(imageName);
+
+    const fileName = isReplacement
+      ? `.tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`
+      : imageName;
+
+    const saved = await saveImage(
+      imagesFolderPath,
+      itemId,
+      fileName,
+      file.buffer,
+    );
+
+    if (!saved) {
+      throw new Error("Failed to save image.");
+    }
+
+    // Track files so the caller can clean them up if the transaction fails.
+    savedImageNames.push(fileName);
+
+    if (isReplacement) {
+      replacedImages.push({
+        tempName: fileName,
+        imageName,
+      });
+    }
+
+    await client.query(
+      `INSERT INTO item_image (item_id, image_path)
+       VALUES ($1, $2)`,
+      [itemId, imageName],
+    );
+  }
+}
+
+// replace old images with new ones if they share the same name and delete old images that were removed
+async function finalizeItemImages(
+  imagesFolderPath: string,
+  itemId: string,
+  replacedImages: ReplacedImage[],
+  removedImageNames: string[],
+): Promise<void> {
+  // move replacement images over the old files.
+  for (const { tempName, imageName } of replacedImages) {
+    await renameImage(imagesFolderPath, itemId, tempName, imageName);
+  }
+
+  // delete old files that weren't replaced.
+  for (const imageName of removedImageNames) {
+    if (replacedImages.some((image) => image.imageName === imageName)) {
+      continue;
+    }
+
+    await deleteImage(imagesFolderPath, itemId, imageName);
+  }
+
+  await cleanupImageDirectory(imagesFolderPath, itemId);
+}
+
+async function deleteItemImages(
+  client: PoolClient,
+  itemId: string,
+  imageNames: string[],
+): Promise<string[]> {
+  if (imageNames.length === 0) {
+    return [];
+  }
+  const result = await client.query(
+    `SELECT image_path
+     FROM item_image
+     WHERE item_id = $1
+       AND image_path = ANY($2::varchar[])
+     FOR UPDATE`,
+    [itemId, imageNames],
+  );
+
+  if (result.rows.length !== imageNames.length) {
+    throw new Error("One or more images do not exist for this item.");
+  }
+
+  const removedImageNames: string[] = result.rows.map((row) => row.image_path);
+  log("Deleting item image names from database.");
+  await client.query(
+    `DELETE FROM item_image
+     WHERE item_id = $1
+       AND image_path = ANY($2::varchar[])`,
+    [itemId, removedImageNames],
+  );
+
+  return removedImageNames;
+}
+
+// parses the search query parameters and returns the corresponding SQL condition and value for GET
+function parseItemSearch(query: Request["query"]):
+  | {
+      valid: true;
+      searchCondition: string;
+      searchValue: string;
+    }
+  | {
+      valid: false;
+    } {
+  const searchParameters = [
+    "searchByName",
+    "searchByNickname",
+    "searchByBarcode",
+    "searchBySerialNumber",
+    "search",
+  ] as const;
+  
+  log("Parsing search parameters");
+
+  const providedParameters = searchParameters.filter(
+    (parameter) => parameter in query,
+  );
+
+  if (providedParameters.length > 1) {
+    return { valid: false };
+  }
+
+  if (providedParameters.length === 0) {
+    return {
+      valid: true,
+      searchCondition: "",
+      searchValue: "",
+    };
+  }
+
+  const parameter = providedParameters[0];
+  const searchValue = query[parameter];
+
+  if (typeof searchValue !== "string" || !searchValue.trim()) {
+    return { valid: false };
+  }
+
+  let searchCondition: string;
+
+  switch (parameter) {
+    case "searchByName":
+      searchCondition = "i.name ILIKE $1";
+      break;
+
+    case "searchByNickname":
+      searchCondition = `EXISTS (
+        SELECT 1
+        FROM item_nickname n
+        WHERE n.item_id = i.item_id AND n.nickname ILIKE $1
+      )`;
+      break;
+
+    case "searchByBarcode":
+      searchCondition = "i.barcode ILIKE $1";
+      break;
+
+    case "searchBySerialNumber":
+      searchCondition = "i.serial_number ILIKE $1";
+      break;
+
+    case "search":
+      searchCondition = `i.name ILIKE $1
+        OR i.barcode ILIKE $1
+        OR i.serial_number ILIKE $1
+        OR EXISTS (
+          SELECT 1
+          FROM item_nickname n
+          WHERE n.item_id = i.item_id AND n.nickname ILIKE $1
+        )`;
+      break;
+  }
+
+  return {
+    valid: true,
+    searchCondition,
+    searchValue,
+  };
+}
+
+type PatchLocations = Record<string, Record<string, unknown>>;
+
+type ReplacedImage = {
+  tempName: string;
+  imageName: string;
+};
+
+const allowedLocationFields: Record<string, string> = {
+  warehouseId: "warehouse_id",
+  shelfRow: "shelf_row",
+  shelfBay: "shelf_bay",
+  shelfLocation: "shelf_location",
+  quantity: "quantity",
+};
+
 // returns the select query for the item get methods, based on the search parameter provided
 // separate function so both / and /:id can use it
 // expects searchCondition and paginationClause to be valid sql
 function getItemQuery(searchCondition: string, paginationClause = ""): string {
+  log("Executing item GET query");
   return `
       SELECT
         i.item_id AS "id",
@@ -131,75 +736,17 @@ export default function CreateItemsRouter(
       return res.status(400).json({ error: paginationResult.error });
     }
     const { pagination } = paginationResult;
+    
+    const search = parseItemSearch(req.query);
 
-    // accepted params
-    const searchParameters = [
-      "searchByName",
-      "searchByNickname",
-      "searchByBarcode",
-      "searchBySerialNumber",
-      "search",
-    ];
-
-    // get the search parameters from the query string
-    const providedParameters = searchParameters.filter(
-      (parameter) => parameter in req.query,
-    );
-
-    // too many?
-    if (providedParameters.length > 1) {
+    if (!search.valid) {
       return res.status(400).json({
         error:
           "More than one search parameter was provided, or the request contains other invalid search data.",
       });
     }
 
-    let searchValue: string = "";
-    let searchCondition: string = "";
-
-    if (providedParameters.length === 1) {
-      const parameter = providedParameters[0];
-      searchValue = req.query[parameter] as string;
-
-      // if invalid search term
-      // i do not know why the query fails if it is empty, but it does, so we will just not allow it
-      if (typeof searchValue !== "string" || !searchValue.trim()) {
-        return res.status(400).json({
-          error:
-            "More than one search parameter was provided, or the request contains other invalid search data.",
-        });
-      }
-
-      switch (parameter) {
-        case "searchByName":
-          searchCondition = `i.name ILIKE $1`;
-          break;
-
-        case "searchByNickname":
-          searchCondition = `EXISTS (
-          SELECT 1
-          FROM item_nickname n
-          WHERE n.item_id = i.item_id AND n.nickname ILIKE $1
-        )`;
-          break;
-
-        case "searchByBarcode":
-          searchCondition = `i.barcode ILIKE $1`;
-          break;
-
-        case "searchBySerialNumber":
-          searchCondition = `i.serial_number ILIKE $1`;
-          break;
-
-        case "search":
-          searchCondition = `i.name ILIKE $1 OR i.barcode ILIKE $1 OR i.serial_number ILIKE $1 OR EXISTS (
-          SELECT 1
-          FROM item_nickname n
-          WHERE n.item_id = i.item_id AND n.nickname ILIKE $1
-        )`;
-          break;
-      }
-    }
+    const { searchCondition, searchValue } = search;
 
     try {
       //create search value
@@ -241,13 +788,13 @@ export default function CreateItemsRouter(
   });
 
   router.get("/:id", async (req: Request, res: Response) => {
-    const id = req.params.id;
+    // force id to be a simple string so ts is not mad
+    const id = req.params.id as string;
 
-    // validate id
-    if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
-      return res
-        .status(400)
-        .json({ error: "The ID is invalid. ID must be integer." });
+    if (!isValidId(id)) {
+      return res.status(400).json({
+        error: "The ID is invalid. ID must be integer.",
+      });
     }
 
     try {
@@ -289,24 +836,22 @@ export default function CreateItemsRouter(
         });
       }
 
-      let locations;
-      let nicknames;
+      const parsedFields = parseJsonFields(
+        req.body,
+        ["locations", "nicknames"],
+        {
+          locations: [],
+          nicknames: [],
+        },
+      );
 
-      try {
-        // multipart sends JSON strings, JSON bodies send arrays as they are
-        locations =
-          typeof req.body.locations === "string"
-            ? JSON.parse(req.body.locations)
-            : (req.body.locations ?? []);
-        nicknames =
-          typeof req.body.nicknames === "string"
-            ? JSON.parse(req.body.nicknames)
-            : (req.body.nicknames ?? []);
-      } catch {
+      if (!parsedFields.success) {
         return res.status(400).json({
           error: "Locations and nicknames must contain valid JSON.",
         });
       }
+
+      const { locations, nicknames } = parsedFields.values;
 
       const images = (req.files as Express.Multer.File[]) ?? [];
 
@@ -323,27 +868,10 @@ export default function CreateItemsRouter(
           .json({ error: "Name data is invalid or missing." });
       }
 
-      // Check locations only if provided
-      if (locations !== undefined) {
-        if (!Array.isArray(locations)) {
-          return res.status(400).json({
-            error: "Locations must be an array.",
-          });
-        }
+      const locationError = validateNewLocations(locations);
 
-        for (const location of locations) {
-          if (
-            typeof location.warehouseId !== "number" ||
-            typeof location.shelfRow !== "string" ||
-            typeof location.shelfBay !== "string" ||
-            typeof location.shelfLocation !== "string"
-          ) {
-            return res.status(400).json({
-              error:
-                "Location data is invalid. ID must be a number and shelf* fields must be strings.",
-            });
-          }
-        }
+      if (locationError) {
+        return res.status(400).json({ error: locationError });
       }
 
       // each copy is one unit, so a location quantity above 1 would multiply stock by the number of copies
@@ -387,37 +915,21 @@ export default function CreateItemsRouter(
         });
       }
 
-      if (!Array.isArray(nicknames) || !Array.isArray(images)) {
-        return res.status(400).json({
-          error: "Nicknames and image paths must be arrays.",
-        });
-      }
-
       // check if manufactuturer and device type exist if provided
-      if (manufacturerId !== undefined) {
-        const manufacturerResult = await pool.query(
-          "SELECT manufacturer_id FROM manufacturer WHERE manufacturer_id = $1",
-          [manufacturerId],
-        );
+      const nicknameError = validateNicknames(nicknames);
 
-        if (manufacturerResult.rows.length === 0) {
-          return res.status(400).json({
-            error: "The specified manufacturer does not exist.",
-          });
-        }
+      if (nicknameError) {
+        return res.status(400).json({ error: nicknameError });
       }
 
-      if (deviceTypeId !== undefined) {
-        const deviceTypeResult = await pool.query(
-          "SELECT device_type_id FROM device_type WHERE device_type_id = $1",
-          [deviceTypeId],
-        );
+      const referenceError = await validateItemReferences(
+        pool,
+        manufacturerId,
+        deviceTypeId,
+      );
 
-        if (deviceTypeResult.rows.length === 0) {
-          return res.status(400).json({
-            error: "The specified device type does not exist.",
-          });
-        }
+      if (referenceError) {
+        return res.status(400).json({ error: referenceError });
       }
 
       //validate images
@@ -433,6 +945,7 @@ export default function CreateItemsRouter(
       const savedImages: { itemId: string; imageName: string }[] = [];
 
       try {
+        log("Inserting item(s) to database.");
         await client.query("BEGIN");
 
         for (let i = 0; i < copies; i++) {
@@ -471,14 +984,9 @@ export default function CreateItemsRouter(
           createdItemIds.push(itemId);
 
           // nicknames
-          for (const nickname of nicknames) {
-            await client.query(
-              `INSERT INTO item_nickname (item_id, nickname)
-              VALUES ($1, $2)`,
-              [itemId, nickname],
-            );
-          }
+          await insertItemNicknames(client, itemId, nicknames);
 
+          log("Inserting item location(s) to database.");
           // locations
           for (const location of locations ?? []) {
             await client.query(
@@ -519,6 +1027,7 @@ export default function CreateItemsRouter(
 
             savedImages.push({ itemId, imageName });
 
+            log("Inserting image path(s) to database.");
             await client.query(
               `INSERT INTO item_image (item_id, image_path)
               VALUES ($1, $2)`,
@@ -560,10 +1069,10 @@ export default function CreateItemsRouter(
     "/:id",
     upload.array("images", 10),
     async (req: Request, res: Response) => {
-      const { id } = req.params;
+      // force id to be a simple string so ts is not mad
+      const id = req.params.id as string;
 
-      // validate ID
-      if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+      if (!isValidId(id)) {
         return res.status(400).json({
           error: "The ID is invalid. ID must be integer.",
         });
@@ -571,29 +1080,22 @@ export default function CreateItemsRouter(
 
       const files = (req.files as Express.Multer.File[]) ?? [];
 
-      let nicknames = req.body.nicknames;
-      let locations = req.body.locations;
-      let removeImages: string[] = [];
+      const parsedFields = parseJsonFields(
+        req.body,
+        ["nicknames", "locations", "removeImages"],
+        {
+          removeImages: [],
+        },
+      );
 
-      try {
-        if (typeof nicknames === "string") {
-          nicknames = JSON.parse(nicknames);
-        }
-
-        if (typeof locations === "string") {
-          locations = JSON.parse(locations);
-        }
-
-        if (typeof req.body.removeImages === "string") {
-          removeImages = JSON.parse(req.body.removeImages);
-        } else if (req.body.removeImages !== undefined) {
-          removeImages = req.body.removeImages;
-        }
-      } catch {
+      if (!parsedFields.success) {
         return res.status(400).json({
           error: "Invalid JSON in nicknames, locations, or removeImages.",
         });
       }
+
+      const { nicknames, locations } = parsedFields.values;
+      const removeImages = parsedFields.values.removeImages as string[];
 
       const imageError = validateImageFiles(files);
 
@@ -601,143 +1103,51 @@ export default function CreateItemsRouter(
         return res.status(400).json({ error: imageError });
       }
 
-      if (nicknames !== undefined && !Array.isArray(nicknames)) {
+      const removeImagesError = validateImageNames(removeImages);
+
+      if (removeImagesError) {
         return res.status(400).json({
-          error: "Nicknames must be an array.",
+          error: removeImagesError,
         });
       }
 
-      if (
-        locations !== undefined &&
-        (!locations ||
-          typeof locations !== "object" ||
-          Array.isArray(locations))
-      ) {
-        return res.status(400).json({
-          error: "Locations must be an object.",
-        });
-      }
-
-      if (
-        !Array.isArray(removeImages) ||
-        !removeImages.every(
-          (filename) =>
-            typeof filename === "string" &&
-            filename.length > 0 &&
-            path.basename(filename) === filename &&
-            !filename.includes("\\"),
-        )
-      ) {
-        return res.status(400).json({
-          error: "removeImages must be an array of filenames.",
-        });
-      }
-
-      // normal fields that can be updated
-      // needs to be record because API uses camelCase and database uses snake_case
-      const allowedFields: Record<string, string> = {
-        name: "name",
-        barcode: "barcode",
-        price: "price",
-        serialNumber: "serial_number",
-        unit: "unit",
-        manufacturerId: "manufacturer_id",
-        deviceTypeId: "device_type_id",
-        description: "description",
-      };
-
-      // location fields that can be updated
-      const allowedLocationFields: Record<string, string> = {
-        warehouseId: "warehouse_id",
-        shelfRow: "shelf_row",
-        shelfBay: "shelf_bay",
-        shelfLocation: "shelf_location",
-        quantity: "quantity",
-      };
-
-      // check whether to update locations
       const updateLocations = locations !== undefined;
 
-      // validate locations
       if (updateLocations) {
-        for (const [locationId, locationData] of Object.entries(locations)) {
-          // validate location ID
-          if (!/^[1-9]\d*$/.test(locationId) && locationId !== "new") {
-            return res.status(400).json({ error: "Bad Request" });
-          }
+        const locationError = validateLocationUpdates(locations);
 
-          for (const [field, value] of Object.entries(locationData as object)) {
-            // reject unknown location fields and no values can be null except quantity
-            if (
-              !(field in allowedLocationFields) ||
-              (value === null && field !== "quantity")
-            ) {
-              return res.status(400).json({ error: "Bad Request" });
-            }
-          }
+        if (locationError) {
+          return res.status(400).json({ error: locationError });
         }
       }
 
-      const updates: string[] = [];
-      const values: unknown[] = [];
+      if (nicknames !== undefined) {
+        const nicknameError = validateNicknames(nicknames);
 
-      // build query
-      for (const [field, value] of Object.entries(req.body)) {
-        // nicknames, locations and images are handled separately
-        if (
-          field === "nicknames" ||
-          field === "locations" ||
-          field === "removeImages"
-        ) {
-          continue;
+        if (nicknameError) {
+          return res.status(400).json({ error: nicknameError });
         }
-
-        // reject unknown fields
-        if (!(field in allowedFields)) {
-          return res.status(400).json({
-            error: "Bad Request",
-          });
-        }
-
-        // name cannot be empty
-        if (field === "name" && (typeof value !== "string" || !value.trim())) {
-          return res.status(400).json({
-            error: "Name cannot be null or empty.",
-          });
-        }
-
-        // check device type exists
-        if (field === "deviceTypeId" && value !== null) {
-          const deviceTypeResult = await pool.query(
-            "SELECT device_type_id FROM device_type WHERE device_type_id = $1",
-            [value],
-          );
-
-          if (deviceTypeResult.rows.length === 0) {
-            return res.status(400).json({
-              error: "The specified device type does not exist.",
-            });
-          }
-        }
-
-        // check manufacturer exists
-        if (field === "manufacturerId" && value !== null) {
-          const manufacturerResult = await pool.query(
-            "SELECT manufacturer_id FROM manufacturer WHERE manufacturer_id = $1",
-            [value],
-          );
-
-          if (manufacturerResult.rows.length === 0) {
-            return res.status(400).json({
-              error: "The specified manufacturer does not exist.",
-            });
-          }
-        }
-
-        values.push(value);
-
-        updates.push(`${allowedFields[field]} = $${values.length}`);
       }
+
+      const referenceError = await validateItemReferences(
+        pool,
+        req.body.manufacturerId,
+        req.body.deviceTypeId,
+      );
+
+      if (referenceError) {
+        return res.status(400).json({ error: referenceError });
+      }
+
+      const updateResult = buildItemUpdates(req.body);
+
+      if (!updateResult.success) {
+        return res.status(400).json({
+          error: updateResult.error,
+        });
+      }
+
+      const { updates, values } = updateResult.result;
 
       const savedImageNames: string[] = [];
       // images replaced under the same name are written to a temp file and renamed after COMMIT,
@@ -749,13 +1159,9 @@ export default function CreateItemsRouter(
       try {
         await client.query("BEGIN");
 
-        // check whether item exists
-        const existingItem = await client.query(
-          "SELECT item_id FROM item WHERE item_id = $1 FOR UPDATE",
-          [id],
-        );
+        const exists = await itemExists(client, id, true);
 
-        if (existingItem.rows.length === 0) {
+        if (!exists) {
           await client.query("ROLLBACK");
 
           return res.status(404).json({
@@ -764,33 +1170,7 @@ export default function CreateItemsRouter(
         }
 
         // remove selected images from db (not from filesystem yet, first do all db stuff)
-        if (removeImages.length > 0) {
-          const existingImages = await client.query(
-            `SELECT image_path
-        FROM item_image
-        WHERE item_id = $1
-          AND image_path = ANY($2::varchar[])
-        FOR UPDATE`,
-            [id, removeImages],
-          );
-
-          if (existingImages.rows.length !== removeImages.length) {
-            await client.query("ROLLBACK");
-
-            return res.status(400).json({
-              error: "One or more images do not exist for this item.",
-            });
-          }
-
-          removedImageNames = existingImages.rows.map((row) => row.image_path);
-
-          await client.query(
-            `DELETE FROM item_image
-        WHERE item_id = $1
-          AND image_path = ANY($2::varchar[])`,
-            [id, removedImageNames],
-          );
-        }
+        removedImageNames = await deleteItemImages(client, id, removeImages);
 
         // update normal item fields if any were provided
         if (updates.length > 0) {
@@ -807,183 +1187,49 @@ export default function CreateItemsRouter(
 
         // replace nicknames if the field was provided
         if (nicknames !== undefined) {
-          if (!Array.isArray(nicknames)) {
-            await client.query("ROLLBACK");
-            return res.status(400).json({
-              error: "Bad request",
-            });
-          }
-
-          // delete all existing nicknames
-          await client.query("DELETE FROM item_nickname WHERE item_id = $1", [
-            id,
-          ]);
-
-          // insert new nicknames
-          for (const nickname of nicknames) {
-            await client.query(
-              `INSERT INTO item_nickname (item_id, nickname)
-            VALUES ($1, $2)`,
-              [id, nickname],
-            );
-          }
+          await replaceItemNicknames(client, id, nicknames);
         }
 
         // update locations
         if (updateLocations) {
-          for (const [locationId, locationData] of Object.entries(locations)) {
-            const data = locationData as Record<string, unknown>;
+          const locationError = await updateItemLocations(
+            client,
+            id,
+            locations as PatchLocations,
+          );
 
-            // catch new locations
-            if (locationId === "new") {
-              // validate that all required fields are present
-              const requiredFields = [
-                "warehouseId",
-                "shelfRow",
-                "shelfBay",
-                "shelfLocation",
-              ];
-              for (const field of requiredFields) {
-                if (!(field in data)) {
-                  await client.query("ROLLBACK");
-                  return res.status(400).json({
-                    error: `Bad request`,
-                  });
-                }
-              }
-
-              // insert new location
-              const insertQuery = `
-            INSERT INTO item_location (item_id, warehouse_id, shelf_row, shelf_bay, shelf_location, quantity)
-            VALUES ($1, $2, $3, $4, $5, $6)
-          `;
-              await client.query(insertQuery, [
-                id,
-                data.warehouseId,
-                data.shelfRow,
-                data.shelfBay,
-                data.shelfLocation,
-                data.quantity,
-              ]);
-
-              // don't add to updates or values since new
-              continue;
-            }
-
-            const locationUpdates: string[] = [];
-            const locationValues: unknown[] = [];
-
-            // build update for this location
-            for (const [field, value] of Object.entries(data)) {
-              locationValues.push(value);
-
-              locationUpdates.push(
-                `${allowedLocationFields[field]} = $${locationValues.length}`,
-              );
-            }
-
-            // check that location belongs to this item
-            const existingLocation = await client.query(
-              `SELECT location_id
-           FROM item_location
-           WHERE location_id = $1 AND item_id = $2`,
-              [locationId, id],
-            );
-
-            if (existingLocation.rows.length === 0) {
-              await client.query("ROLLBACK");
-
-              return res.status(404).json({
-                error: `Location does not exist for this item.`,
-              });
-            }
-
-            // update only if fields were provided
-            if (locationUpdates.length > 0) {
-              locationValues.push(locationId);
-              locationValues.push(id);
-
-              const locationQuery = `
-            UPDATE item_location
-            SET ${locationUpdates.join(", ")}
-            WHERE location_id = $${locationValues.length - 1}
-              AND item_id = $${locationValues.length};
-          `;
-
-              await client.query(locationQuery, locationValues);
-            }
-          }
-        }
-
-        // upload new images
-        for (const file of files) {
-          const imageName = path.basename(file.originalname);
-
-          if (!imageName || imageName.length > 255) {
+          if (locationError) {
             await client.query("ROLLBACK");
+
             return res.status(400).json({
-              error: "Image file must have a valid filename.",
+              error: locationError,
             });
           }
-
-          const existingImage = await client.query(
-            `SELECT image_path
-        FROM item_image
-        WHERE item_id = $1 AND image_path = $2`,
-            [id, imageName],
-          );
-
-          if (existingImage.rows.length > 0) {
-            throw new Error("An image with this filename already exists.");
-          }
-
-          const isReplacement = removedImageNames.includes(imageName);
-          const fileName = isReplacement
-            ? `.tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`
-            : imageName;
-
-          const saved = await saveImage(
-            imagesFolderPath,
-            id,
-            fileName,
-            file.buffer,
-          );
-
-          if (!saved) {
-            throw new Error("Failed to save image.");
-          }
-
-          // savedImageNames holds the files on disk to delete if the transaction fails
-          savedImageNames.push(fileName);
-
-          if (isReplacement) {
-            replacedImages.push({ tempName: fileName, imageName });
-          }
-
-          await client.query(
-            `INSERT INTO item_image (item_id, image_path)
-        VALUES ($1, $2)`,
-            [id, imageName],
-          );
         }
+
+        // upload new images and add to db
+        await updateItemImages(
+          client,
+          imagesFolderPath,
+          id,
+          files,
+          removedImageNames,
+          savedImageNames,
+          replacedImages,
+        );
 
         await client.query("COMMIT");
 
-        // move replacement images over the old files after successful commit
-        for (const { tempName, imageName } of replacedImages) {
-          await renameImage(imagesFolderPath, id, tempName, imageName);
+        try {
+          await finalizeItemImages(
+            imagesFolderPath,
+            id,
+            replacedImages,
+            removedImageNames,
+          );
+        } catch (error) {
+          console.error("Database updated, but image cleanup failed:", error);
         }
-
-        // delete old physical image files after successful commit
-        for (const imageName of removedImageNames) {
-          // replaced images were already overwritten by the rename above
-          if (replacedImages.some((image) => image.imageName === imageName)) {
-            continue;
-          }
-          await deleteImage(imagesFolderPath, id, imageName);
-        }
-
-        await cleanupImageDirectory(imagesFolderPath, id);
 
         return res.status(200).json({
           message: "The item was successfully updated.",
@@ -1009,6 +1255,13 @@ export default function CreateItemsRouter(
         }
 
         if (
+          error instanceof Error &&
+          error.message === "One or more images do not exist for this item."
+        ) {
+          return res.status(400).json({ error: error.message });
+        }
+
+        if (
           typeof error === "object" &&
           error !== null &&
           "code" in error &&
@@ -1029,10 +1282,10 @@ export default function CreateItemsRouter(
   );
 
   router.delete("/:id", async (req: Request, res: Response) => {
-    const id = req.params.id;
+    // force id to be a simple string so ts is not mad
+    const id = req.params.id as string;
 
-    // id needs to be positive integer
-    if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+    if (!isValidId(id)) {
       return res.status(400).json({
         error: "The ID is invalid. ID must be integer.",
       });
@@ -1043,13 +1296,9 @@ export default function CreateItemsRouter(
     try {
       await client.query("BEGIN");
 
-      // check if item exists
-      const itemResult = await client.query(
-        "SELECT item_id FROM item WHERE item_id = $1",
-        [id],
-      );
+      const exists = await itemExists(client, id, true);
 
-      if (itemResult.rowCount === 0) {
+      if (!exists) {
         await client.query("ROLLBACK");
 
         return res.status(404).json({
@@ -1071,7 +1320,7 @@ export default function CreateItemsRouter(
       await client.query("DELETE FROM item_location WHERE item_id = $1", [id]);
 
       // delete nicknames
-      await client.query("DELETE FROM item_nickname WHERE item_id = $1", [id]);
+      await deleteItemNicknames(client, id);
 
       // delete images
       await client.query("DELETE FROM item_image WHERE item_id = $1", [id]);
@@ -1093,9 +1342,8 @@ export default function CreateItemsRouter(
 
       await cleanupImageDirectory(imagesFolderPath, id);
 
-      return res
-        .status(204)
-        .json({ message: "The item was successfully deleted." });
+      // no content should not have response body
+      return res.sendStatus(204);
     } catch (error) {
       // somethign went wrong with query
       await client.query("ROLLBACK");

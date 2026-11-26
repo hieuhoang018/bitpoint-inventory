@@ -27,6 +27,7 @@ type PaginationResult =
  * @returns the limit/offset to apply, null for no pagination, or an error
  */
 function parsePagination(query: Record<string, unknown>): PaginationResult {
+  console.log("Parsing pagination");
   const { page, limit } = query;
 
   if (page === undefined && limit === undefined) {

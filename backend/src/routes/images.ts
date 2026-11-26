@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { resolveImagePath } from "../services/imageService.js";
 import { isValidId } from "../common/common.js";
+import { log } from "node:console";
 
 export default function createImagesRouter(imagesFolderPath: string) {
   const router = Router();
@@ -40,6 +41,7 @@ export default function createImagesRouter(imagesFolderPath: string) {
       }
 
       try {
+        log(`Reading image from ${imagePath}`);
         const image = await readFile(imagePath);
         res.type(fileExtension).send(image);
       } catch (error) {

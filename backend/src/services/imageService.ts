@@ -27,6 +27,7 @@ export async function saveImage(
   if (!imageDir || !imagePath) return false;
 
   try {
+    console.log(`Saving image ${imageName} to  file system`);
     await mkdir(imageDir, { recursive: true });
     await writeFile(imagePath, image);
     console.log("Image saved successfully");
@@ -58,6 +59,7 @@ export async function deleteImage(
   if (!imagePath) return false;
 
   try {
+    console.log(`Deleting image: ${imageName}`);
     await unlink(imagePath);
     return true;
   } catch (error) {
@@ -90,6 +92,7 @@ export async function renameImage(
   if (!fromPath || !toPath) return false;
 
   try {
+    console.log(`Renaming image from ${fromName} to ${toName}`);
     await rename(fromPath, toPath);
     return true;
   } catch (error) {
@@ -122,6 +125,7 @@ export async function cleanupImageDirectory(
     const remainingFiles = await readdir(imageDirectory);
 
     if (remainingFiles.length === 0) {
+      console.log("Deleting empty image directory");
       await rmdir(imageDirectory);
     }
   } catch (error) {
@@ -142,6 +146,7 @@ export function resolveImagePath(
   imagesFolderPath: string,
   ...pathSegments: string[]
 ): string | null {
+  console.log("Resolving image path");
   const imagesRoot = path.resolve(imagesFolderPath) + path.sep;
   const finalPath = path.resolve(imagesRoot, ...pathSegments);
 

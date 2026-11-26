@@ -32,6 +32,14 @@ import "./ItemEditForm.css";
 import { ItemCatalogSelect } from "./ItemCatalogSelect";
 import type { ItemCatalogs } from "@/features/reference-data/reference.queries";
 import { ApiRequestError } from "@/shared/api/errors";
+import { PhotoEditor } from "./PhotoEditor";
+import {
+  emptyPhotoDraft,
+  photoRemovals,
+  type PhotoDraft,
+} from "../lib/itemPhotos";
+import { PhotoSaveError } from "../lib/saveItemPhotos";
+import { getItemImageUrl } from "../api/inventoryRead";
 
 export interface ItemEditFormProps {
   readonly onCreateReference?: (
@@ -49,7 +57,11 @@ export interface ItemEditFormProps {
   readonly item: ItemView;
   readonly warehouses?: readonly WarehouseView[];
   readonly overlay: boolean;
-  readonly onSave: (changes: ItemScalarChanges) => void | Promise<void>;
+  readonly onSave: (
+    changes: ItemScalarChanges,
+    photos?: PhotoDraft,
+  ) => void | Promise<void>;
+  readonly onCheckPhotos?: () => Promise<ItemView>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
   readonly onClose: () => void;
@@ -77,6 +89,7 @@ export function ItemEditForm({
   onFindReference,
   live = false,
   onReview,
+  onCheckPhotos,
   overlay,
   onSave,
   onSaved,
@@ -92,6 +105,12 @@ export function ItemEditForm({
     (draft) => draft.dirty,
   );
   const [baseline, setBaseline] = useState(item);
+  const [photos, setPhotos] = useState<PhotoDraft>(emptyPhotoDraft);
+  const photosDirty = photos.uploads.length > 0 || photos.removed.length > 0;
+  const [photoRetry, setPhotoRetry] = useState(false);
+  const [savedFieldsMessage, setSavedFieldsMessage] = useState("");
+  const [photoUnknown, setPhotoUnknown] = useState(false);
+  const [checkedItem, setCheckedItem] = useState<ItemView | null>(null);
   const schema = useMemo(
     () => itemEditSchema(baseline.price, baseline),
     [baseline],
@@ -132,7 +151,7 @@ export function ItemEditForm({
     operation === "pending" ||
     operation === "uncertain";
   const { blocker, returnFocus, release } = useItemEditGuard(
-    isDirty || catalogDirty,
+    isDirty || catalogDirty || photosDirty,
     protectedOperation,
   );
   const blocked = blocker.state === "blocked";
@@ -142,9 +161,11 @@ export function ItemEditForm({
   const errorFields = fields.filter((field) => errors[field.name]);
   const validDraft = schema.safeParse(values);
   // Invalid changed drafts can submit so validation can explain the problem.
-  const hasChanges = validDraft.success
-    ? Object.keys(buildItemChanges(validDraft.data, baseline)).length > 0
-    : isDirty;
+  const hasChanges =
+    photosDirty ||
+    (validDraft.success
+      ? Object.keys(buildItemChanges(validDraft.data, baseline)).length > 0
+      : isDirty);
   const failure =
     saveError ??
     (operation === "rejected"
@@ -175,11 +196,31 @@ export function ItemEditForm({
     try {
       await handleSubmit(async (draft) => {
         const changes = buildItemChanges(draft, baseline);
-        if (!Object.keys(changes).length) return;
+        if (!Object.keys(changes).length && !photosDirty) return;
         try {
           setPending(true);
-          await onSave(changes);
+          setSaveError(null);
+          if (live) await onSave(changes, photos);
+          else await onSave(changes);
         } catch (error) {
+          if (error instanceof PhotoSaveError) {
+            if (error.fieldsSaved) {
+              setBaseline((current) => ({ ...current, ...changes }));
+              reset(draft);
+              setSavedFieldsMessage(error.savedMessage);
+            }
+            setPhotoRetry(true);
+            setPhotoUnknown(error.uncertain);
+            setUncertain(error.uncertain);
+            setCheckedItem(null);
+            setSaveError(
+              !error.fieldsSaved && savedFieldsMessage
+                ? `${savedFieldsMessage} ${error.message}`
+                : error.message,
+            );
+            setPending(false);
+            return;
+          }
           setUncertain(error instanceof ApiRequestError && error.uncertain);
           setSaveError(
             error instanceof ApiRequestError
@@ -279,7 +320,10 @@ export function ItemEditForm({
                 onClick={() => {
                   setBaseline(item);
                   reset(itemEditValues(item));
+                  setPhotos(emptyPhotoDraft);
+                  setPhotoRetry(false);
                   setSaveError(null);
+                  setSavedFieldsMessage("");
                   setFocus("name");
                 }}
               >
@@ -458,16 +502,27 @@ export function ItemEditForm({
               warehouses={warehouses ?? []}
             />
           </section>
-          <section className="item-edit__readonly">
-            <SectionHeading>Photograph</SectionHeading>
-            <p className="text-muted">
-              Uploading or removing photographs is not available yet.
-            </p>
-            <Photograph
-              path={baseline.photographPath}
-              itemName={baseline.name}
+          {live ? (
+            <PhotoEditor
+              itemId={baseline.id}
+              saved={baseline.images ?? []}
+              revision={baseline.imageRevision}
+              value={photos}
+              onChange={setPhotos}
+              disabled={protectedOperation}
             />
-          </section>
+          ) : (
+            <section className="item-edit__readonly">
+              <SectionHeading>Photograph</SectionHeading>
+              <p className="text-muted">
+                Uploading or removing photographs is not available yet.
+              </p>
+              <Photograph
+                path={baseline.photographPath}
+                itemName={baseline.name}
+              />
+            </section>
+          )}
           {errorFields.length > 0 && (
             <div
               ref={summaryRef}
@@ -500,7 +555,98 @@ export function ItemEditForm({
               {failure}
             </p>
           )}
-          {uncertain && (
+          {photoUnknown && onCheckPhotos && (
+            <section className="stack" aria-label="Check saved photos">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={async () => {
+                  setPending(true);
+                  setCheckedItem(null);
+                  try {
+                    setCheckedItem(await onCheckPhotos());
+                  } catch {
+                    setSaveError(
+                      "Could not check the saved photos. Try checking again.",
+                    );
+                  } finally {
+                    setPending(false);
+                  }
+                }}
+              >
+                Check saved photos
+              </button>
+              {checkedItem && (
+                <>
+                  <SectionHeading>Current saved item</SectionHeading>
+                  <dl className="item-details__metadata">
+                    {fields.map(({ name, label }) => (
+                      <div key={name}>
+                        <dt>{label}</dt>
+                        <dd>
+                          {itemEditValues(checkedItem)[name] || "Not set"}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p>
+                    Review the current item and photos. Retrying will replace
+                    any saved photos with the selected filenames and apply
+                    pending removals.
+                  </p>
+                  {(checkedItem.images ?? []).map((filename) => (
+                    <Photograph
+                      key={filename}
+                      path={getItemImageUrl(
+                        checkedItem.id,
+                        filename,
+                        checkedItem.imageRevision,
+                      )}
+                      itemName={`Saved ${filename}`}
+                    />
+                  ))}
+                  {!checkedItem.images?.length && <p>No saved photos.</p>}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBaseline(checkedItem);
+                      reset(itemEditValues(checkedItem));
+                      setPhotos(emptyPhotoDraft);
+                      setUncertain(false);
+                      setPhotoUnknown(false);
+                      setPhotoRetry(false);
+                      setSaveError(null);
+                      setSavedFieldsMessage("");
+                    }}
+                  >
+                    Use current server item
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const saved = checkedItem.images ?? [];
+                      setBaseline(checkedItem);
+                      setPhotos({
+                        uploads: photos.uploads.map(({ file }) => ({ file })),
+                        removed: [
+                          ...new Set([
+                            ...photoRemovals(photos),
+                            ...photos.uploads.map((upload) => upload.file.name),
+                          ]),
+                        ].filter((name) => saved.includes(name)),
+                      });
+                      setUncertain(false);
+                      setPhotoUnknown(false);
+                      setSaveError(null);
+                    }}
+                  >
+                    Allow retry of pending photos
+                  </button>
+                </>
+              )}
+            </section>
+          )}
+          {uncertain && !photoUnknown && (
             <button
               className="form-button"
               type="button"
@@ -536,7 +682,15 @@ export function ItemEditForm({
             >
               {pending || isSubmitting || operation === "pending"
                 ? "Saving…"
-                : "Save changes"}
+                : photoRetry &&
+                    photosDirty &&
+                    validDraft.success &&
+                    Object.keys(buildItemChanges(validDraft.data, baseline))
+                      .length === 0
+                  ? photos.uploads.length
+                    ? "Retry photo upload"
+                    : "Retry photo changes"
+                  : "Save changes"}
             </button>
           </div>
           <p className="text-muted" role="status">
