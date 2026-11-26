@@ -64,21 +64,29 @@
   gap: var(--space-2);
   min-width: 0;
 }
-.item-edit__field:first-of-type,
+.item-edit__catalogs,
+.item-edit__field--name,
 .item-edit__field:last-of-type {
   grid-column: 1 / -1;
 }
 .item-edit__field label {
   font-weight: 600;
 }
-.item-edit input {
+.item-edit input,
+.item-edit select,
+.item-edit textarea {
   min-width: 0;
   width: 100%;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-shelf-divider);
   border-radius: var(--radius-field);
 }
-.item-edit input[aria-invalid="true"] {
+.item-edit textarea {
+  resize: vertical;
+}
+.item-edit input[aria-invalid="true"],
+.item-edit select[aria-invalid="true"],
+.item-edit textarea[aria-invalid="true"] {
   border-color: var(--color-error);
 }
 .item-edit__field p,
@@ -179,4 +187,8 @@
   .item-edit__fields {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.item-edit__fields--catalogs .item-edit__field:last-of-type {
+  grid-column: auto;
 }

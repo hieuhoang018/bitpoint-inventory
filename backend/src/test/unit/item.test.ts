@@ -1,7 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
 import app from "../../app.js";
 import { itemsData } from "./data/item_test_data.js";
+import { resetTestDatabase } from "../../scripts/reset_test_db.js";
+
+beforeAll(async () => {
+  await resetTestDatabase();
+});
 
 const searchParameters = [
   "=Dell",
@@ -21,6 +26,49 @@ describe("GET /api/items", () => {
     expect(items).toHaveLength(4);
     expect(items).toEqual(expect.arrayContaining(itemsData));
   });
+});
+
+describe("GET /api/items with pagination", () => {
+  it("returns the requested page and total count", async () => {
+    const response = await request(app).get("/api/items?page=2&limit=3");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["x-total-count"]).toBe("4");
+    expect(response.body).toEqual([itemsData[3]]);
+  });
+
+  it("returns an empty page past the end", async () => {
+    const response = await request(app).get("/api/items?page=5&limit=3");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["x-total-count"]).toBe("4");
+    expect(response.body).toEqual([]);
+  });
+
+  it("counts only matching items when combined with search", async () => {
+    const response = await request(app).get(
+      "/api/items?searchByName=Dell&page=1&limit=1",
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers["x-total-count"]).toBe("1");
+    expect(response.body).toEqual([itemsData[0]]);
+  });
+
+  it("does not set the total header without pagination", async () => {
+    const response = await request(app).get("/api/items");
+
+    expect(response.headers["x-total-count"]).toBeUndefined();
+  });
+
+  it.each(["page=0", "limit=101", "page=abc"])(
+    "returns 400 for %s",
+    async (query) => {
+      const response = await request(app).get("/api/items?" + query);
+
+      expect(response.status).toBe(400);
+    },
+  );
 });
 
 describe(
@@ -92,16 +140,17 @@ describe("GET /api/items/abc", () => {
 describe("POST /api/items - valid item", () => {
   it("creates and returns the item", async () => {
     const newItem = {
-      name: "Lenovo ThinkPad T14",
+      name: "Dell ThinkPad T14",
       barcode: "5901234567894",
       price: 1299.9,
       serialNumber: "LTP-T14-001",
       unit: "pcs",
-      manufacturer: "Lenovo",
-      deviceType: "Laptop",
+      manufacturerId: 1,
+      deviceTypeId: 1,
       nicknames: ["ThinkPad", "T14"],
       locations: [
         {
+          id: 6,
           warehouseId: 1,
           shelfRow: "A",
           shelfBay: "3",
@@ -114,9 +163,8 @@ describe("POST /api/items - valid item", () => {
     const response = await request(app).post("/api/items").send(newItem);
 
     expect(response.status).toBe(201);
-    expect(response.body).toEqual({
-      message: "The item was succesfully created.",
-    });
+    expect(response.body.message).toBe("Successfully created 1 item(s).");
+    expect(response.body.itemIds).toHaveLength(1);
   });
 });
 
@@ -248,16 +296,14 @@ describe("POST /api/items - missing shelf location", () => {
 describe("POST /api/items - multiple locations", () => {
   it("creates and returns the item with multiple locations", async () => {
     const newItem = {
-      name: "Lenovo ThinkPad T14",
+      name: "Dell ThinkPad T14",
       barcode: "5901234567894",
       price: 1299.9,
-      serialNumber: "LTP-T14-002",
       unit: "pcs",
-      manufacturer: "Lenovo",
-      deviceType: "Laptop",
       nicknames: ["ThinkPad", "T14"],
       locations: [
         {
+          id: 7,
           warehouseId: 1,
           shelfRow: "A",
           shelfBay: "3",
@@ -265,6 +311,7 @@ describe("POST /api/items - multiple locations", () => {
           quantity: 5,
         },
         {
+          id: 8,
           warehouseId: 2,
           shelfRow: "B",
           shelfBay: "1",
@@ -277,8 +324,86 @@ describe("POST /api/items - multiple locations", () => {
     const response = await request(app).post("/api/items").send(newItem);
 
     expect(response.status).toBe(201);
+    expect(response.body.message).toBe("Successfully created 1 item(s).");
+    expect(response.body.itemIds).toHaveLength(1);
+  });
+});
+
+describe("POST /api/items - multiple copies", () => {
+  it("creates the requested number of items", async () => {
+    const response = await request(app)
+      .post("/api/items")
+      .send({ name: "USB-C Cable", unit: "pcs", copies: 3 });
+
+    expect(response.status).toBe(201);
+    expect(response.body.message).toBe("Successfully created 3 item(s).");
+    expect(response.body.itemIds).toHaveLength(3);
+    expect(new Set(response.body.itemIds).size).toBe(3);
+  });
+
+  it("returns 400 when a serial number is given", async () => {
+    const response = await request(app).post("/api/items").send({
+      name: "Dell ThinkPad T14",
+      serialNumber: "LTP-T14-COPY",
+      manufacturerId: 1,
+      deviceTypeId: 1,
+      copies: 3,
+    });
+
+    expect(response.status).toBe(400);
     expect(response.body).toEqual({
-      message: "The item was succesfully created.",
+      error: "Serial numbers cannot be provided when creating multiple copies.",
+    });
+  });
+
+  it("returns 400 when images are uploaded", async () => {
+    const response = await request(app)
+      .post("/api/items")
+      .field("name", "USB-C Cable")
+      .field("copies", "3")
+      .attach("images", Buffer.from("fake image"), {
+        filename: "cable.png",
+        contentType: "image/png",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: "Image uploads are not allowed when creating multiple copies.",
+    });
+  });
+
+  it("returns 400 when a location quantity is above 1", async () => {
+    const response = await request(app)
+      .post("/api/items")
+      .send({
+        name: "USB-C Cable",
+        copies: 3,
+        locations: JSON.stringify([
+          {
+            warehouseId: 1,
+            shelfRow: "A",
+            shelfBay: "3",
+            shelfLocation: "2",
+            quantity: 5,
+          },
+        ]),
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error:
+        "Location quantity must be 1 or omitted when creating multiple copies.",
+    });
+  });
+
+  it.each([0, 101, "abc"])("returns 400 for copies=%s", async (copies) => {
+    const response = await request(app)
+      .post("/api/items")
+      .send({ name: "USB-C Cable", copies });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: "Copies must be an integer between 1 and 100.",
     });
   });
 });
@@ -292,7 +417,7 @@ describe("PATCH /api/items/:id - change price", () => {
     expect(response.status).toBe(200);
 
     expect(response.body).toMatchObject({
-      price: 129.9,
+      message: "The item was successfully updated.",
     });
   });
 });
@@ -306,7 +431,7 @@ describe("PATCH /api/items/:id - clear optional field", () => {
     expect(response.status).toBe(200);
 
     expect(response.body).toMatchObject({
-      barcode: null,
+      message: "The item was successfully updated.",
     });
   });
 });
@@ -320,7 +445,7 @@ describe("PATCH /api/items/:id - change name", () => {
     expect(response.status).toBe(200);
 
     expect(response.body).toMatchObject({
-      name: "Dell Latitude 5540 Laptop",
+      message: "The item was successfully updated.",
     });
   });
 });

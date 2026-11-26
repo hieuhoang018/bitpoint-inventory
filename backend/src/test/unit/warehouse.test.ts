@@ -1,7 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import request from "supertest";
 import app from "../../app.js";
 import { warehousesData } from "./data/warehouse_test_data.js";
+import { resetTestDatabase } from "../../scripts/reset_test_db.js";
+
+beforeAll(async () => {
+  await resetTestDatabase();
+});
 
 describe("GET /api/warehouses", () => {
   it("returns warehouses", async () => {
@@ -13,6 +18,25 @@ describe("GET /api/warehouses", () => {
     expect(warehouses).toHaveLength(2);
     expect(warehouses).toEqual(expect.arrayContaining(warehousesData));
   });
+});
+
+describe("GET /api/warehouses with pagination", () => {
+  it("returns the requested page and total count", async () => {
+    const response = await request(app).get("/api/warehouses?page=2&limit=1");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["x-total-count"]).toBe("2");
+    expect(response.body).toEqual([warehousesData[1]]);
+  });
+
+  it.each(["page=0", "limit=101", "limit=abc"])(
+    "returns 400 for %s",
+    async (query) => {
+      const response = await request(app).get("/api/warehouses?" + query);
+
+      expect(response.status).toBe(400);
+    },
+  );
 });
 
 describe("GET /api/warehouses/1", () => {
@@ -28,7 +52,7 @@ describe("GET /api/warehouses/1", () => {
 
 describe("GET /api/warehouses/91925345", () => {
   it("returns 404 not found", async () => {
-    const response = await request(app).get("/api/warehouses/1");
+    const response = await request(app).get("/api/warehouses/91925345");
 
     const warehouse = response.body;
 
@@ -64,6 +88,7 @@ describe("POST /api/warehouses - valid warehouse", () => {
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
       message: "Warehouse created.",
+      warehouseId: "3",
     });
   });
 });
@@ -156,12 +181,15 @@ describe("PATCH /api/warehouses/:id - null name", () => {
   });
 });
 
-describe("DELETE /api/warehouses/:id - existing warehouse", () => {
+describe("DELETE /api/warehouses/:id - existing warehouse with items", () => {
   it("deletes the warehouse", async () => {
     const response = await request(app).delete("/api/warehouses/1");
 
-    expect(response.status).toBe(204);
-    expect(response.body).toEqual({});
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error:
+        "The warehouse cannot be deleted because it still has items stored in it.",
+    });
   });
 });
 
@@ -170,5 +198,14 @@ describe("DELETE /api/warehouses/:id - warehouse not found", () => {
     const response = await request(app).delete("/api/warehouses/999999");
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe("DELETE /api/warehouses/:id - existing warehouse with no items", () => {
+  it("deletes the warehouse", async () => {
+    const response = await request(app).delete("/api/warehouses/3");
+
+    expect(response.status).toBe(204);
+    expect(response.body).toEqual({});
   });
 });

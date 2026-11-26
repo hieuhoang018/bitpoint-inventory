@@ -1,15 +1,47 @@
 import { Router, type Request, type Response } from "express";
 import { pool } from "../database/db.js";
+import { isValidId, parsePagination } from "../common/common.js";
 
 const router = Router();
 
-// Gets all warehouses
-router.get("/", async (req: Request, res: Response) => {
-  try {
-    const result = await pool.query(
-      "SELECT warehouse_id, name, location FROM warehouse ORDER BY warehouse_id",
-    );
+// Selects warehouse and counts the nr. of unique item ID's in that warehouse.
+const WAREHOUSE_SELECT = `
+  SELECT w.warehouse_id::text AS id,
+         w.name,
+         w.location,
+         (SELECT COUNT(DISTINCT il.item_id)::text
+          FROM item_location il
+          WHERE il.warehouse_id = w.warehouse_id) AS "itemCount"
+  FROM warehouse w
+`;
 
+const intMax = 9223372036854775807n; // max value for POSTGRES BIGINT
+
+// Gets all warehouses, optionally paginated with ?page=&limit=
+router.get("/", async (req: Request, res: Response) => {
+  const paginationResult = parsePagination(req.query);
+  if (!paginationResult.ok) {
+    return res.status(400).json({ error: paginationResult.error });
+  }
+  const { pagination } = paginationResult;
+
+  try {
+    if (!pagination) {
+      const result = await pool.query(
+        `${WAREHOUSE_SELECT} ORDER BY w.warehouse_id`,
+      );
+      return res.status(200).json(result.rows);
+    }
+
+    const [result, countResult] = await Promise.all([
+      pool.query(
+        `${WAREHOUSE_SELECT} ORDER BY w.warehouse_id LIMIT $1 OFFSET $2`,
+        [pagination.limit, pagination.offset],
+      ),
+      pool.query("SELECT COUNT(*)::int AS total FROM warehouse"),
+    ]);
+
+    res.set("X-Total-Count", String(countResult.rows[0].total));
     return res.status(200).json(result.rows);
   } catch (error) {
     console.error(error);
@@ -18,12 +50,11 @@ router.get("/", async (req: Request, res: Response) => {
 });
 
 // get warehouse info by id
-// TODO: currently doesnt return amount of items in warehouse, only returns warehouse info
 router.get("/:id", async (req: Request, res: Response) => {
-  const id = req.params.id;
+  const id = String(req.params.id);
 
-  //Check that ID is non zero starting integer
-  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
+  //Check that ID is non zero starting integer and within limits of POSTGRES BIGINT.
+  if (!isValidId(id) || BigInt(id) > intMax) {
     return res
       .status(400)
       .json({ error: "The ID is invalid. ID must be integer." });
@@ -31,11 +62,11 @@ router.get("/:id", async (req: Request, res: Response) => {
 
   try {
     const result = await pool.query(
-      "SELECT warehouse_id, name, location FROM warehouse WHERE warehouse_id = $1",
+      `${WAREHOUSE_SELECT} WHERE w.warehouse_id = $1`,
       [id],
     );
 
-    if (result.rowCount === 0) {
+    if (result.rows.length === 0) {
       return res
         .status(404)
         .json({ error: "No warehouse exists with this ID." });
@@ -50,12 +81,13 @@ router.get("/:id", async (req: Request, res: Response) => {
 
 // update warehouse name/location by id. At least one of the two fields must be given. If a field is given, it must be a non-empty string.
 router.patch("/:id", async (req: Request, res: Response) => {
-  const id = req.params.id;
+  const id = String(req.params.id);
 
-  if (typeof id !== "string" || !/^[1-9]\d*$/.test(id)) {
-    return res
-      .status(400)
-      .json({ error: "The ID is invalid. ID must be integer." });
+  if (!isValidId(id) || BigInt(id) > intMax) {
+    return res.status(400).json({
+      error:
+        "The ID is invalid (ID must be an integer), or a required field (name or location) is set to null.",
+    });
   }
 
   const { name, location } = req.body ?? {};
@@ -65,16 +97,21 @@ router.patch("/:id", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Nothing to update." });
   }
 
-  // a field that is given must be a non-empty string (null is rejected too). Needs testing, not sure if it works as intended.
-  // IF fails when name or loc is undefined, ie. not sent?
+  // a field that is given must be a non-empty string (null is rejected too).
   if (name !== undefined && (typeof name !== "string" || !name.trim())) {
-    return res.status(400).json({ error: "Invalid name." });
+    return res.status(400).json({
+      error:
+        "The ID is invalid (ID must be an integer), or a required field (name or location) is set to null.",
+    });
   }
   if (
     location !== undefined &&
     (typeof location !== "string" || !location.trim())
   ) {
-    return res.status(400).json({ error: "Invalid location." });
+    return res.status(400).json({
+      error:
+        "The ID is invalid (ID must be an integer), or a required field (name or location) is set to null.",
+    });
   }
 
   try {
@@ -93,7 +130,7 @@ router.patch("/:id", async (req: Request, res: Response) => {
         .json({ error: "No warehouse exists with the specified ID." });
     }
 
-    res.status(200).json(result.rows[0]);
+    res.status(200).json({ message: "The warehouse was succesfully updated." });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Internal server error" });
@@ -102,10 +139,14 @@ router.patch("/:id", async (req: Request, res: Response) => {
 
 // create a new warehouse
 router.post("/", async (req: Request, res: Response) => {
-  const { name, location } = req.body;
-
-  // check mandatory info (both name and loc)
-  if (typeof name !== "string" || typeof location !== "string") {
+  const { name, location } = req.body ?? {};
+  // check mandatory info (both name and loc aswell as non-empty strings)
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    typeof location !== "string" ||
+    !location.trim()
+  ) {
     return res
       .status(400)
       .json({ error: "Required data is missing or invalid." });
@@ -138,11 +179,13 @@ router.post("/", async (req: Request, res: Response) => {
   }
 });
 
-// TODO: Should warehouse delete regardless of existing inventory, or only allow deletion if there
-// are no references to this particular warehouse in the db?
 router.delete("/:id", async (req: Request, res: Response) => {
-  const id = req.params.id;
-
+  const id = String(req.params.id);
+  if (!isValidId(id) || BigInt(id) > intMax) {
+    return res
+      .status(400)
+      .json({ error: "The ID is invalid. ID must be an integer." });
+  }
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -165,17 +208,30 @@ router.delete("/:id", async (req: Request, res: Response) => {
     await client.query("DELETE FROM warehouse WHERE warehouse_id = $1", [id]);
 
     await client.query("COMMIT");
-    return res
-      .status(204)
-      .json({ message: "The item was successfully deleted." });
+    return (
+      res
+        // API doc says to return with message and 204, but 204 is "no content"
+        .status(204)
+        .json({ message: "The item was successfully deleted." })
+    );
+
+    // Check if the DB has references to the warehouse, as POSTGRES doenst allow deletion if
+    // it has references.
   } catch (error) {
-    await client.query("ROLLBACK");
+    try {
+      await client.query("ROLLBACK");
+    } catch (e) {
+      console.error(e);
+    }
 
+    if ((error as { code?: string }).code === "23503") {
+      return res.status(409).json({
+        error:
+          "The warehouse cannot be deleted because it still has items stored in it.",
+      });
+    }
     console.error(error);
-
-    return res.status(500).json({
-      error: "Internal server error",
-    });
+    return res.status(500).json({ error: "Internal server error" });
   } finally {
     client.release();
   }

@@ -3,5 +3,7 @@ TRUNCATE TABLE
     item_nickname,
     item_image,
     item,
-    warehouse
+    warehouse,
+    device_type,
+    manufacturer   
 RESTART IDENTITY CASCADE;

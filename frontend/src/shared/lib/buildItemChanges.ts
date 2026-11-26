@@ -6,11 +6,28 @@ import {
 } from "@/shared/utils/schemas/item-edit.schema";
 
 export type ItemScalarChanges = Partial<
-  Pick<ItemView, "name" | "barcode" | "price" | "serialNumber" | "unit">
+  Pick<
+    ItemView,
+    | "name"
+    | "description"
+    | "barcode"
+    | "price"
+    | "serialNumber"
+    | "unit"
+    | "manufacturerId"
+    | "deviceTypeId"
+  >
 >;
 export type ItemScalarBaseline = Pick<
   ItemView,
-  "name" | "barcode" | "price" | "serialNumber" | "unit"
+  | "name"
+  | "description"
+  | "barcode"
+  | "price"
+  | "serialNumber"
+  | "unit"
+  | "manufacturerId"
+  | "deviceTypeId"
 >;
 
 /** Only meaningful scalar differences; stored decimals stay textual in the demo. */
@@ -21,9 +38,12 @@ export function buildItemChanges(
   // Select explicitly: callers cannot submit read-only collections through this boundary.
   itemEditSchema(baseline.price).parse({
     name: draft.name,
+    description: draft.description,
     barcode: draft.barcode,
     price: draft.price,
     serialNumber: draft.serialNumber,
+    manufacturerId: draft.manufacturerId,
+    deviceTypeId: draft.deviceTypeId,
     unit: draft.unit,
   });
   const changes: {
@@ -31,9 +51,21 @@ export function buildItemChanges(
   } = {};
   if (draft.name.trim() !== baseline.name.trim())
     changes.name = draft.name.trim();
-  for (const field of ["barcode", "serialNumber", "unit"] as const) {
-    const value = draft[field].trim() || null;
+  for (const field of [
+    "barcode",
+    "serialNumber",
+    "unit",
+    "description",
+  ] as const) {
+    const text = draft[field];
+    if (text === undefined) continue;
+    const value = text.trim() || null;
     if (value !== (baseline[field]?.trim() || null)) changes[field] = value;
+  }
+  for (const field of ["manufacturerId", "deviceTypeId"] as const) {
+    if (draft[field] === undefined) continue;
+    const value = draft[field]!.trim() || null;
+    if (value !== (baseline[field] ?? null)) changes[field] = value;
   }
   const price = draft.price.trim()
     ? canonicalDecimalTextSchema.parse(draft.price)

@@ -2,17 +2,20 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   createItemFormSchema,
+  buildItemCreatePayload,
   emptyLocation,
   type ItemFormDraft,
 } from "../../src/features/inventory/lib/itemCreateForm.ts";
 import { itemCreateSchema } from "../../src/shared/utils/schemas/item.schema.ts";
 
-const schema = createItemFormSchema(new Set(["1", "9007199254740993"]));
+const schema = createItemFormSchema(new Set(["1", "2", "9007199254740993"]));
 const draft: ItemFormDraft = {
   name: "  New item  ",
   barcode: "001234",
   price: "0.0001234567890123456789",
   serialNumber: "",
+  manufacturerId: "",
+  deviceTypeId: "",
   unit: "kg",
   nicknames: [{ value: "Cable, copper" }, { value: "" }, { value: " cable " }],
   locations: [
@@ -75,8 +78,13 @@ test("required, decimal, duplicate and missing-reference issues identify registe
       { nicknames: [{ value: " cable " }, { value: "cable" }] },
       "nicknames.1.value",
     ],
-    [{ locations: [] }, "locations"],
     [{ locations: [emptyLocation()] }, "locations.0.warehouseId"],
+    ...(["shelfRow", "shelfBay", "shelfLocation"] as const).map(
+      (field): [Partial<ItemFormDraft>, string] => [
+        { locations: [{ ...draft.locations[0], [field]: " " }] },
+        `locations.0.${field}`,
+      ],
+    ),
     [
       { locations: [{ ...draft.locations[0], warehouseId: "999" }] },
       "locations.0.warehouseId",
@@ -141,4 +149,110 @@ test("demo creation retains precise quantities while numeric serialization rejec
   });
   assert.equal(safe.price, 0);
   assert.equal(safe.locations[0].quantity, -0.5);
+});
+
+test("a name-only draft needs no warehouses and produces a valid create payload", () => {
+  const item = createItemFormSchema(new Set()).parse({
+    name: "  New item  ",
+    barcode: "",
+    price: "",
+    serialNumber: " ",
+    manufacturerId: "",
+    deviceTypeId: "",
+    unit: "",
+    nicknames: [{ value: "" }],
+    locations: [],
+  });
+  assert.deepEqual(buildItemCreatePayload(item), {
+    name: "New item",
+    nicknames: [],
+    locations: [],
+  });
+});
+
+test("serial numbers require manufacturerId and device type at their field paths", () => {
+  for (const [manufacturerId, deviceTypeId, expected] of [
+    ["", " ", ["manufacturerId", "deviceTypeId"]],
+    ["1", "", ["deviceTypeId"]],
+    ["", "2", ["manufacturerId"]],
+  ] as const) {
+    const result = schema.safeParse({
+      ...draft,
+      serialNumber: " SN-001 ",
+      manufacturerId,
+      deviceTypeId,
+      locations: [],
+    });
+    assert.equal(result.success, false);
+    if (!result.success) {
+      assert.deepEqual(
+        result.error.issues.map((issue) => issue.path.join(".")),
+        expected,
+      );
+    }
+  }
+});
+
+test("create payload uses numeric warehouse IDs and retains shelf labels, zeros and serial metadata", () => {
+  const values = schema.parse({
+    ...draft,
+    price: "0",
+    serialNumber: " SN-001 ",
+    manufacturerId: " 1 ",
+    deviceTypeId: " 2 ",
+    locations: [draft.locations[0]],
+  });
+  const payload = JSON.parse(JSON.stringify(buildItemCreatePayload(values)));
+  assert.deepEqual(payload, {
+    name: "New item",
+    barcode: "001234",
+    price: 0,
+    serialNumber: "SN-001",
+    manufacturerId: 1,
+    deviceTypeId: 2,
+    unit: "kg",
+    nicknames: ["Cable, copper", "cable"],
+    locations: [
+      {
+        warehouseId: 1,
+        shelfRow: "A",
+        shelfBay: "03",
+        shelfLocation: "02",
+        quantity: 0,
+      },
+    ],
+  });
+});
+
+test("numeric payload rejects invalid or unsafe warehouse IDs without rounding", () => {
+  for (const warehouseId of ["not-a-number", "1.5", "9007199254740993"]) {
+    const result = itemCreateSchema.safeParse({
+      ...draft,
+      price: "",
+      nicknames: [],
+      locations: [{ ...draft.locations[0], warehouseId }],
+    });
+    assert.equal(result.success, false);
+    if (!result.success) {
+      assert.deepEqual(
+        result.error.issues.map((issue) => issue.path.join(".")),
+        ["locations.0.warehouseId"],
+      );
+    }
+  }
+});
+
+test("serialized item drafts identify multiple locations before submission", () => {
+  const result = schema.safeParse({
+    ...draft,
+    serialNumber: "SN-1",
+    manufacturerId: "1",
+    deviceTypeId: "2",
+    locations: draft.locations.slice(0, 2),
+  });
+  assert.equal(result.success, false);
+  if (!result.success)
+    assert.ok(
+      result.error.issues.some((issue) => issue.path.join(".") === "locations"),
+    );
 });

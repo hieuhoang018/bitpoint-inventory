@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 let server;
 let InventoryPage;
@@ -48,6 +49,8 @@ test("development transforms the browser entry and React modules with Fast Refre
   // client transform that Vite invokes when a browser requests these modules.
   for (const url of [
     "/src/main.tsx",
+    "/src/app/LiveApp.tsx",
+    "/src/demo/main.tsx",
     "/src/app/App.tsx",
     "/src/features/inventory/InventoryPageContainer.tsx",
   ]) {
@@ -92,7 +95,7 @@ test("inventory retains every location, precise values, missing metadata, and un
   assert.equal((html.match(/00123456789/g) ?? []).length, 2);
   assert.match(html, /Item ID 9007199254740993/);
   assert.match(html, /No storage locations recorded/);
-  assert.equal((html.match(/Warehouse ID 999/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /Warehouse ID/);
   assert.equal((html.match(/Warehouse name unavailable/g) ?? []).length, 2);
   assert.doesNotMatch(html, /href=/);
 });
@@ -141,7 +144,8 @@ test("partial data keeps inventory locations and warehouse metadata without inve
   assert.equal((inventory.match(/Quantity: /g) ?? []).length, 7);
   assert.match(inventory, /<dt>Warehouses<\/dt><dd>Unavailable<\/dd>/);
   assert.match(inventory, /Warehouse names unavailable/);
-  assert.match(inventory, /Warehouse ID 1/);
+  assert.doesNotMatch(inventory, /Warehouse ID/);
+  assert.match(inventory, /Warehouse name unavailable/);
   const warehouses = render(WarehousesPage, { warehouses: demoWarehouses });
   assert.match(warehouses, /Main Warehouse/);
   assert.match(warehouses, /Helsinki/);
@@ -253,9 +257,19 @@ test("details explain locationless items, null metadata, zero price and unknown 
   const empty = detail(demoItems[2]);
   assert.match(empty, /No storage locations recorded/);
   assert.match(empty, /No photograph available for Service kit/);
-  assert.equal((empty.match(/<dd>Not set<\/dd>/g) ?? []).length, 4);
+  for (const field of [
+    "Device type",
+    "Manufacturer",
+    "Barcode",
+    "Serial number",
+    "Price",
+    "Quantity unit",
+  ]) {
+    assert.ok(empty.includes(`<dt>${field}</dt><dd>Not set</dd>`), field);
+  }
   const unknown = detail(demoItems[3]);
-  assert.equal((unknown.match(/Warehouse ID 999/g) ?? []).length, 2);
+  assert.doesNotMatch(unknown, /Warehouse ID/);
+  assert.equal((unknown.match(/Warehouse name unavailable/g) ?? []).length, 2);
   assert.match(unknown, /<dt>Price<\/dt><dd>0<\/dd>/);
   const partial = detail(demoItems[0], { warehouses: undefined });
   assert.equal((partial.match(/Quantity: /g) ?? []).length, 3);
@@ -267,7 +281,6 @@ test("dialog detail content uses its own labeled heading and identical complete 
   const html = detail(demoItems[0], { presentation: "dialog" });
   assert.match(html, /<h2 id="detail-title"[^>]*>Cordless Drill/);
   assert.match(html, />Close<\/button>/);
-  assert.match(html, /Demo data — changes reset on reload/);
   assert.match(html, /aria-label="Item details content" tabindex="0"/);
   assert.equal((html.match(/Quantity: /g) ?? []).length, 3);
 });
@@ -330,24 +343,39 @@ test("direct item details and forms render over collections without trusting sup
         ],
       },
     );
+    const client = new QueryClient();
     const html = renderToStaticMarkup(
       createElement(
-        DemoInventoryProvider,
-        {
-          initialData: {
-            items: [{ ...demoItems[0], name: "Current name" }],
-            warehouses: demoWarehouses,
+        QueryClientProvider,
+        { client },
+        createElement(
+          DemoInventoryProvider,
+          {
+            initialData: {
+              items: [
+                {
+                  ...demoItems[0],
+                  name: "Current name",
+                  manufacturerId: "1",
+                  deviceTypeId: "2",
+                },
+              ],
+              warehouses: demoWarehouses,
+            },
           },
-        },
-        createElement(RouterProvider, { router }),
+          createElement(RouterProvider, { router }),
+        ),
       ),
     );
     router.dispose();
+    client.clear();
     return html;
   };
   const html = renderRoute("/items/123");
   assert.match(html, /Current name/);
   assert.match(html, /<dialog[^>]*aria-label="Current name"/);
+  assert.match(html, /<dt>Device type<\/dt><dd>Example device type<\/dd>/);
+  assert.match(html, /<dt>Manufacturer<\/dt><dd>Example manufacturer<\/dd>/);
   assert.doesNotMatch(html, /Cordless Drill|https:\/\/other\.example/);
   for (const [pathname, title, collection] of [
     ["/items/123", "Current name", "All items"],

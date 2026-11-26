@@ -17,19 +17,31 @@ export function updateItem(
   const updated = {
     ...item,
     name: changes.name === undefined ? item.name : changes.name,
+    ...(changes.description === undefined
+      ? {}
+      : { description: changes.description }),
     barcode: changes.barcode === undefined ? item.barcode : changes.barcode,
     price: changes.price === undefined ? item.price : changes.price,
     serialNumber:
       changes.serialNumber === undefined
         ? item.serialNumber
         : changes.serialNumber,
+    ...(changes.manufacturerId === undefined
+      ? {}
+      : { manufacturerId: changes.manufacturerId }),
+    ...(changes.deviceTypeId === undefined
+      ? {}
+      : { deviceTypeId: changes.deviceTypeId }),
     unit: changes.unit === undefined ? item.unit : changes.unit,
   };
   if (
     updated.name === item.name &&
+    updated.description === item.description &&
     updated.barcode === item.barcode &&
     updated.price === item.price &&
     updated.serialNumber === item.serialNumber &&
+    updated.manufacturerId === item.manufacturerId &&
+    updated.deviceTypeId === item.deviceTypeId &&
     updated.unit === item.unit
   )
     return state;

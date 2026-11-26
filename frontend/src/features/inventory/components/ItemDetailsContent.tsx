@@ -4,6 +4,7 @@ import { StatusPanel, type ErrorPanelProps } from "@/shared/ui";
 import { isPlainLeftClick } from "@/shared/lib/isPlainLeftClick";
 import { LocationList } from "./LocationList";
 import { Photograph } from "./Photograph";
+import { getItemImageUrl } from "../api/inventoryRead";
 import "./ItemDetailsContent.css";
 
 export type ItemDetailState =
@@ -16,6 +17,7 @@ export type ItemDetailState =
     >);
 
 export interface ItemDetailsContentProps {
+  readonly live?: boolean;
   readonly itemId: string;
   readonly state: ItemDetailState;
   readonly warehouses?: readonly WarehouseView[];
@@ -32,6 +34,7 @@ export interface ItemDetailsContentProps {
  * Actual element responsbile for item details content.
  */
 export function ItemDetailsContent({
+  live = false,
   itemId,
   state,
   warehouses,
@@ -92,7 +95,7 @@ export function ItemDetailsContent({
         tabIndex={presentation === "dialog" ? 0 : undefined}
       >
         {feedback}
-        {presentation === "dialog" && (
+        {presentation === "dialog" && !live && (
           <p className="item-details__demo text-muted">
             Demo data — changes reset on reload
           </p>
@@ -119,7 +122,29 @@ export function ItemDetailsContent({
         )}
         {item && (
           <>
-            <Photograph path={item.photographPath} itemName={item.name} />
+            {item.images?.length ? (
+              <section className="stack" aria-label="Photos">
+                {item.images.map((filename) => (
+                  <Photograph
+                    key={filename}
+                    path={getItemImageUrl(
+                      item.id,
+                      filename,
+                      item.imageRevision,
+                    )}
+                    itemName={`${item.name} — ${filename}`}
+                  />
+                ))}
+              </section>
+            ) : (
+              <Photograph path={item.photographPath} itemName={item.name} />
+            )}
+            {item.description?.trim() && (
+              <section className="stack">
+                <SectionHeading>Description</SectionHeading>
+                <p className="item-details__description">{item.description}</p>
+              </section>
+            )}
             <section className="stack" aria-label="Nicknames">
               <SectionHeading>Nicknames</SectionHeading>
               {item.nicknames.length > 0 ? (
@@ -154,6 +179,14 @@ export function ItemDetailsContent({
             <section aria-labelledby={metadataId}>
               <SectionHeading id={metadataId}>Item information</SectionHeading>
               <dl className="item-details__metadata">
+                <div>
+                  <dt>Device type</dt>
+                  <dd>{item.deviceType?.trim() || "Not set"}</dd>
+                </div>
+                <div>
+                  <dt>Manufacturer</dt>
+                  <dd>{item.manufacturer?.trim() || "Not set"}</dd>
+                </div>
                 <div>
                   <dt>Barcode</dt>
                   <dd>{item.barcode ?? "Not set"}</dd>

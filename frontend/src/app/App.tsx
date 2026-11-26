@@ -5,7 +5,7 @@ import { useRouteFocus } from "./useRouteFocus";
 import { AppRoutes } from "./routing/AppRoutes";
 import { matchAppRoute } from "./routing/routes";
 import { useItemDetailNavigation } from "./routing/useItemDetailNavigation";
-import { ItemDetailRoute } from "./routing/ItemDetailRoute";
+import { DemoItemDetailRoute } from "@/demo/DemoItemDetailRoute";
 import { ItemEditRoute } from "./routing/ItemEditRoute";
 import { FormRoute, isFormRoute } from "./routing/FormRoute";
 import { useNotice } from "@/app/useNotice";
@@ -87,7 +87,9 @@ function App() {
       currentPath={pageLocation.pathname}
       breadcrumbs={[{ label: "Workspace" }, { label: title }]}
     >
-      <p className="demo-notice">Demo data — changes reset on reload</p>
+      <p className="demo-notice">
+        Demo data — changes reset on reload. <a href="/items">Open live data</a>
+      </p>
       {!modalOpen && feedback}
       <AppRoutes
         data={data}
@@ -110,7 +112,7 @@ function App() {
         />
       )}
       {currentRoute.name === "item-detail" && (
-        <ItemDetailRoute
+        <DemoItemDetailRoute
           itemId={currentRoute.itemId}
           onClose={closeItem}
           onEdit={editItem}
@@ -120,6 +122,7 @@ function App() {
       )}
       {currentRoute.name === "item-edit" && (
         <ItemEditRoute
+          warehouses={data.warehouses}
           itemId={currentRoute.itemId}
           onClose={closeItem}
           onCancel={returnToDetail}
