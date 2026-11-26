@@ -9,6 +9,7 @@ import {
 import path from "node:path";
 import { Pool, type PoolClient } from "pg";
 import { parsePagination, isValidId } from "../common/common.js";
+import { log } from "node:console";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -36,6 +37,7 @@ const allowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
 // returns an error message if any uploaded image has an invalid name or extension, otherwise null
 function validateImageFiles(images: Express.Multer.File[]): string | null {
+  log("Validating image files");
   const imageNames = images.map((image) => image.originalname);
 
   const nameError = validateImageNames(imageNames);
@@ -62,6 +64,7 @@ function validateImageFiles(images: Express.Multer.File[]): string | null {
 }
 
 function validateImageNames(imageNames: unknown): string | null {
+  log("Validating image names");
   if (!Array.isArray(imageNames)) {
     return "Image filenames must be an array.";
   }
@@ -93,6 +96,7 @@ async function itemExists(
   itemId: string,
   lock = false,
 ): Promise<boolean> {
+  log("Checking if item exists in database.");
   const result = await client.query(
     `SELECT item_id
      FROM item
@@ -106,6 +110,7 @@ async function itemExists(
 
 // validation for nicknames
 function validateNicknames(nicknames: unknown): string | null {
+  log("Validating nicknames");
   if (!Array.isArray(nicknames)) {
     return "Nicknames must be an array.";
   }
@@ -124,6 +129,7 @@ async function validateItemReferences(
   manufacturerId: unknown,
   deviceTypeId: unknown,
 ): Promise<string | null> {
+  log("Validating manufacturer and device type");
   if (manufacturerId != null) {
     const result = await pool.query(
       "SELECT manufacturer_id FROM manufacturer WHERE manufacturer_id = $1",
@@ -157,7 +163,7 @@ function parseJsonFields(
   defaults: Record<string, unknown> = {},
 ): { success: true; values: Record<string, any> } | { success: false } {
   const values: Record<string, any> = {};
-
+  log("Parsing JSON from request body");
   try {
     for (const field of fields) {
       const value = body[field] === undefined ? defaults[field] : body[field];
@@ -232,6 +238,7 @@ function buildItemUpdates(
 
 // validation for new locations
 function validateNewLocations(locations: unknown): string | null {
+  log("Validating locations");
   if (!Array.isArray(locations)) {
     return "Locations must be an array.";
   }
@@ -256,6 +263,7 @@ function validateNewLocations(locations: unknown): string | null {
 // validation for existing locations
 // does not check location id exists, that is a separate check
 function validateLocationUpdates(locations: unknown): string | null {
+  log("Validating location object(s)");
   if (!locations || typeof locations !== "object" || Array.isArray(locations)) {
     return "Locations must be an object.";
   }
@@ -300,6 +308,7 @@ async function validateExistingLocations(
   itemId: string,
   locations: Record<string, unknown>,
 ): Promise<boolean> {
+  log("Validating existing locations");
   const locationIds = Object.keys(locations).filter((id) => id !== "new");
 
   if (locationIds.length === 0) {
@@ -351,6 +360,7 @@ async function updateItemLocations(
         }
       }
 
+      log("Updating item locations to database");
       await client.query(
         `INSERT INTO item_location (
           item_id,
@@ -403,6 +413,7 @@ async function insertItemNicknames(
   itemId: string,
   nicknames: string[],
 ): Promise<void> {
+  log("Inserting nicknames to database.");
   if (nicknames.length === 0) {
     return;
   }
@@ -419,6 +430,7 @@ async function deleteItemNicknames(
   client: PoolClient,
   itemId: string,
 ): Promise<void> {
+  log("Deleting item nicknames");
   await client.query("DELETE FROM item_nickname WHERE item_id = $1", [itemId]);
 }
 
@@ -442,6 +454,7 @@ async function updateItemImages(
   savedImageNames: string[],
   replacedImages: ReplacedImage[],
 ): Promise<void> {
+  log("Updating item images");
   for (const file of files) {
     const imageName = path.basename(file.originalname);
 
@@ -523,7 +536,6 @@ async function deleteItemImages(
   if (imageNames.length === 0) {
     return [];
   }
-
   const result = await client.query(
     `SELECT image_path
      FROM item_image
@@ -538,7 +550,7 @@ async function deleteItemImages(
   }
 
   const removedImageNames: string[] = result.rows.map((row) => row.image_path);
-
+  log("Deleting item image names from database.");
   await client.query(
     `DELETE FROM item_image
      WHERE item_id = $1
@@ -566,6 +578,8 @@ function parseItemSearch(query: Request["query"]):
     "searchBySerialNumber",
     "search",
   ] as const;
+  
+  log("Parsing search parameters");
 
   const providedParameters = searchParameters.filter(
     (parameter) => parameter in query,
@@ -651,6 +665,7 @@ const allowedLocationFields: Record<string, string> = {
 // separate function so both / and /:id can use it
 // expects searchCondition and paginationClause to be valid sql
 function getItemQuery(searchCondition: string, paginationClause = ""): string {
+  log("Executing item GET query");
   return `
       SELECT
         i.item_id AS "id",
@@ -721,7 +736,7 @@ export default function CreateItemsRouter(
       return res.status(400).json({ error: paginationResult.error });
     }
     const { pagination } = paginationResult;
-
+    
     const search = parseItemSearch(req.query);
 
     if (!search.valid) {
@@ -930,6 +945,7 @@ export default function CreateItemsRouter(
       const savedImages: { itemId: string; imageName: string }[] = [];
 
       try {
+        log("Inserting item(s) to database.");
         await client.query("BEGIN");
 
         for (let i = 0; i < copies; i++) {
@@ -970,6 +986,7 @@ export default function CreateItemsRouter(
           // nicknames
           await insertItemNicknames(client, itemId, nicknames);
 
+          log("Inserting item location(s) to database.");
           // locations
           for (const location of locations ?? []) {
             await client.query(
@@ -1010,6 +1027,7 @@ export default function CreateItemsRouter(
 
             savedImages.push({ itemId, imageName });
 
+            log("Inserting image path(s) to database.");
             await client.query(
               `INSERT INTO item_image (item_id, image_path)
               VALUES ($1, $2)`,
