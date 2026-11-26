@@ -1,11 +1,13 @@
 import { Router, type Request, type Response } from "express";
 import { pool } from "../database/db.js";
 import { isValidId } from "../common/common.js";
+import { log } from "node:console";
 
 const router = Router();
 
 router.get("/", async (req: Request, res: Response) => {
   try {
+    log("Executing manufacturer GET query for all manufacturers");
     const result = await pool.query("SELECT * FROM manufacturer");
 
     res.json(result.rows);
@@ -26,6 +28,7 @@ router.get("/:id", async (req: Request<{id: string}>, res: Response) => {
   }
 
   try {
+    log(`Executing manufacturer GET query for manufacturer ID ${id}`);
     const result = await pool.query(
       "SELECT * FROM manufacturer WHERE manufacturer_id = $1",
       [id],
@@ -61,7 +64,7 @@ router.post("/", async (req: Request, res: Response) => {
         error: "Manufacturer with this name already exists."
       });
     }
-
+    log(`Inserting new manufacturer ${name} to database.`);
     const result = await client.query("INSERT INTO manufacturer (name) VALUES ($1) RETURNING manufacturer_id, name", [name]);
 
     res
@@ -78,6 +81,8 @@ router.post("/", async (req: Request, res: Response) => {
 router.patch("/:id", async (req: Request<{id: string, name: string}>, res: Response) => {
   const { id } = req.params;
   const { name } = req.body;
+
+   log(`Updating manufacturer name for ID ${id} to ${name}`);
 
   // validate ID
   if (!isValidId(id)) {
@@ -122,6 +127,8 @@ router.patch("/:id", async (req: Request<{id: string, name: string}>, res: Respo
 
 router.delete("/:id", async (req: Request<{id: string}>, res: Response) => {
   const id = req.params.id;
+
+  log(`Deleting manufacturer with ID ${id}`);
 
   if (!isValidId(id)) {
     return res.status(400).json({
