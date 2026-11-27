@@ -8,6 +8,7 @@ export interface ReferenceDraftState {
 export function ReferenceNameInput({
   label,
   buttonLabel,
+  placeholder,
   initialName = "",
   onSave,
   onReview,
@@ -16,6 +17,7 @@ export function ReferenceNameInput({
 }: {
   readonly label: string;
   readonly buttonLabel: string;
+  readonly placeholder?: string;
   readonly initialName?: string;
   readonly onSave: (name: string) => Promise<void>;
   readonly onReview?: (name: string) => Promise<void>;
@@ -68,6 +70,7 @@ export function ReferenceNameInput({
         <input
           id={id}
           value={name}
+          placeholder={placeholder}
           disabled={busy || review}
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}

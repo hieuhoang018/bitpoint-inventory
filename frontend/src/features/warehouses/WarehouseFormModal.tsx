@@ -129,6 +129,7 @@ export function WarehouseFormModal({
               required
               disabled={busy || uncertain}
               autoComplete="off"
+              placeholder="e.g. Main warehouse"
             />
           </FormField>
           <FormField
@@ -142,6 +143,7 @@ export function WarehouseFormModal({
               required
               disabled={busy || uncertain}
               autoComplete="off"
+              placeholder="e.g. Hervanta campus, building B"
             />
           </FormField>
           <p className="form-hint">

@@ -366,3 +366,20 @@ test("collator-equivalent labels have an exact text tie breaker and complete tie
   const second = { ...first, unit: "second" };
   assert.deepEqual(sortInventoryItems([first, second]), [first, second]);
 });
+
+test("name sorting follows Finnish order: å, ä and ö come after z", () => {
+  const names = ["Öljy", "Zebra", "Ääni", "Auto", "Åke", "Omena", "ääni 2"];
+  const input = names.map((name, index): ItemView => ({
+    ...filterItems[0],
+    id: String(index),
+    name,
+  }));
+  assert.deepEqual(
+    sortInventoryItems(input).map((item) => item.name),
+    ["Auto", "Omena", "Zebra", "Åke", "Ääni", "ääni 2", "Öljy"],
+  );
+  assert.deepEqual(
+    sortInventoryItems(input, "name-desc").map((item) => item.name),
+    ["Öljy", "ääni 2", "Ääni", "Åke", "Zebra", "Omena", "Auto"],
+  );
+});

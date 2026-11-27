@@ -25,6 +25,10 @@ import {
   type ItemEditDraft,
 } from "@/shared/utils/schemas/item-edit.schema";
 import { itemEditValues } from "../lib/itemEditValues";
+import {
+  itemFieldPlaceholders,
+  referencePlaceholders,
+} from "../lib/itemFieldPlaceholders";
 import { useItemEditGuard } from "../hooks/useItemEditGuard";
 import { LocationList } from "./LocationList";
 import { Photograph } from "./Photograph";
@@ -393,6 +397,11 @@ export function ItemEditForm({
                             <ReferenceNameInput
                               label={`New ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
                               buttonLabel={`Add ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              placeholder={
+                                name === "manufacturerId"
+                                  ? referencePlaceholders.manufacturer
+                                  : referencePlaceholders.deviceType
+                              }
                               onStateChange={(state) =>
                                 setCatalogDrafts((previous) => ({
                                   ...previous,
@@ -431,6 +440,7 @@ export function ItemEditForm({
                           {...register(name)}
                           id={`${id}-${name}`}
                           rows={3}
+                          placeholder={itemFieldPlaceholders.description}
                           aria-invalid={!!error}
                           aria-describedby={
                             error ? `${id}-${name}-error` : undefined
@@ -443,6 +453,7 @@ export function ItemEditForm({
                           type="text"
                           required={name === "name"}
                           inputMode={name === "price" ? "decimal" : undefined}
+                          placeholder={itemFieldPlaceholders[name]}
                           aria-invalid={!!error}
                           aria-describedby={
                             [hintId, error ? `${id}-${name}-error` : null]

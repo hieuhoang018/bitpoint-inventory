@@ -29,6 +29,10 @@ import type { ItemCatalogs } from "@/features/reference-data/reference.queries";
 import { ApiRequestError } from "@/shared/api/errors";
 import { PhotoEditor } from "./components/PhotoEditor";
 import { emptyPhotoDraft, type PhotoDraft } from "./lib/itemPhotos";
+import {
+  itemFieldPlaceholders,
+  referencePlaceholders,
+} from "./lib/itemFieldPlaceholders";
 
 const scalarFields = [
   ["name", "Item name (required)"],
@@ -286,6 +290,11 @@ export function ItemCreateModal({
                             <ReferenceNameInput
                               label={`New ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
                               buttonLabel={`Add ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              placeholder={
+                                name === "manufacturerId"
+                                  ? referencePlaceholders.manufacturer
+                                  : referencePlaceholders.deviceType
+                              }
                               onStateChange={(state) =>
                                 setCatalogDrafts((previous) => ({
                                   ...previous,
@@ -326,6 +335,7 @@ export function ItemCreateModal({
                           required={name === "name"}
                           inputMode={name === "price" ? "decimal" : undefined}
                           autoComplete="off"
+                          placeholder={itemFieldPlaceholders[name]}
                         />
                       )}
                     </FormField>
@@ -336,6 +346,7 @@ export function ItemCreateModal({
                   <textarea
                     id="description"
                     rows={3}
+                    placeholder={itemFieldPlaceholders.description}
                     {...register("description")}
                   />
                 </FormField>
@@ -362,7 +373,11 @@ export function ItemCreateModal({
                     label={`Nickname ${index + 1}`}
                     error={error}
                   >
-                    <input {...register(name)} {...controlError(name, error)} />
+                    <input
+                      {...register(name)}
+                      {...controlError(name, error)}
+                      placeholder={itemFieldPlaceholders.nickname}
+                    />
                   </FormField>
                   <button
                     className="form-button"
@@ -465,6 +480,7 @@ export function ItemCreateModal({
                               coordinate === "quantity" ? "decimal" : undefined
                             }
                             list={list}
+                            placeholder={itemFieldPlaceholders[coordinate]}
                           />
                           {coordinate !== "quantity" && (
                             <datalist id={list}>
