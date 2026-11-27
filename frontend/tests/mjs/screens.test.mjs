@@ -263,7 +263,7 @@ test("details explain locationless items, null metadata, zero price and unknown 
     "Barcode",
     "Serial number",
     "Price",
-    "Quantity unit",
+    "Unit",
   ]) {
     assert.ok(empty.includes(`<dt>${field}</dt><dd>Not set</dd>`), field);
   }

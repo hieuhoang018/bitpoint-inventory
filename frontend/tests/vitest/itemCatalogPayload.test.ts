@@ -127,6 +127,19 @@ it("patches only changed IDs, clears with null, and preserves unresolved metadat
   ).toThrow();
 });
 
+it("includes edited nicknames and non-empty location patches in a live PATCH", () => {
+  const baseline = { ...demoItems[0], nicknames: ["Old name"] };
+  const locations = { "17": { quantity: 4 } };
+
+  expect(
+    buildLiveItemPatch(
+      { nicknames: ["New name"], locations },
+      baseline,
+      catalogs,
+    ),
+  ).toEqual({ nicknames: ["New name"], locations });
+});
+
 it("never includes read-only collections or UI-only fields in a live PATCH", () => {
   const baseline = {
     ...demoItems[0],

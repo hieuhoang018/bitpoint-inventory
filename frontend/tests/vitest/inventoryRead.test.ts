@@ -18,6 +18,7 @@ describe("live inventory response decoding", () => {
     });
     expect(item.locations).toHaveLength(2);
     expect(item.locations[0]).toEqual({
+      id: "101",
       key: JSON.stringify([liveItem.id, liveWarehouse.id, " A ", "03", "02"]),
       warehouseId: liveWarehouse.id,
       warehouseName: null,

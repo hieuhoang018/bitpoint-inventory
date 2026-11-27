@@ -12,13 +12,13 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ItemView, WarehouseView } from "@/shared/model";
 import { ModalDialog } from "@/shared/ui";
 import {
   buildItemChanges,
-  type ItemScalarChanges,
+  type ItemChanges,
 } from "@/shared/lib/buildItemChanges";
 import {
   itemEditSchema,
@@ -58,7 +58,7 @@ export interface ItemEditFormProps {
   readonly warehouses?: readonly WarehouseView[];
   readonly overlay: boolean;
   readonly onSave: (
-    changes: ItemScalarChanges,
+    changes: ItemChanges,
     photos?: PhotoDraft,
   ) => void | Promise<void>;
   readonly onCheckPhotos?: () => Promise<ItemView>;
@@ -74,7 +74,7 @@ const fields = [
   { name: "barcode", label: "Barcode" },
   { name: "price", label: "Price" },
   { name: "serialNumber", label: "Serial number" },
-  { name: "unit", label: "Quantity unit" },
+  { name: "unit", label: "Unit" },
   { name: "description", label: "Description" },
   { name: "manufacturerId", label: "Manufacturer" },
   { name: "deviceTypeId", label: "Device type" },
@@ -133,6 +133,8 @@ export function ItemEditForm({
     shouldFocusError: false,
   });
   const values = useWatch({ control });
+  const nicknameFields = useFieldArray({ control, name: "nicknames" });
+  const locationFields = useFieldArray({ control, name: "locations" });
   const [saveError, setSaveError] = useState<string | null>(null);
   const submitLock = useRef(false);
   const [pending, setPending] = useState(false);
@@ -205,7 +207,8 @@ export function ItemEditForm({
         } catch (error) {
           if (error instanceof PhotoSaveError) {
             if (error.fieldsSaved) {
-              setBaseline((current) => ({ ...current, ...changes }));
+              const { locations: _locationChanges, ...scalarChanges } = changes;
+              setBaseline((current) => ({ ...current, ...scalarChanges }));
               reset(draft);
               setSavedFieldsMessage(error.savedMessage);
             }
@@ -475,33 +478,140 @@ export function ItemEditForm({
                 })}
             </fieldset>
           ))}
-          <section className="item-edit__readonly">
-            <SectionHeading>Nicknames</SectionHeading>
+          <fieldset
+            className="item-edit__readonly item-edit__nicknames"
+            disabled={protectedOperation}
+          >
+            <legend>Other names &amp; nicknames</legend>
             <p className="text-muted">
-              Editing nicknames is not available yet.
+              Optional. Add one name per entry; commas can be part of a name.
             </p>
-            {baseline.nicknames.length ? (
-              <ul>
-                {baseline.nicknames.map((name) => (
-                  <li key={name}>{name}</li>
-                ))}
-              </ul>
-            ) : (
-              <p>Not set</p>
+            {nicknameFields.fields.length === 0 && (
+              <p className="text-muted">No nicknames set.</p>
             )}
-          </section>
-          <section className="item-edit__readonly item-edit__locations">
-            <SectionHeading>All storage locations</SectionHeading>
-            <p className="text-muted">
-              Editing storage locations and their quantities is not available
-              yet.
-            </p>
-            <LocationList
-              locations={baseline.locations}
-              unit={baseline.unit}
-              warehouses={warehouses ?? []}
-            />
-          </section>
+            {nicknameFields.fields.map((field, index) => (
+              <div className="form-nickname" key={field.id}>
+                <div className="item-edit__field">
+                  <label htmlFor={`${id}-nickname-${index}`}>
+                    Nickname {index + 1}
+                  </label>
+                  <input
+                    id={`${id}-nickname-${index}`}
+                    {...register(`nicknames.${index}.value`)}
+                    autoComplete="off"
+                  />
+                </div>
+                <button
+                  className="form-button"
+                  type="button"
+                  aria-label={`Remove nickname ${index + 1}`}
+                  onClick={() => {
+                    nicknameFields.remove(index);
+                    requestAnimationFrame(() =>
+                      document.getElementById(`${id}-add-nickname`)?.focus(),
+                    );
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            <button
+              id={`${id}-add-nickname`}
+              className="form-button"
+              type="button"
+              onClick={() => nicknameFields.append({ value: "" })}
+            >
+              + Add nickname
+            </button>
+          </fieldset>
+          <fieldset
+            className="item-edit__readonly item-edit__locations"
+            disabled={protectedOperation}
+          >
+            <legend>Storage locations</legend>
+            {!live && (
+              <LocationList
+                locations={baseline.locations}
+                unit={baseline.unit}
+                warehouses={warehouses ?? []}
+              />
+            )}
+            {live && locationFields.fields.length === 0 && (
+              <p className="text-muted">No storage locations assigned.</p>
+            )}
+            {live &&
+              locationFields.fields.map((field, index) => (
+                <section className="form-location" key={field.id}>
+                  <h3>Location {index + 1}</h3>
+                  <div className="item-edit__field">
+                    <label htmlFor={`${id}-warehouse-${index}`}>
+                      Warehouse
+                    </label>
+                    <select
+                      id={`${id}-warehouse-${index}`}
+                      {...register(`locations.${index}.warehouseId`)}
+                      required
+                    >
+                      <option value="">Choose a warehouse</option>
+                      {(warehouses ?? []).map((warehouse) => (
+                        <option key={warehouse.id} value={warehouse.id}>
+                          {warehouse.name} · {warehouse.location}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-grid">
+                    {(
+                      [
+                        ["shelfRow", "Shelf row"],
+                        ["shelfBay", "Shelf bay"],
+                        ["shelfLocation", "Position"],
+                        [
+                          "quantity",
+                          `Quantity${values.unit ? ` (${values.unit})` : ""}`,
+                        ],
+                      ] as const
+                    ).map(([name, label]) => (
+                      <div className="item-edit__field" key={name}>
+                        <label htmlFor={`${id}-${name}-${index}`}>
+                          {label}
+                        </label>
+                        <input
+                          id={`${id}-${name}-${index}`}
+                          {...register(`locations.${index}.${name}`)}
+                          required={name !== "quantity"}
+                          inputMode={
+                            name === "quantity" ? "decimal" : undefined
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            {live && (
+              <button
+                type="button"
+                className="form-button"
+                disabled={
+                  !warehouses?.length ||
+                  locationFields.fields.some((field) => !field.locationId)
+                }
+                onClick={() =>
+                  locationFields.append({
+                    warehouseId: "",
+                    shelfRow: "",
+                    shelfBay: "",
+                    shelfLocation: "",
+                    quantity: "",
+                  })
+                }
+              >
+                + Add location
+              </button>
+            )}
+          </fieldset>
           {live ? (
             <PhotoEditor
               itemId={baseline.id}
