@@ -6,10 +6,15 @@ import {
   requiredTextSchema,
 } from "./shared.schema";
 
+type ItemEditBaseline = Pick<
+  ItemView,
+  "serialNumber" | "manufacturerId" | "deviceTypeId" | "locations"
+>;
+
 /** Raw scalar drafts only; normalization happens after successful validation. */
 export function itemEditSchema(
   baselinePrice: string | null = null,
-  baseline?: ItemView,
+  baseline?: ItemEditBaseline,
 ) {
   return z
     .object({
@@ -40,9 +45,62 @@ export function itemEditSchema(
       manufacturerId: z.string().optional(),
       deviceTypeId: z.string().optional(),
       unit: z.string(),
+      nicknames: z.array(z.object({ value: z.string() })),
+      locations: z.array(
+        z.object({
+          locationId: z.string().optional(),
+          warehouseId: z.string(),
+          shelfRow: z.string(),
+          shelfBay: z.string(),
+          shelfLocation: z.string(),
+          quantity: z.string(),
+        }),
+      ),
     })
     .strict()
     .superRefine((draft, ctx) => {
+      draft.locations.forEach((location, index) => {
+        if (!location.warehouseId.trim())
+          ctx.addIssue({
+            code: "custom",
+            path: ["locations", index, "warehouseId"],
+            message: "Choose a warehouse.",
+          });
+        for (const coordinate of [
+          "shelfRow",
+          "shelfBay",
+          "shelfLocation",
+        ] as const)
+          if (!location[coordinate].trim())
+            ctx.addIssue({
+              code: "custom",
+              path: ["locations", index, coordinate],
+              message: "This location field is required.",
+            });
+        if (
+          location.quantity.trim() &&
+          !decimalTextSchema.safeParse(location.quantity).success
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: ["locations", index, "quantity"],
+            message: "Enter a valid quantity.",
+          });
+      });
+      const newLocations = baseline
+        ? draft.locations.filter((location, index) => {
+            const previous = baseline.locations[index];
+            return previous
+              ? location.locationId !== previous.id
+              : true;
+          })
+        : [];
+      if (newLocations.length > 1)
+        ctx.addIssue({
+          code: "custom",
+          path: ["locations"],
+          message: "Add one location at a time.",
+        });
       if (!baseline) return;
       const changed =
         draft.serialNumber.trim() !== (baseline.serialNumber ?? "").trim() ||

@@ -200,7 +200,7 @@ export function ItemDetailsContent({
                   <dd>{item.price ?? "Not set"}</dd>
                 </div>
                 <div>
-                  <dt>Quantity unit</dt>
+                  <dt>Unit</dt>
                   <dd>{item.unit ?? "Not set"}</dd>
                 </div>
               </dl>

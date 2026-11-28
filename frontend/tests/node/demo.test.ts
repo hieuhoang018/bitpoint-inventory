@@ -176,7 +176,7 @@ test("create allows no locations and checks any selected warehouses before alloc
   assert.equal(createItem(state, values).items.at(-1)!.id, state.nextItemId);
 });
 
-test("scalar edits allow all five fields, preserve null/zero and leave read-only data untouched", () => {
+test("scalar edits update supported fields, preserve null/zero and leave read-only data untouched", () => {
   const initial = freeze(createDemoInventory());
   const input = {
     name: "Renamed",
@@ -185,7 +185,7 @@ test("scalar edits allow all five fields, preserve null/zero and leave read-only
     serialNumber: null,
     unit: "boxes",
     id: "different",
-    nicknames: ["Ignored"],
+    nicknames: ["Updated nickname"],
     locations: [],
     photographPath: null,
     supplier: "Ignored",
@@ -199,14 +199,19 @@ test("scalar edits allow all five fields, preserve null/zero and leave read-only
   assert.equal(item.serialNumber, null);
   assert.equal(item.unit, "boxes");
   assert.equal(item.locations, initial.items[0].locations); // Unit labels never convert amounts.
-  assert.equal(item.nicknames, initial.items[0].nicknames);
+  assert.deepEqual(item.nicknames, ["Updated nickname"]);
   assert.equal(item.photographPath, initial.items[0].photographPath);
   assert.equal("supplier" in item, false);
   assert.equal(next.items[1], initial.items[1]);
   assert.equal(next.warehouses, initial.warehouses);
-  const cleared = updateItem(next, "123", { price: null, unit: null });
+  const cleared = updateItem(next, "123", {
+    price: null,
+    unit: null,
+    nicknames: [],
+  });
   assert.equal(cleared.items[0].price, null);
   assert.equal(cleared.items[0].unit, null);
+  assert.deepEqual(cleared.items[0].nicknames, []);
   assert.equal(cleared.items[0].name, "Renamed");
   assert.equal(updateItem(initial, "123", {}), initial);
   assert.equal(

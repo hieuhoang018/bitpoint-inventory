@@ -224,6 +224,7 @@ export const itemPatchSchema = z
     manufacturerId: z.string().nullable().optional(),
     deviceTypeId: z.string().nullable().optional(),
     unit: z.string().nullable().optional(),
+    nicknames: z.array(z.string()).optional(),
   })
   .strict()
   .refine(

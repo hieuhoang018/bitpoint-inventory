@@ -37,7 +37,7 @@ import {
 const scalarFields = [
   ["name", "Item name (required)"],
   ["barcode", "Barcode"],
-  ["unit", "Quantity unit"],
+  ["unit", "Unit"],
   ["price", "Price"],
   ["serialNumber", "Serial number"],
   ["manufacturerId", "Manufacturer"],
