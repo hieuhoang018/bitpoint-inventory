@@ -7,19 +7,25 @@
 
 .inventory-table {
   width: 100%;
-  table-layout: auto;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: start;
+  --item-image-size: 6rem;
 }
 
 .inventory-table th,
 .inventory-table td {
-  padding: var(--space-6);
+  padding: var(--space-4) var(--space-5);
   text-align: start;
-  vertical-align: top;
+  vertical-align: middle;
   overflow-wrap: anywhere;
 }
 
+/* Column widths: item and locations share the leftover space */
+.inventory-table thead th:nth-child(1) { width: 38%; }
+/* 2nd column (locations): no width, takes the remainder */
+.inventory-table thead th:nth-child(3) { width: 13rem; }  /* barcode: ~16-18 chars per line, 30 chars wraps to 2 lines */
+.inventory-table thead th:nth-child(4) { width: 7.5rem; } /* details */
 
 .inventory-table td.inventory-table__narrow,
 .inventory-table th.inventory-table__narrow {
@@ -97,6 +103,8 @@
     border: 0;
     background: transparent;
   }
+
+  .inventory-table { --item-image-size: 4.5rem; }
 
   .inventory-table,
   .inventory-table tbody {
