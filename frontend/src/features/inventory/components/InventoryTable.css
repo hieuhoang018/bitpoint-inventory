@@ -91,7 +91,7 @@
     background: transparent;
   }
 
-  .inventory-table { --item-image-size: 4.5rem; }
+  .inventory-table { --item-image-size: 10rem; }
 
   .inventory-table,
   .inventory-table tbody {
@@ -118,6 +118,14 @@
     background: var(--color-panel);
   }
 
+  .inventory-table tbody tr {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  }
+
+  .inventory-table tbody th {
+    padding-block-end: var(--space-3);
+  }
+
   .inventory-table tbody th,
   .inventory-table td {
     display: block;
@@ -136,6 +144,11 @@
     color: var(--color-text-muted);
     font-size: var(--font-size-secondary);
     font-weight: 600;
+  }
+
+  .inventory-table td:nth-child(2) {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-width) solid var(--color-border);
   }
 }
 
