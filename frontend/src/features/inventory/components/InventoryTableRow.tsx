@@ -24,13 +24,25 @@ export function InventoryTableRow({
   otherLocationCount = 0,
   onOpenItem,
 }: InventoryTableRowProps) {
+  const photographPath = item.photographPath;
+  const itemHasImage = photographPath !== null && photographPath !== undefined;
+
   return (
     <tr role="row">
       <th scope="row" role="rowheader">
         <div className="inventory-table__item">
-          <span className="inventory-table__placeholder" aria-hidden="true">
-            ▦
-          </span>
+          {itemHasImage ? (
+            <img
+              className="inventory-table__image"
+              src={photographPath}
+              alt=""
+              loading="lazy"
+            />
+          ) : (
+            <span className="inventory-table__placeholder" aria-hidden="true">
+              ▦
+            </span>
+          )}
           <div>
             <span className="inventory-table__name">{item.name}</span>
             <span className="inventory-table__metadata">Item ID {item.id}</span>
@@ -73,14 +85,14 @@ export function InventoryTableRow({
           </p>
         )}
       </td>
-      <td className="inventory-table__barcode" role="cell">
+      <td className="inventory-table__barcode inventory-table__narrow" role="cell">
         <span className="inventory-table__mobile-label" aria-hidden="true">
           Barcode
         </span>
         {item.barcode ?? "Not set"}
       </td>
       {showDetailsColumn && (
-        <td role="cell">
+        <td className="inventory-table__narrow" role="cell">
           {href && (
             <Link
               id={`item-details-link-${item.id}`}

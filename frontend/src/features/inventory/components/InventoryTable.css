@@ -7,7 +7,7 @@
 
 .inventory-table {
   width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
   border-collapse: collapse;
   text-align: start;
 }
@@ -18,6 +18,14 @@
   text-align: start;
   vertical-align: top;
   overflow-wrap: anywhere;
+}
+
+
+.inventory-table td.inventory-table__narrow,
+.inventory-table th.inventory-table__narrow {
+  width: 1%;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .inventory-table thead th {
@@ -32,7 +40,7 @@
 }
 
 .inventory-table tbody th {
-  width: 30%;
+  width: 40%;
 }
 
 .inventory-table__item {
@@ -53,12 +61,12 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 3rem;
-  height: 3rem;
+  width: 7rem;
+  height: 7rem;
   border-radius: var(--radius-field);
   color: var(--color-warehouse-badge-text);
   background: var(--color-summary-icon-background);
-  font-size: 1.5rem;
+  font-size: 2.5rem;
 }
 
 .inventory-table__name,
@@ -134,4 +142,16 @@
     font-size: var(--font-size-secondary);
     font-weight: 600;
   }
+}
+
+.inventory-table td.inventory-table__narrow,
+.inventory-table th.inventory-table__narrow {
+  width: auto;
+  white-space: normal;
+}
+
+.inventory-table__image,
+.inventory-table__placeholder {
+  width: 5rem;
+  height: 5rem;
 }

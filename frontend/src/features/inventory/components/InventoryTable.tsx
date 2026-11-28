@@ -36,8 +36,14 @@ export function InventoryTable({
           <tr role="row">
             <th scope="col">Item</th>
             <th scope="col">Storage locations</th>
-            <th scope="col">Barcode</th>
-            {getItemHref && <th scope="col">Details</th>}
+            <th scope="col" className="inventory-table__narrow">
+              Barcode
+            </th>
+            {getItemHref && (
+              <th scope="col" className="inventory-table__narrow">
+                Details
+              </th>
+            )}
           </tr>
         </thead>
         <tbody role="rowgroup">
