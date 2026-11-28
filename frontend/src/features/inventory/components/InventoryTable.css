@@ -15,7 +15,7 @@
 
 .inventory-table th,
 .inventory-table td {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-4);
   text-align: start;
   vertical-align: middle;
   overflow-wrap: anywhere;
@@ -51,7 +51,7 @@
 
 .inventory-table__item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
 }
 
