@@ -1,4 +1,5 @@
-const collator = new Intl.Collator("en", {
+// Finnish collation keeps å, ä and ö as separate letters after z.
+const collator = new Intl.Collator("fi", {
   numeric: true,
   sensitivity: "base",
 });
