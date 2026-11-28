@@ -19,7 +19,7 @@ export default defineConfig({
     port: 5173,
     // Forward /api requests to the backend during development
     proxy: {
-      "/api": "http://localhost:3001",
+      "/api": "http://localhost:3000",
     },
   },
   test: {
