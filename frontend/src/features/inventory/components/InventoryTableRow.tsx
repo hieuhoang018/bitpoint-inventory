@@ -45,7 +45,6 @@ export function InventoryTableRow({
           )}
           <div>
             <span className="inventory-table__name">{item.name}</span>
-            <span className="inventory-table__metadata">Item ID {item.id}</span>
             {item.nicknames.length > 0 && (
               <span className="inventory-table__metadata">
                 {item.nicknames.join(" · ")}
@@ -85,14 +84,14 @@ export function InventoryTableRow({
           </p>
         )}
       </td>
-      <td className="inventory-table__barcode inventory-table__narrow" role="cell">
+      <td className="inventory-table__barcode" role="cell">
         <span className="inventory-table__mobile-label" aria-hidden="true">
           Barcode
         </span>
         {item.barcode ?? "Not set"}
       </td>
       {showDetailsColumn && (
-        <td className="inventory-table__narrow" role="cell">
+        <td role="cell">
           {href && (
             <Link
               id={`item-details-link-${item.id}`}
