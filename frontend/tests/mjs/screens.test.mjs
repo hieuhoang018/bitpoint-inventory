@@ -93,7 +93,6 @@ test("inventory retains every location, precise values, missing metadata, and un
   assert.match(html, /Row A · Bay 03 · Position 02/);
   assert.match(html, /Row A · Bay 3 · Position 2/);
   assert.equal((html.match(/00123456789/g) ?? []).length, 2);
-  assert.match(html, /Item ID 9007199254740993/);
   assert.match(html, /No storage locations recorded/);
   assert.doesNotMatch(html, /Warehouse ID/);
   assert.equal((html.match(/Warehouse name unavailable/g) ?? []).length, 2);

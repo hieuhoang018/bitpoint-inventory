@@ -10,15 +10,20 @@
   table-layout: fixed;
   border-collapse: collapse;
   text-align: start;
+  --item-image-size: 10rem;
 }
 
 .inventory-table th,
 .inventory-table td {
-  padding: var(--space-6);
+  padding: var(--space-3) var(--space-4);
   text-align: start;
-  vertical-align: top;
+  vertical-align: middle;
   overflow-wrap: anywhere;
 }
+
+.inventory-table thead th:nth-child(1) { width: 44%; }
+.inventory-table thead th:nth-child(3) { width: 10rem; }  /* barcode: ~16-18 chars per line, 30 chars wraps to 2 lines */
+.inventory-table thead th:nth-child(4) { width: 7.5rem; } /* details */
 
 .inventory-table thead th {
   color: var(--color-text-muted);
@@ -31,13 +36,9 @@
   border-block-start: var(--border-width) solid var(--color-border);
 }
 
-.inventory-table tbody th {
-  width: 30%;
-}
-
 .inventory-table__item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
 }
 
@@ -53,12 +54,12 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 3rem;
-  height: 3rem;
+  width: var(--item-image-size);
+  height: var(--item-image-size);
+  font-size: calc(var(--item-image-size) / 2.5);
   border-radius: var(--radius-field);
   color: var(--color-warehouse-badge-text);
   background: var(--color-summary-icon-background);
-  font-size: 1.5rem;
 }
 
 .inventory-table__name,
@@ -90,6 +91,8 @@
     background: transparent;
   }
 
+  .inventory-table { --item-image-size: 10rem; }
+
   .inventory-table,
   .inventory-table tbody {
     display: block;
@@ -115,6 +118,14 @@
     background: var(--color-panel);
   }
 
+  .inventory-table tbody tr {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  }
+
+  .inventory-table tbody th {
+    padding-block-end: var(--space-3);
+  }
+
   .inventory-table tbody th,
   .inventory-table td {
     display: block;
@@ -134,4 +145,18 @@
     font-size: var(--font-size-secondary);
     font-weight: 600;
   }
+
+  .inventory-table td:nth-child(2) {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-width) solid var(--color-border);
+  }
+}
+
+.inventory-table__image,
+.inventory-table__placeholder {
+  flex-shrink: 0;
+  width: var(--item-image-size);
+  height: var(--item-image-size);
+  object-fit: cover;
+  border-radius: var(--radius-field);
 }
