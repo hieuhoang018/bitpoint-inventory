@@ -60,11 +60,11 @@ const optionalTextForCreate = z
   .transform((value) => (value === "" ? undefined : value));
 
 /**
- * Shared validated create values before choosing local text or numeric API output.
+ * Validated item form values before API serialization.
  *
  * It validates required fields, parses the optional price, validates
  * storage locations and checks for duplicate nicknames. Decimal results retain
- * canonical text so demo forms do not round values through the numeric payload.
+ * canonical text until the request payload is built.
  */
 export const itemCreateValuesSchema = z
   .object({

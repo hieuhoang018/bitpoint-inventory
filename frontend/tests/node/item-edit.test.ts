@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demoItems } from "../../src/demo/fixtures.ts";
+import { fixtureItems } from "../fixtures/inventoryViews.ts";
 import { buildItemPatch } from "../../src/shared/lib/patch.ts";
 import { buildItemChanges } from "../../src/shared/lib/buildItemChanges.ts";
 import { itemEditSchema } from "../../src/shared/utils/schemas/item-edit.schema.ts";
@@ -11,7 +11,7 @@ import {
 import { itemEditValues } from "../../src/features/inventory/lib/itemEditValues.ts";
 
 test("edits omit unchanged scalars and read-only fields", () => {
-  const baseline = demoItems[0];
+  const baseline = fixtureItems[0];
   const draft = {
     ...itemEditValues(baseline),
     name: "  Updated drill  ",
@@ -26,7 +26,7 @@ test("edits omit unchanged scalars and read-only fields", () => {
 });
 
 test("edits nicknames by trimming entries and allows clearing them", () => {
-  const baseline = demoItems[0];
+  const baseline = fixtureItems[0];
   const draft = {
     ...itemEditValues(baseline),
     nicknames: [{ value: "  Impact driver  " }, { value: "   " }],
@@ -44,10 +44,10 @@ test("edits nicknames by trimming entries and allows clearing them", () => {
   );
 });
 
-test("edits ID-less multi-location demo items without treating stored locations as new", () => {
-  const originalLocation = demoItems[0].locations[0];
+test("edits ID-less multi-location items without treating stored locations as new", () => {
+  const originalLocation = fixtureItems[0].locations[0];
   const baseline = {
-    ...demoItems[0],
+    ...fixtureItems[0],
     locations: [
       originalLocation,
       { ...originalLocation, key: "second-location" },
@@ -85,7 +85,7 @@ test("edits ID-less multi-location demo items without treating stored locations 
 
 test("normalized equivalent text and decimal drafts produce no patch", () => {
   const baseline = {
-    ...demoItems[0],
+    ...fixtureItems[0],
     name: "  Drill  ",
     barcode: " 00123 ",
     price: "149.0",
@@ -100,7 +100,7 @@ test("normalized equivalent text and decimal drafts produce no patch", () => {
 });
 
 test("clearing optionals sends null while zero remains numeric zero", () => {
-  const baseline = demoItems[0];
+  const baseline = fixtureItems[0];
   const draft = {
     ...itemEditValues(baseline),
     barcode: "  ",
@@ -125,14 +125,14 @@ test("clearing optionals sends null while zero remains numeric zero", () => {
     { price: null },
   );
   assert.deepEqual(
-    buildItemPatch(itemEditValues(demoItems[2]), demoItems[2]),
+    buildItemPatch(itemEditValues(fixtureItems[2]), fixtureItems[2]),
     {},
   );
 });
 
 test("new identifiers remain text and duplicate barcodes/serials are allowed", () => {
   const baseline = {
-    ...demoItems[2],
+    ...fixtureItems[2],
     manufacturerId: "1",
     deviceTypeId: "2",
   };
@@ -153,7 +153,7 @@ test("new identifiers remain text and duplicate barcodes/serials are allowed", (
 });
 
 test("raw schema preserves drafts and reports errors at the registered scalar paths", () => {
-  const draft = { ...itemEditValues(demoItems[0]), name: "  ", price: "-" };
+  const draft = { ...itemEditValues(fixtureItems[0]), name: "  ", price: "-" };
   const result = itemEditSchema().safeParse(draft);
   assert.equal(result.success, false);
   if (!result.success)
@@ -207,7 +207,7 @@ test("numeric JSON boundary rejects rounding, overflow and underflow", () => {
 });
 
 test("a precise existing price remains untouched when editing another field", () => {
-  const baseline = demoItems[1];
+  const baseline = fixtureItems[1];
   const draft = { ...itemEditValues(baseline), name: "New name" };
   assert.equal(itemEditSchema(baseline.price).safeParse(draft).success, true);
   assert.deepEqual(buildItemPatch(draft, baseline), { name: "New name" });

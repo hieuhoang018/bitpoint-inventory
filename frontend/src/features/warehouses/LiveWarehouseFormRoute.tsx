@@ -21,7 +21,6 @@ export function LiveWarehouseFormRoute({
   if (warehouseId === undefined)
     return (
       <WarehouseFormModal
-        live
         onSave={(values) => create.mutateAsync(values)}
         onCancel={onClose}
         onReview={onReview}

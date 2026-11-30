@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { ItemCreateModal } from "../../src/features/inventory/ItemCreateModal";
-import { demoWarehouses } from "../../src/demo/fixtures";
+import { fixtureWarehouses } from "../fixtures/inventoryViews";
 import { buildItemCreatePayload } from "../../src/features/inventory/lib/itemCreateForm";
 
 // jsdom does not implement the native dialog methods.
@@ -32,7 +32,7 @@ afterAll(() => {
 });
 afterEach(cleanup);
 
-function mountForm(warehouses = demoWarehouses) {
+function mountForm(warehouses = fixtureWarehouses) {
   const onSave = vi.fn();
   const onSaved = vi.fn();
   const router = createMemoryRouter([

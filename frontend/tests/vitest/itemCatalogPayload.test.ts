@@ -4,7 +4,7 @@ import {
   buildLiveItemPatch,
   resolveItemCatalogIds,
 } from "../../src/features/inventory/lib/itemCatalogPayload";
-import { demoItems } from "../../src/demo/fixtures";
+import { fixtureItems } from "../fixtures/inventoryViews";
 const catalogs = {
   manufacturers: [{ id: "1", name: "Maker" }],
   deviceTypes: [{ id: "2", name: "Type" }],
@@ -77,17 +77,17 @@ it("enforces serial prerequisites and the one-location rule", () => {
 it("resolves names only by an exact unique match and preserves supplied IDs", () => {
   expect(
     resolveItemCatalogIds(
-      { ...demoItems[0], manufacturer: "Maker", deviceType: "Type" },
+      { ...fixtureItems[0], manufacturer: "Maker", deviceType: "Type" },
       catalogs,
     ),
   ).toMatchObject({ manufacturerId: "1", deviceTypeId: "2" });
   expect(
-    resolveItemCatalogIds({ ...demoItems[0], manufacturer: "maker" }, catalogs)
+    resolveItemCatalogIds({ ...fixtureItems[0], manufacturer: "maker" }, catalogs)
       .manufacturerId,
   ).toBeNull();
   expect(
     resolveItemCatalogIds(
-      { ...demoItems[0], manufacturer: "Maker" },
+      { ...fixtureItems[0], manufacturer: "Maker" },
       {
         ...catalogs,
         manufacturers: [
@@ -100,7 +100,7 @@ it("resolves names only by an exact unique match and preserves supplied IDs", ()
 });
 it("patches only changed IDs, clears with null, and preserves unresolved metadata", () => {
   const baseline = {
-    ...demoItems[0],
+    ...fixtureItems[0],
     serialNumber: null,
     manufacturerId: "1",
     deviceTypeId: "2",
@@ -128,7 +128,7 @@ it("patches only changed IDs, clears with null, and preserves unresolved metadat
 });
 
 it("includes edited nicknames and non-empty location patches in a live PATCH", () => {
-  const baseline = { ...demoItems[0], nicknames: ["Old name"] };
+  const baseline = { ...fixtureItems[0], nicknames: ["Old name"] };
   const locations = { "17": { quantity: 4 } };
 
   expect(
@@ -142,7 +142,7 @@ it("includes edited nicknames and non-empty location patches in a live PATCH", (
 
 it("never includes read-only collections or UI-only fields in a live PATCH", () => {
   const baseline = {
-    ...demoItems[0],
+    ...fixtureItems[0],
     serialNumber: null,
     manufacturerId: "1",
     deviceTypeId: "2",

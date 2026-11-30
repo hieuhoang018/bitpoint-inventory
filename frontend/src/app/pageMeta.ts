@@ -43,7 +43,7 @@ export function getPageMeta(route: AppRoute): PageMeta {
     default:
       return {
         title: "Page not available",
-        description: "This screen is not part of the current Sprint 1 demo.",
+        description: "This page is unavailable.",
       };
   }
 }

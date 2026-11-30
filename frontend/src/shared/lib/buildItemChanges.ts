@@ -41,7 +41,7 @@ export type ItemScalarBaseline = Pick<
   | "locations"
 >;
 
-/** Only meaningful scalar differences; stored decimals stay textual in the demo. */
+/** Keep decimal changes as text until serialization. */
 export function buildItemChanges(
   draft: ItemEditDraft,
   baseline: ItemScalarBaseline,

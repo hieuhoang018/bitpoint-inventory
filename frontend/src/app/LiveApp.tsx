@@ -17,7 +17,6 @@ import { useItemDetailNavigation } from "./routing/useItemDetailNavigation";
 import { LiveWarehousesPage } from "@/features/warehouses/LiveWarehousesPage";
 import { LiveWarehouseFormRoute } from "@/features/warehouses/LiveWarehouseFormRoute";
 import "@/shared/ui/FormModal/forms.css";
-import "./App.css";
 
 export function LiveApp() {
   const data = useLiveInventory();
@@ -91,10 +90,6 @@ export function LiveApp() {
       currentPath={modalOpen ? pageLocation.pathname : location.pathname}
       breadcrumbs={[{ label: "Workspace" }, { label: pageMeta.title }]}
     >
-      <p className="demo-notice">
-        Live data — connected to the backend.{" "}
-        <a href="/demo.html">Open demo preview</a>
-      </p>
       {!modalOpen && feedback}
       {pageRoute.name === "reference-data" ? (
         <Navigate to="/manufacturers" replace />
@@ -117,10 +112,7 @@ export function LiveApp() {
       ) : (
         <FallbackPage
           title={pageMeta.title}
-          description={
-            pageMeta.description ??
-            "This screen is available in the demo preview."
-          }
+          description={pageMeta.description}
         />
       )}
       {warehouseForm && (

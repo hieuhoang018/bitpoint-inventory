@@ -65,7 +65,6 @@ export function ItemDetailRoute({
 
   return (
     <ItemDetailScreen
-      live
       itemId={itemId}
       state={state}
       warehouses={warehouses}

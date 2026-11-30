@@ -1,15 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { demoItems, demoWarehouses } from "../../src/demo/fixtures";
+import { fixtureItems, fixtureWarehouses } from "../fixtures/inventoryViews";
 import { ItemEditForm } from "../../src/features/inventory/components/ItemEditForm";
 
 afterEach(cleanup);
 
 it("saves edited nicknames and a location quantity from the live edit form", async () => {
   const item = {
-    ...demoItems[0],
-    locations: demoItems[0].locations.map((location, index) => ({
+    ...fixtureItems[0],
+    locations: fixtureItems[0].locations.map((location, index) => ({
       ...location,
       id: String(index + 1),
     })),
@@ -21,9 +21,8 @@ it("saves edited nicknames and a location quantity from the live edit form", asy
       path: "/",
       element: (
         <ItemEditForm
-          live
           item={item}
-          warehouses={demoWarehouses}
+          warehouses={fixtureWarehouses}
           overlay={false}
           onSave={onSave}
           onSaved={onSaved}

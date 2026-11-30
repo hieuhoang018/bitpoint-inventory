@@ -19,7 +19,6 @@ export function EditWarehouseForm({
   if (query.entry === "ready" && query.data)
     return (
       <WarehouseFormModal
-        live
         warehouse={query.data}
         onSave={(values) => update.mutateAsync({ id: warehouseId, values })}
         onCancel={onClose}

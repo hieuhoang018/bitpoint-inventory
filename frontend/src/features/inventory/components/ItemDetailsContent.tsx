@@ -17,7 +17,6 @@ export type ItemDetailState =
     >);
 
 export interface ItemDetailsContentProps {
-  readonly live?: boolean;
   readonly itemId: string;
   readonly state: ItemDetailState;
   readonly warehouses?: readonly WarehouseView[];
@@ -34,7 +33,6 @@ export interface ItemDetailsContentProps {
  * Actual element responsbile for item details content.
  */
 export function ItemDetailsContent({
-  live = false,
   itemId,
   state,
   warehouses,
@@ -95,11 +93,6 @@ export function ItemDetailsContent({
         tabIndex={presentation === "dialog" ? 0 : undefined}
       >
         {feedback}
-        {presentation === "dialog" && !live && (
-          <p className="item-details__demo text-muted">
-            Demo data — changes reset on reload
-          </p>
-        )}
         {state.kind === "loading" && (
           <StatusPanel
             kind="loading"

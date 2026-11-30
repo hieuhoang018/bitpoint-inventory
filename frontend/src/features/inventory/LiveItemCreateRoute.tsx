@@ -56,7 +56,6 @@ export function LiveItemCreateRoute({
   });
   return (
     <ItemCreateModal
-      live
       warehouses={warehouses.data ?? []}
       items={[]}
       catalogs={catalogs.data}

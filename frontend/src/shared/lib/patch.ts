@@ -11,7 +11,7 @@ import {
 } from "@/shared/utils/schemas/warehouse.schema";
 import { buildItemChanges, type ItemScalarBaseline } from "./buildItemChanges";
 
-/** Future wire payload; the demo uses the same differences with textual decimals. */
+/** Convert changed fields to their wire representation. */
 export function buildItemPatch(
   draft: ItemEditDraft,
   baseline: ItemScalarBaseline,
