@@ -1,4 +1,4 @@
-/** Demo images use same-origin absolute paths; no external or active URL schemes. */
+/** Item images use same-origin absolute paths; no external or active URL schemes. */
 export function resolvePhotographPath(path: string | null): string | null {
   if (
     !path ||

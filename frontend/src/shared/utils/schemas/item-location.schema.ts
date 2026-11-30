@@ -167,7 +167,7 @@ export const itemLocationsCreateSchema = z
   .array(locationCreateEntrySchema)
   .superRefine(addDuplicateLocationIssues);
 
-/** The demo stores quantities as text; only the wire boundary requires safe numbers. */
+/** Form quantities remain text until conversion to JSON numbers. */
 export const itemLocationsCreateValuesSchema = z
   .array(
     locationCreateEntrySchema.extend({

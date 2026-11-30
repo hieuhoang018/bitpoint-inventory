@@ -7,17 +7,17 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { InventoryPageContainer } from "../../src/features/inventory/InventoryPageContainer";
-import { demoItems, demoWarehouses } from "../../src/demo/fixtures";
+import { InventoryResultsFixture } from "../fixtures/InventoryResultsFixture";
+import { fixtureItems, fixtureWarehouses } from "../fixtures/inventoryViews";
 import type { ItemView } from "../../src/shared/model";
 
 afterEach(cleanup);
-function view(entry: string, items: readonly ItemView[] = demoItems) {
+function view(entry: string, items: readonly ItemView[] = fixtureItems) {
   return (
     <MemoryRouter initialEntries={[entry]}>
-      <InventoryPageContainer
+      <InventoryResultsFixture
         items={items}
-        warehouses={demoWarehouses}
+        warehouses={fixtureWarehouses}
         getItemHref={(id) => `/items/${id}`}
       />
     </MemoryRouter>
@@ -52,7 +52,7 @@ describe("connected inventory filters", () => {
   it("unknown selections produce zero results without deleting parent options", () => {
     render(
       view(
-        "/items?warehouseId=1&shelfRow=B&shelfBay=03&shelfLocation=02&q=no-such-item",
+        "/items?warehouseId=1&shelfRow=B&shelfBay=03&shelfLocation=02",
       ),
     );
     expect(screen.getByText("No matching items")).toBeTruthy();
@@ -90,7 +90,7 @@ describe("connected inventory filters", () => {
   });
 
   it("keeps 03 and 3 distinct and permits exact empty/whitespace labels", () => {
-    const item = demoItems[0];
+    const item = fixtureItems[0];
     const exact = [
       {
         ...item,
@@ -129,7 +129,7 @@ describe("connected inventory filters", () => {
     rendered.rerender(
       view(
         "/items?warehouseId=1&shelfBay=3",
-        demoItems.map((item) =>
+        fixtureItems.map((item) =>
           item.id === "123" ? { ...item, name: "Renamed drill" } : item,
         ),
       ),
@@ -138,7 +138,7 @@ describe("connected inventory filters", () => {
     rendered.rerender(
       view(
         "/items?warehouseId=1&shelfBay=3",
-        demoItems.filter((item) => item.id !== "123"),
+        fixtureItems.filter((item) => item.id !== "123"),
       ),
     );
     expect(screen.getByText("No matching items")).toBeTruthy();

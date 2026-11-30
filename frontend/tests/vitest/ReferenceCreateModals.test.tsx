@@ -168,33 +168,3 @@ for (const [resource, Component] of [
     });
   });
 }
-
-import { ScreenPreview } from "../../src/demo/screens/ScreenPreview";
-
-it.each(["/manufacturers", "/device-types"])(
-  "opens and saves %s from the development preview without network access",
-  async (path) => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-    try {
-      const router = createMemoryRouter(
-        [{ path: "*", element: <ScreenPreview /> }],
-        { initialEntries: [path] },
-      );
-      render(<RouterProvider router={router} />);
-      fireEvent.click(
-        screen.getByRole("button", { name: /Add (manufacturer|device type)/ }),
-      );
-      fireEvent.change(screen.getByRole("textbox"), {
-        target: { value: "Preview name" },
-      });
-      fireEvent.click(
-        screen.getByRole("button", { name: /Save (manufacturer|device type)/ }),
-      );
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(screen.getByRole("status").textContent).toContain("Preview name");
-      expect(fetchSpy).not.toHaveBeenCalled();
-    } finally {
-      fetchSpy.mockRestore();
-    }
-  },
-);

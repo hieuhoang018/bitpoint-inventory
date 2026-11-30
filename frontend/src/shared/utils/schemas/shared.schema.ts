@@ -200,7 +200,7 @@ export const decimalTextSchema = canonicalDecimalTextSchema.transform(
  */
 export const optionalDecimalDraftSchema = decimalDraftSchema;
 
-/** Demo values retain canonical decimal text without crossing a numeric JSON boundary. */
+/** Retain canonical decimal text during form validation. */
 export const optionalDecimalTextSubmitSchema = z
   .string()
   .trim()

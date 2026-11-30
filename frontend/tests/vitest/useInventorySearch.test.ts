@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { MemoryRouter, useLocation, useNavigate } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { useInventorySearch } from "../../src/features/inventory/hooks/useInventorySearch";
 
 afterEach(cleanup);
@@ -10,7 +10,6 @@ function setup(fixedWarehouseId?: string) {
     () => ({
       search: useInventorySearch(fixedWarehouseId),
       location: useLocation(),
-      navigate: useNavigate(),
     }),
     {
       wrapper: ({ children }: { children: ReactNode }) =>
@@ -105,12 +104,12 @@ describe("inventory search and cascade actions", () => {
   it("search clear preserves locations and Enter commits text without numeric conversion", () => {
     const { result } = setup();
     act(() => result.current.search.setKeyword("00001"));
-    expect(result.current.search.query).toBe("00123");
+    expect(result.current.search.committedQuery).toBe("00123");
     act(() => result.current.search.handleCommit());
-    expect(result.current.search.query).toBe("00001");
+    expect(result.current.search.committedQuery).toBe("00001");
     act(() => result.current.search.handleClearInput());
     expect(result.current.search.keyword).toBe("");
-    expect(result.current.search.query).toBe("00001");
+    expect(result.current.search.query).toBe("");
     act(() => result.current.search.handleClearSearch());
     expect(result.current.search).toMatchObject({
       query: "",
@@ -119,9 +118,5 @@ describe("inventory search and cascade actions", () => {
       shelfBay: "03",
       shelfLocation: "02",
     });
-    act(() => {
-      void result.current.navigate(-1);
-    });
-    expect(result.current.search.keyword).toBe("00001");
   });
 });

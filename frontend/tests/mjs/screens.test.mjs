@@ -10,11 +10,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 let server;
 let InventoryPage;
 let WarehousesPage;
-let demoItems;
-let demoWarehouses;
+let fixtureItems;
+let fixtureWarehouses;
 let ItemDetailsContent;
-let App;
-let DemoInventoryProvider;
+let LiveApp;
 
 before(async () => {
   server = await createServer({
@@ -28,15 +27,12 @@ before(async () => {
   ({ ItemDetailsContent } = await server.ssrLoadModule(
     "/src/features/inventory/index.ts",
   ));
-  ({ default: App } = await server.ssrLoadModule("/src/app/App.tsx"));
-  ({ DemoInventoryProvider } = await server.ssrLoadModule(
-    "/src/demo/DemoInventoryProvider.tsx",
-  ));
+  ({ LiveApp } = await server.ssrLoadModule("/src/app/LiveApp.tsx"));
   ({ WarehousesPage } = await server.ssrLoadModule(
     "/src/features/warehouses/index.ts",
   ));
-  ({ demoItems, demoWarehouses } = await server.ssrLoadModule(
-    "/src/demo/fixtures.ts",
+  ({ fixtureItems, fixtureWarehouses } = await server.ssrLoadModule(
+    "/tests/fixtures/inventoryViews.ts",
   ));
 });
 
@@ -50,9 +46,7 @@ test("development transforms the browser entry and React modules with Fast Refre
   for (const url of [
     "/src/main.tsx",
     "/src/app/LiveApp.tsx",
-    "/src/demo/main.tsx",
-    "/src/app/App.tsx",
-    "/src/features/inventory/InventoryPageContainer.tsx",
+    "/src/features/inventory/InventorySearchResults.tsx",
   ]) {
     const result = await server.transformRequest(url);
     assert.ok(result?.code, `No development JavaScript returned for ${url}`);
@@ -80,8 +74,8 @@ const error = {
 
 test("inventory retains every location, precise values, missing metadata, and unknown warehouse IDs", () => {
   const html = render(InventoryPage, {
-    items: demoItems,
-    warehouses: demoWarehouses,
+    items: fixtureItems,
+    warehouses: fixtureWarehouses,
   });
   assert.equal((html.match(/role="rowheader"/g) ?? []).length, 4);
   assert.equal((html.match(/Quantity: /g) ?? []).length, 7);
@@ -114,14 +108,14 @@ test("initial loading and errors do not present unavailable collections as zero 
     { kind: "loading", label: "Loading records", variant: "list" },
     error,
   ]) {
-    const inventory = render(InventoryPage, { items: demoItems, status });
+    const inventory = render(InventoryPage, { items: fixtureItems, status });
     assert.match(inventory, /<dt>Item records<\/dt><dd>Unavailable<\/dd>/);
     assert.doesNotMatch(
       inventory,
       /0 item records|Cordless Drill|No items yet/,
     );
     const warehouses = render(WarehousesPage, {
-      warehouses: demoWarehouses,
+      warehouses: fixtureWarehouses,
       status,
     });
     assert.doesNotMatch(
@@ -139,13 +133,13 @@ test("initial loading and errors do not present unavailable collections as zero 
 });
 
 test("partial data keeps inventory locations and warehouse metadata without invented counts", () => {
-  const inventory = render(InventoryPage, { items: demoItems });
+  const inventory = render(InventoryPage, { items: fixtureItems });
   assert.equal((inventory.match(/Quantity: /g) ?? []).length, 7);
   assert.match(inventory, /<dt>Warehouses<\/dt><dd>Unavailable<\/dd>/);
   assert.match(inventory, /Warehouse names unavailable/);
   assert.doesNotMatch(inventory, /Warehouse ID/);
   assert.match(inventory, /Warehouse name unavailable/);
-  const warehouses = render(WarehousesPage, { warehouses: demoWarehouses });
+  const warehouses = render(WarehousesPage, { warehouses: fixtureWarehouses });
   assert.match(warehouses, /Main Warehouse/);
   assert.match(warehouses, /Helsinki/);
   assert.match(warehouses, /Inventory counts unavailable/);
@@ -161,13 +155,13 @@ test("stale errors retain readable records and their timestamp while disabling a
   const fetchedAt = Date.UTC(2026, 9, 16, 9, 30);
   const status = { ...error, stale: true, fetchedAt, retrying: true };
   const inventory = render(InventoryPage, {
-    items: demoItems,
-    warehouses: demoWarehouses,
+    items: fixtureItems,
+    warehouses: fixtureWarehouses,
     status,
   });
   const warehouses = render(WarehousesPage, {
-    warehouses: demoWarehouses,
-    items: demoItems,
+    warehouses: fixtureWarehouses,
+    items: fixtureItems,
     status,
   });
   for (const html of [inventory, warehouses]) {
@@ -182,15 +176,15 @@ test("stale errors retain readable records and their timestamp while disabling a
 
 test("record links appear only for destinations explicitly supplied by the parent", () => {
   const inventory = render(InventoryPage, {
-    items: demoItems,
-    warehouses: demoWarehouses,
+    items: fixtureItems,
+    warehouses: fixtureWarehouses,
     getItemHref: (id) => (id === "123" ? "/items/123" : undefined),
   });
   assert.equal((inventory.match(/href=/g) ?? []).length, 1);
   assert.match(inventory, /href="\/items\/123"/);
   const warehouses = render(WarehousesPage, {
-    warehouses: demoWarehouses,
-    items: demoItems,
+    warehouses: fixtureWarehouses,
+    items: fixtureItems,
     getWarehouseHref: (id) => (id === "1" ? "/warehouses/1" : undefined),
   });
   assert.equal((warehouses.match(/href=/g) ?? []).length, 1);
@@ -224,7 +218,7 @@ const detail = (item, extra = {}) =>
   render(ItemDetailsContent, {
     itemId: item.id,
     state: { kind: "ready", item },
-    warehouses: demoWarehouses,
+    warehouses: fixtureWarehouses,
     presentation: "page",
     titleId: "detail-title",
     onClose() {},
@@ -232,7 +226,7 @@ const detail = (item, extra = {}) =>
   });
 
 test("details show every location and supported metadata without currency or supplier assumptions", () => {
-  const html = detail(demoItems[0]);
+  const html = detail(fixtureItems[0]);
   assert.match(html, /<h1 id="detail-title"[^>]*>Cordless Drill<\/h1>/);
   assert.match(html, /All storage locations/);
   assert.equal((html.match(/Quantity: /g) ?? []).length, 3);
@@ -248,12 +242,12 @@ test("details show every location and supported metadata without currency or sup
   assert.match(html, /href="\/items"/);
   assert.match(html, /Editing and deletion are not available yet/);
   assert.doesNotMatch(html, /Supplier|€|\$/);
-  assert.match(detail(demoItems[1]), /0\.0001234567890123456789/);
-  assert.match(detail(demoItems[1]), /Quantity: -1\.25 kg/);
+  assert.match(detail(fixtureItems[1]), /0\.0001234567890123456789/);
+  assert.match(detail(fixtureItems[1]), /Quantity: -1\.25 kg/);
 });
 
 test("details explain locationless items, null metadata, zero price and unknown warehouses", () => {
-  const empty = detail(demoItems[2]);
+  const empty = detail(fixtureItems[2]);
   assert.match(empty, /No storage locations recorded/);
   assert.match(empty, /No photograph available for Service kit/);
   for (const field of [
@@ -266,18 +260,18 @@ test("details explain locationless items, null metadata, zero price and unknown 
   ]) {
     assert.ok(empty.includes(`<dt>${field}</dt><dd>Not set</dd>`), field);
   }
-  const unknown = detail(demoItems[3]);
+  const unknown = detail(fixtureItems[3]);
   assert.doesNotMatch(unknown, /Warehouse ID/);
   assert.equal((unknown.match(/Warehouse name unavailable/g) ?? []).length, 2);
   assert.match(unknown, /<dt>Price<\/dt><dd>0<\/dd>/);
-  const partial = detail(demoItems[0], { warehouses: undefined });
+  const partial = detail(fixtureItems[0], { warehouses: undefined });
   assert.equal((partial.match(/Quantity: /g) ?? []).length, 3);
   assert.match(partial, /Warehouse names unavailable/);
   assert.doesNotMatch(partial, /Main Warehouse/);
 });
 
 test("dialog detail content uses its own labeled heading and identical complete records", () => {
-  const html = detail(demoItems[0], { presentation: "dialog" });
+  const html = detail(fixtureItems[0], { presentation: "dialog" });
   assert.match(html, /<h2 id="detail-title"[^>]*>Cordless Drill/);
   assert.match(html, />Close<\/button>/);
   assert.match(html, /aria-label="Item details content" tabindex="0"/);
@@ -290,7 +284,7 @@ test("detail loading, missing and failure are distinct and do not show record me
     { kind: "missing" },
     { kind: "error", failure, onRetry() {}, retrying: false },
   ]) {
-    const html = detail(demoItems[0], { state });
+    const html = detail(fixtureItems[0], { state });
     assert.doesNotMatch(
       html,
       /Cordless Drill|<dt>Barcode|All storage locations/,
@@ -312,12 +306,12 @@ test("unsupported photograph paths produce placeholders without image requests",
     "file:///image.jpg",
     "/\\other.example/photo.jpg",
   ]) {
-    const html = detail({ ...demoItems[0], photographPath });
+    const html = detail({ ...fixtureItems[0], photographPath });
     assert.doesNotMatch(html, /<img/);
     assert.match(html, /No photograph available for Cordless Drill/);
   }
   assert.match(
-    detail(demoItems[0]),
+    detail(fixtureItems[0]),
     /<img[^>]*src="\/images\/123.jpg"[^>]*alt="Cordless Drill"/,
   );
 });
@@ -325,7 +319,7 @@ test("unsupported photograph paths produce placeholders without image requests",
 test("direct item details and forms render over collections without trusting supplied origins", () => {
   const renderRoute = (pathname) => {
     const router = createMemoryRouter(
-      [{ path: "*", element: createElement(App) }],
+      [{ path: "*", element: createElement(LiveApp) }],
       {
         initialEntries: [
           {
@@ -347,50 +341,26 @@ test("direct item details and forms render over collections without trusting sup
       createElement(
         QueryClientProvider,
         { client },
-        createElement(
-          DemoInventoryProvider,
-          {
-            initialData: {
-              items: [
-                {
-                  ...demoItems[0],
-                  name: "Current name",
-                  manufacturerId: "1",
-                  deviceTypeId: "2",
-                },
-              ],
-              warehouses: demoWarehouses,
-            },
-          },
-          createElement(RouterProvider, { router }),
-        ),
+        createElement(RouterProvider, { router }),
       ),
     );
     router.dispose();
     client.clear();
     return html;
   };
-  const html = renderRoute("/items/123");
-  assert.match(html, /Current name/);
-  assert.match(html, /<dialog[^>]*aria-label="Current name"/);
-  assert.match(html, /<dt>Device type<\/dt><dd>Example device type<\/dd>/);
-  assert.match(html, /<dt>Manufacturer<\/dt><dd>Example manufacturer<\/dd>/);
-  assert.doesNotMatch(html, /Cordless Drill|https:\/\/other\.example/);
-  for (const [pathname, title, collection] of [
-    ["/items/123", "Current name", "All items"],
-    ["/items/123/edit", "Edit item", "All items"],
-    ["/items/new", "Add item", "All items"],
-    ["/items/999", "Item no longer exists", "All items"],
-    ["/items/999/edit", "Item not found for editing", "All items"],
-    ["/warehouses/new", "Add warehouse", "Warehouses"],
-    ["/warehouses/1/edit", "Edit warehouse", "Warehouses"],
+  for (const [path, collection] of [
+    ["/items/123", "All items"],
+    ["/items/123/edit", "All items"],
+    ["/items/new", "All items"],
+    ["/warehouses/new", "Warehouses"],
+    ["/warehouses/1/edit", "Warehouses"],
   ]) {
-    const routeHtml = renderRoute(pathname);
-    assert.equal((routeHtml.match(/<dialog/g) ?? []).length, 1, pathname);
-    assert.match(routeHtml, new RegExp(`<dialog[^>]*aria-label="${title}"`));
-    assert.match(routeHtml, new RegExp(`<h1[^>]*>${collection}</h1>`));
+    const html = renderRoute(path);
+    assert.equal((html.match(/<dialog/g) ?? []).length, 1, path);
+    assert.match(html, new RegExp("<h1[^>]*>" + collection + "</h1>"));
+    assert.doesNotMatch(html, /https:\/\/other\.example/);
   }
-  assert.match(renderRoute("/items/invalid"), /Invalid Item ID/);
+  assert.match(renderRoute("/items/invalid"), /Invalid link/);
   assert.doesNotMatch(renderRoute("/items/invalid/edit"), /<dialog/);
 });
 
@@ -414,12 +384,12 @@ const searchPresentation = (changes = {}) => ({
 
 test("search results retain global counts while displaying only matching locations and full-detail links", () => {
   const html = render(InventoryPage, {
-    items: [demoItems[0], demoItems[1]].map((item) => ({
+    items: [fixtureItems[0], fixtureItems[1]].map((item) => ({
       ...item,
       locations: [item.locations[0]],
     })),
-    allItems: demoItems,
-    warehouses: demoWarehouses,
+    allItems: fixtureItems,
+    warehouses: fixtureWarehouses,
     search: searchPresentation(),
     getItemHref: (id) => `/items/${id}`,
   });
@@ -440,8 +410,8 @@ test("search results retain global counts while displaying only matching locatio
 test("no-results feedback preserves controls, criteria, zero counts, sort and a recovery action", () => {
   const html = render(InventoryPage, {
     items: [],
-    allItems: demoItems,
-    warehouses: demoWarehouses,
+    allItems: fixtureItems,
+    warehouses: fixtureWarehouses,
     search: searchPresentation({
       query: "<missing & barcode>",
       filters: [{ label: "Shelf bay", value: "03" }],
@@ -461,8 +431,8 @@ test("no-results feedback preserves controls, criteria, zero counts, sort and a 
 test("filters-only and warehouse no-results feedback explain scope and provide a scope-preserving reset", () => {
   const html = render(InventoryPage, {
     items: [],
-    allItems: demoItems,
-    warehouses: demoWarehouses,
+    allItems: fixtureItems,
+    warehouses: fixtureWarehouses,
     search: searchPresentation({
       query: "",
       filters: [{ label: "Shelf row", value: "Z" }],
@@ -498,9 +468,9 @@ test("search loading and initial failure keep criteria but suppress old results 
     error,
   ]) {
     const html = render(InventoryPage, {
-      items: demoItems,
-      allItems: demoItems,
-      warehouses: demoWarehouses,
+      items: fixtureItems,
+      allItems: fixtureItems,
+      warehouses: fixtureWarehouses,
       search: searchPresentation(),
       status,
     });
@@ -517,9 +487,9 @@ test("search loading and initial failure keep criteria but suppress old results 
 test("stale search results label old counts, and stale empty snapshots never claim a completed no-match", () => {
   const status = { ...error, stale: true, fetchedAt: Date.UTC(2026, 9, 28, 8) };
   const populated = render(InventoryPage, {
-    items: [demoItems[0]],
-    allItems: demoItems,
-    warehouses: demoWarehouses,
+    items: [fixtureItems[0]],
+    allItems: fixtureItems,
+    warehouses: fixtureWarehouses,
     search: searchPresentation(),
     status,
   });
@@ -531,8 +501,8 @@ test("stale search results label old counts, and stale empty snapshots never cla
   assert.match(populated, /Cordless Drill/);
   const empty = render(InventoryPage, {
     items: [],
-    allItems: demoItems,
-    warehouses: demoWarehouses,
+    allItems: fixtureItems,
+    warehouses: fixtureWarehouses,
     search: searchPresentation(),
     status,
   });

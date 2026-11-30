@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import { useInventoryQueryState } from "./useInventoryQueryState";
 
-/** Demo drafts submit locally; live URL input commits to a request key after 300 ms. */
-export function useInventorySearch(fixedWarehouseId?: string, live = false) {
+/** Commit URL search criteria after 300 ms or immediately on submission. */
+export function useInventorySearch(fixedWarehouseId?: string) {
   const {
     q,
     searchMode,
@@ -16,12 +16,6 @@ export function useInventorySearch(fixedWarehouseId?: string, live = false) {
   } = useInventoryQueryState(fixedWarehouseId);
   const location = useLocation();
   const navigationType = useNavigationType();
-  const [keyword, setKeyword] = useState(q);
-  const [syncedQ, setSyncedQ] = useState(q);
-  if (q !== syncedQ) {
-    setKeyword(q);
-    setSyncedQ(q);
-  }
 
   const term = q.trim();
   const requestMode = term ? searchMode : "all";
@@ -33,7 +27,7 @@ export function useInventorySearch(fixedWarehouseId?: string, live = false) {
   const [typed, setTyped] = useState<string | null>(null);
 
   // History restores its saved criteria immediately; clearing observes the list key.
-  if (live && routeKey !== location.key) {
+  if (routeKey !== location.key) {
     setRouteKey(location.key);
     const restoredFromHistory = navigationType === "POP" && typed !== q;
     // Typing is no longer in flight once history has been restored.
@@ -42,7 +36,7 @@ export function useInventorySearch(fixedWarehouseId?: string, live = false) {
       setCommitted({ query: term, mode: requestMode });
   }
   const isSearchPending =
-    live && (committed.query !== term || committed.mode !== requestMode);
+    committed.query !== term || committed.mode !== requestMode;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!isSearchPending) return;
@@ -56,10 +50,8 @@ export function useInventorySearch(fixedWarehouseId?: string, live = false) {
   }, [isSearchPending, term, requestMode]);
 
   function changeKeyword(value: string) {
-    if (live) {
-      setTyped(value);
-      update({ q: value }, true);
-    } else setKeyword(value);
+    setTyped(value);
+    update({ q: value }, true);
   }
 
   const clearedLocations = {
@@ -69,16 +61,15 @@ export function useInventorySearch(fixedWarehouseId?: string, live = false) {
     shelfLocation: null,
   };
   function handleClearAll() {
-    setKeyword("");
     update({ ...clearedLocations, q: "", searchMode: "all" });
   }
 
   return {
-    keyword: live ? q : keyword,
+    keyword: q,
     query: q,
     mode: searchMode,
-    committedQuery: live ? committed.query : q,
-    committedMode: live ? committed.mode : searchMode,
+    committedQuery: committed.query,
+    committedMode: committed.mode,
     isSearchPending,
     warehouseId,
     shelfRow,
@@ -95,18 +86,13 @@ export function useInventorySearch(fixedWarehouseId?: string, live = false) {
     setShelfLocation: (value: string | null) =>
       update({ shelfLocation: value }),
     setSort: (value: typeof sort) => update({ sort: value }),
-    setMode: (value: typeof searchMode) => update({ searchMode: value }, live),
+    setMode: (value: typeof searchMode) => update({ searchMode: value }, true),
     handleCommit: () => {
-      if (live) {
-        if (timer.current !== null) clearTimeout(timer.current);
-        setCommitted({ query: term, mode: requestMode });
-      } else update({ q: keyword, searchMode });
+      if (timer.current !== null) clearTimeout(timer.current);
+      setCommitted({ query: term, mode: requestMode });
     },
     handleClearInput: () => changeKeyword(""),
-    handleClearSearch: () => {
-      setKeyword("");
-      update({ q: "" });
-    },
+    handleClearSearch: () => update({ q: "" }),
     // Dedicated warehouse pages also clear search (DESIGN 8.5). All-items
     // Clear filters retains search/mode; both retain view and sorting.
     handleClearFilters: () => {

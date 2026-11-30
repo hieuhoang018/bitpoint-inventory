@@ -13,7 +13,7 @@ afterEach(() => {
 function setup(entries = ["/items"]) {
   return renderHook(
     () => ({
-      search: useInventorySearch(undefined, true),
+      search: useInventorySearch(),
       location: useLocation(),
       navigate: useNavigate(),
     }),

@@ -3,13 +3,13 @@ import type {
   LocationView,
   WarehouseView,
 } from "../../src/shared/model/views.ts";
-import { demoItems, demoWarehouses } from "../../src/demo/fixtures.ts";
+import { fixtureItems, fixtureWarehouses } from "./inventoryViews.ts";
 
 export const largeWarehouseId = "9007199254740993";
 
 export const filterWarehouses: readonly WarehouseView[] = Object.freeze(
   [
-    ...demoWarehouses,
+    ...fixtureWarehouses,
     {
       id: largeWarehouseId,
       name: "Exact Warehouse",
@@ -60,9 +60,9 @@ const additionalLocations: readonly Omit<
   },
 ];
 
-/** Extend the maintained demo data without changing its normal screens/counts. */
+/** Additional records for location filter edge cases. */
 export const filterItems: readonly ItemView[] = Object.freeze(
-  demoItems.map((item, index) => {
+  fixtureItems.map((item, index) => {
     const locations =
       index === 0
         ? [

@@ -18,11 +18,13 @@ import {
   within,
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import App from "../../src/app/App";
-import { DemoInventoryProvider } from "../../src/demo/DemoInventoryProvider";
+import { LiveApp } from "../../src/app/LiveApp";
+import { installFixtureAdapter } from "../fixtures/apiAdapter";
+import { fixtureItems, fixtureWarehouses } from "../fixtures/inventoryViews";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 let queryClient: QueryClient;
+let restoreAdapter: () => void;
 
 // jsdom has no native dialog implementation; native focus/Escape require separate
 // browser acceptance. These shims expose modal content for route assertions.
@@ -45,6 +47,7 @@ afterAll(() => {
   Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
 });
 beforeEach(() => {
+  restoreAdapter = installFixtureAdapter();
   queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -57,19 +60,59 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   queryClient.clear();
+  restoreAdapter();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 function setup(entry: string) {
-  const router = createMemoryRouter([{ path: "*", element: <App /> }], {
+  const items = fixtureItems.map((item) => ({
+    ...item,
+    serialNumber: null,
+    locations: item.locations.map((location, index) => ({
+      ...location,
+      id: String(index + 1),
+    })),
+  }));
+  const warehouses = fixtureWarehouses.map(
+    ({ id, name, location, reportedItemCount }) => ({
+      id,
+      name,
+      location,
+      itemCount: reportedItemCount,
+    }),
+  );
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    const url = new URL(path, "http://test");
+    switch (url.pathname) {
+      case "/api/items": {
+        const name = url.searchParams.get("searchByName") ?? "";
+        return Response.json(items.filter((item) => item.name.includes(name)));
+      }
+      case "/api/items/123":
+        if (init.method === "PATCH") {
+          items[0].name = JSON.parse(String(init.body)).name;
+          return Response.json({ message: "Saved." });
+        }
+        return Response.json(items[0]);
+      case "/api/warehouses":
+        return Response.json(warehouses);
+      case "/api/warehouses/1":
+        return Response.json(warehouses[0]);
+      case "/api/manufacturers":
+      case "/api/device-types":
+        return Response.json([]);
+      default:
+        return new Response(null, { status: 404 });
+    }
+  });
+  const router = createMemoryRouter([{ path: "*", element: <LiveApp /> }], {
     initialEntries: [entry],
   });
 
   render(
     <QueryClientProvider client={queryClient}>
-      <DemoInventoryProvider>
-        <RouterProvider router={router} />
-      </DemoInventoryProvider>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 
@@ -83,7 +126,7 @@ describe("all-items and detail filter journeys", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "All items",
     );
-    expect(screen.getByText("No matching items")).toBeTruthy();
+    expect(await screen.findByText("No matching items")).toBeTruthy();
     const warehouse = screen.getByLabelText("Warehouse") as HTMLSelectElement;
     expect(warehouse.disabled).toBe(false);
     expect(warehouse.value).toBe("value:1");
@@ -124,7 +167,7 @@ describe("all-items and detail filter journeys", () => {
     );
     const origin =
       router.state.location.pathname + router.state.location.search;
-    const link = screen.getByRole("link", {
+    const link = await screen.findByRole("link", {
       name: "View all locations for Cordless Drill",
     });
     fireEvent.click(link);
@@ -151,6 +194,7 @@ describe("all-items and detail filter journeys", () => {
 
   it("keeps filter focus on query navigation and projects zero quantities correctly", async () => {
     const router = setup("/items?warehouseId=1&shelfRow=A");
+    await screen.findByRole("table");
     const bay = screen.getByLabelText("Shelf bay") as HTMLSelectElement;
     bay.focus();
     fireEvent.change(bay, { target: { value: "value:3" } });
@@ -167,16 +211,21 @@ describe("all-items and detail filter journeys", () => {
     expect(
       screen.queryByRole("link", { name: /Browse inventory in/ }),
     ).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "Edit Main Warehouse" }));
-    const editDialog = await screen.findByRole("dialog", {
+    fireEvent.click(
+      await screen.findByRole("link", { name: "Edit Main Warehouse" }),
+    );
+    await screen.findByLabelText("Warehouse name (required)");
+    const editDialog = screen.getByRole("dialog", {
       name: "Edit warehouse",
     });
     expect(router.state.location.pathname).toBe("/warehouses/1/edit");
-    fireEvent.click(within(editDialog).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(
+      await within(editDialog).findByRole("button", { name: "Cancel" }),
+    );
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/warehouses"),
     );
-    fireEvent.click(screen.getByRole("link", { name: "+ Add warehouse" }));
+    fireEvent.click(screen.getByRole("link", { name: "Add warehouse" }));
     const createDialog = await screen.findByRole("dialog", {
       name: "Add warehouse",
     });
@@ -210,16 +259,19 @@ describe("all-items and detail filter journeys", () => {
       "/items?warehouseId=1&q=Drill&searchMode=name&shelfBay=03",
     );
     fireEvent.click(
-      screen.getByRole("link", { name: "View details for Cordless Drill" }),
+      await screen.findByRole("link", {
+        name: "View details for Cordless Drill",
+      }),
     );
     const detail = await screen.findByRole("dialog", {
       name: "Cordless Drill",
     });
     fireEvent.click(within(detail).getByRole("link", { name: "Edit item" }));
-    const edit = await screen.findByRole("dialog", {
+    const nameInput = await screen.findByLabelText("Item name (required)");
+    const edit = screen.getByRole("dialog", {
       name: "Edit item",
     });
-    fireEvent.change(within(edit).getByLabelText("Item name (required)"), {
+    fireEvent.change(nameInput, {
       target: { value: "Renamed tool" },
     });
     fireEvent.click(within(edit).getByRole("button", { name: "Save changes" }));

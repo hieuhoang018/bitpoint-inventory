@@ -121,7 +121,7 @@ test("required, decimal, duplicate and missing-reference issues identify registe
   );
 });
 
-test("demo creation retains precise quantities while numeric serialization rejects rounding", () => {
+test("the create form retains precise quantities while numeric serialization rejects rounding", () => {
   const precise = {
     ...draft,
     locations: [{ ...draft.locations[0], quantity: "0.1234567890123456789" }],

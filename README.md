@@ -14,16 +14,13 @@
 
 ```sh
 npm install   # installs dependencies for both frontend and backend
-npm run dev -w frontend
+npm run dev
 ```
 
-Open http://localhost:5173. The current Sprint 1 demo runs without the backend:
-`/` redirects to `/items`, and `/warehouses` shows the warehouse collection.
-The pages share typed in-memory demo data. Reloading restores the fixtures;
-inventory is not saved in browser storage or sent to an API.
-
-Use `/screens.html` on the development server to review populated, empty,
-loading, error/Retry, partial-data, and stale-data presentations.
+Open http://localhost:5173 to use the live inventory. The app opens at
+`/items` and reads items and warehouses through the backend API. Configure the
+backend database and set `PORT=3001` in its development environment to match
+the frontend’s Vite proxy. See the [backend setup](backend/README.md).
 
 ```sh
 npm test -w frontend
@@ -31,7 +28,4 @@ npm run typecheck -w frontend
 npm run build -w frontend
 ```
 
-For backend development, `npm run dev -w backend` starts the API on port 3000;
-`npm run dev` starts both workspaces together. Live inventory integration remains
-later work. See the [frontend README](frontend/README.md) and the
-[Sprint 1 handoff](docs/frontend/S1-06-screens-part-2.md).
+See the [frontend README](frontend/README.md) for the live routes and development workflow.

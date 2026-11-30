@@ -3,7 +3,7 @@ import type { MouseEvent } from "react";
 import type { WarehousesQuery } from "@/features/warehouses/useWarehouses";
 import { warehouseQueryStatus } from "@/features/warehouses/lib/warehouseQueryStatus";
 import { StatusPanel, type StatusPanelProps } from "@/shared/ui";
-import { InventorySearchResults } from "./InventoryPageContainer";
+import { InventorySearchResults } from "./InventorySearchResults";
 import { useInventorySearch } from "./hooks/useInventorySearch";
 import {
   useInventoryItems,
@@ -29,7 +29,7 @@ export function LiveInventoryPage({
   readonly items: InventoryItemsQuery;
   readonly warehouses: WarehousesQuery;
 }) {
-  const search = useInventorySearch(undefined, true);
+  const search = useInventorySearch();
   const results = useInventoryItems(
     search.committedMode,
     search.committedQuery,
@@ -63,7 +63,6 @@ export function LiveInventoryPage({
       )}
       <section aria-label="Items data">
         <InventorySearchResults
-          live
           searchState={search}
           items={results.data ?? []}
           allItems={collection.data ?? null}

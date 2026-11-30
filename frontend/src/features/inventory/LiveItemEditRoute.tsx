@@ -185,7 +185,6 @@ function EditReady({
   });
   return (
     <ItemEditForm
-      live
       overlay
       item={baseline}
       warehouses={warehouses}

@@ -57,7 +57,6 @@ export function ItemCreateModal({
   catalogFeedback,
   onCreateReference,
   onFindReference,
-  live = false,
   onReview,
   contextWarehouseId,
   createWarehouseHref,
@@ -75,7 +74,6 @@ export function ItemCreateModal({
   ) => Promise<string>;
   readonly catalogs?: ItemCatalogs;
   readonly catalogFeedback?: ReactNode;
-  readonly live?: boolean;
   readonly onReview?: () => void;
   readonly warehouses: readonly WarehouseView[];
   readonly items: readonly ItemView[];
@@ -190,12 +188,10 @@ export function ItemCreateModal({
             setPending(true);
             setSaveError("");
             try {
-              if (live)
-                await onSave(
-                  values,
-                  photos.uploads.map((upload) => upload.file),
-                );
-              else await onSave(values);
+              await onSave(
+                values,
+                photos.uploads.map((upload) => upload.file),
+              );
             } catch (error) {
               saving.current = false;
               const unknown =
@@ -526,18 +522,11 @@ export function ItemCreateModal({
               warehouses keeps your entered coordinates for review.
             </p>
           </fieldset>
-          {live ? (
-            <PhotoEditor
-              value={photos}
-              onChange={setPhotos}
-              disabled={locked}
-            />
-          ) : (
-            <p className="form-hint">
-              Photograph upload is not available. Demo data — changes reset on
-              reload.
-            </p>
-          )}
+          <PhotoEditor
+            value={photos}
+            onChange={setPhotos}
+            disabled={locked}
+          />
           <ErrorSummary issues={issues} />
           {saveError && (
             <p className="form-error-summary" role="alert">
