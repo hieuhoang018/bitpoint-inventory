@@ -10,12 +10,11 @@ import {
 } from "../../src/shared/utils/schemas/shared.schema.ts";
 import { itemEditValues } from "../../src/features/inventory/lib/itemEditValues.ts";
 
-test("edits omit unchanged scalars and every read-only field", () => {
+test("edits omit unchanged scalars and read-only fields", () => {
   const baseline = demoItems[0];
   const draft = {
     ...itemEditValues(baseline),
     name: "  Updated drill  ",
-    nicknames: ["injected"],
     locations: [],
     photographPath: "/new.png",
     id: "another",
@@ -24,6 +23,64 @@ test("edits omit unchanged scalars and every read-only field", () => {
     name: "Updated drill",
   });
   assert.deepEqual(buildItemPatch(draft, baseline), { name: "Updated drill" });
+});
+
+test("edits nicknames by trimming entries and allows clearing them", () => {
+  const baseline = demoItems[0];
+  const draft = {
+    ...itemEditValues(baseline),
+    nicknames: [{ value: "  Impact driver  " }, { value: "   " }],
+  };
+
+  assert.deepEqual(buildItemChanges(draft, baseline), {
+    nicknames: ["Impact driver"],
+  });
+  assert.deepEqual(buildItemPatch(draft, baseline), {
+    nicknames: ["Impact driver"],
+  });
+  assert.deepEqual(
+    buildItemPatch({ ...itemEditValues(baseline), nicknames: [] }, baseline),
+    { nicknames: [] },
+  );
+});
+
+test("edits ID-less multi-location demo items without treating stored locations as new", () => {
+  const originalLocation = demoItems[0].locations[0];
+  const baseline = {
+    ...demoItems[0],
+    locations: [
+      originalLocation,
+      { ...originalLocation, key: "second-location" },
+    ],
+  };
+  const draft = { ...itemEditValues(baseline), name: "Updated drill" };
+
+  assert.equal(itemEditSchema(baseline.price, baseline).safeParse(draft).success, true);
+  assert.deepEqual(buildItemChanges(draft, baseline), {
+    name: "Updated drill",
+  });
+
+  const newLocation = {
+    locationId: undefined,
+    warehouseId: "1",
+    shelfRow: "B",
+    shelfBay: "02",
+    shelfLocation: "03",
+    quantity: "1",
+  };
+  assert.equal(
+    itemEditSchema(baseline.price, baseline)
+      .safeParse({
+        ...itemEditValues(baseline),
+        locations: [
+          ...itemEditValues(baseline).locations,
+          newLocation,
+          newLocation,
+        ],
+      })
+      .success,
+    false,
+  );
 });
 
 test("normalized equivalent text and decimal drafts produce no patch", () => {
@@ -74,7 +131,11 @@ test("clearing optionals sends null while zero remains numeric zero", () => {
 });
 
 test("new identifiers remain text and duplicate barcodes/serials are allowed", () => {
-  const baseline = demoItems[2];
+  const baseline = {
+    ...demoItems[2],
+    manufacturerId: "1",
+    deviceTypeId: "2",
+  };
   assert.deepEqual(
     buildItemPatch(
       {
@@ -102,8 +163,9 @@ test("raw schema preserves drafts and reports errors at the registered scalar pa
     );
   const raw = { ...draft, name: "  Name  ", price: "2." };
   assert.deepEqual(itemEditSchema().parse(raw), raw);
+  assert.equal(itemEditSchema().safeParse({ ...raw, locations: [] }).success, true);
   assert.equal(
-    itemEditSchema().safeParse({ ...raw, locations: [] }).success,
+    itemEditSchema().safeParse({ ...raw, nicknames: [{ value: 3 }] }).success,
     false,
   );
 });

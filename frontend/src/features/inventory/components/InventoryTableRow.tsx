@@ -24,16 +24,27 @@ export function InventoryTableRow({
   otherLocationCount = 0,
   onOpenItem,
 }: InventoryTableRowProps) {
+  const photographPath = item.photographPath;
+  const itemHasImage = photographPath !== null && photographPath !== undefined;
+
   return (
     <tr role="row">
       <th scope="row" role="rowheader">
         <div className="inventory-table__item">
-          <span className="inventory-table__placeholder" aria-hidden="true">
-            ▦
-          </span>
+          {itemHasImage ? (
+            <img
+              className="inventory-table__image"
+              src={photographPath}
+              alt=""
+              loading="lazy"
+            />
+          ) : (
+            <span className="inventory-table__placeholder" aria-hidden="true">
+              ▦
+            </span>
+          )}
           <div>
             <span className="inventory-table__name">{item.name}</span>
-            <span className="inventory-table__metadata">Item ID {item.id}</span>
             {item.nicknames.length > 0 && (
               <span className="inventory-table__metadata">
                 {item.nicknames.join(" · ")}

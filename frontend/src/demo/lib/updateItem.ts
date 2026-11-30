@@ -33,6 +33,8 @@ export function updateItem(
       ? {}
       : { deviceTypeId: changes.deviceTypeId }),
     unit: changes.unit === undefined ? item.unit : changes.unit,
+    nicknames:
+      changes.nicknames === undefined ? item.nicknames : [...changes.nicknames],
   };
   if (
     updated.name === item.name &&
@@ -42,7 +44,8 @@ export function updateItem(
     updated.serialNumber === item.serialNumber &&
     updated.manufacturerId === item.manufacturerId &&
     updated.deviceTypeId === item.deviceTypeId &&
-    updated.unit === item.unit
+    updated.unit === item.unit &&
+    JSON.stringify(updated.nicknames) === JSON.stringify(item.nicknames)
   )
     return state;
 

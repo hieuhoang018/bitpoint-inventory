@@ -7,7 +7,7 @@ import { PhotoSaveError, saveItemPhotos } from "./lib/saveItemPhotos";
 import { emptyPhotoDraft, type PhotoDraft } from "./lib/itemPhotos";
 import { ApiRequestError } from "@/shared/api/errors";
 import type { ItemView, WarehouseView } from "@/shared/model";
-import type { ItemScalarChanges } from "@/shared/lib/buildItemChanges";
+import type { ItemChanges } from "@/shared/lib/buildItemChanges";
 import { FormModal } from "@/shared/ui/FormModal/FormModal";
 import { useFormExit } from "@/shared/ui/FormModal/useFormExit";
 import { ItemEditForm } from "./components/ItemEditForm";
@@ -146,7 +146,7 @@ function EditReady({
       changes,
       photos,
     }: {
-      changes: ItemScalarChanges;
+      changes: ItemChanges;
       photos: PhotoDraft;
     }) => {
       requireCurrentCatalogs(
@@ -163,7 +163,8 @@ function EditReady({
         await saveItemPhotos(item.id, patch, photos, baseline.images ?? []);
       } catch (error) {
         if (error instanceof PhotoSaveError && error.fieldsSaved) {
-          setBaseline((current) => ({ ...current, ...changes }));
+          const { locations: _locationChanges, ...scalarChanges } = changes;
+          setBaseline((current) => ({ ...current, ...scalarChanges }));
           void client.invalidateQueries({ queryKey: ["items"] });
         }
         throw error;

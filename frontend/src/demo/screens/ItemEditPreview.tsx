@@ -80,7 +80,8 @@ export function ItemEditPreview({ example }: { readonly example: string }) {
         }
         onSave={async (changes) => {
           if (example === "rejected") throw new Error("Preview rejection");
-          setItem({ ...item, ...changes });
+          const { locations: _locationChanges, ...scalarChanges } = changes;
+          setItem({ ...item, ...scalarChanges });
         }}
         onSaved={() => setSaved(true)}
         onClose={() => navigate("/items")}

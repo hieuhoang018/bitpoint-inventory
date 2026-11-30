@@ -27,11 +27,11 @@ export type ItemScalarValues = Pick<
   | "unit"
   | "manufacturerId"
   | "deviceTypeId"
+  | "nicknames"
 >;
 export type ItemScalarChanges = Partial<ItemScalarValues>;
 export type NewDemoLocation = Omit<LocationView, "key" | "warehouseName">;
 export type NewDemoItem = ItemScalarValues & {
-  readonly nicknames: readonly string[];
   readonly locations: readonly NewDemoLocation[];
 };
 export type WarehouseValues = Pick<WarehouseView, "name" | "location">;

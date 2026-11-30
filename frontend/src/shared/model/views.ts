@@ -3,6 +3,8 @@ export type IdText = string;
 export type DecimalText = string;
 
 export interface LocationView {
+  /** Database location ID used when updating this stored position. */
+  readonly id?: IdText;
   /** JSON.stringify([itemId, warehouseId, shelfRow, shelfBay, shelfLocation]). */
   readonly key: string;
   readonly warehouseId: IdText;
