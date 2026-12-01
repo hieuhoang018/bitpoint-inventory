@@ -19,6 +19,7 @@ const coordinateSchema = z.union([
 ]);
 const nameSchema = z.string().refine((value) => value.trim().length > 0);
 const locationSchema = z.object({
+  id: inventoryIdSchema,
   warehouseId: inventoryIdSchema,
   shelfRow: z.string(),
   shelfBay: coordinateSchema,
@@ -91,6 +92,7 @@ export function toInventoryViews(
     ),
     locations: (item.locations ?? []).map((location) => ({
       ...location,
+      ...(location.id === undefined ? {} : { id: String(location.id) }),
       key: JSON.stringify([
         item.id,
         location.warehouseId,

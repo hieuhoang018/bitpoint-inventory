@@ -148,7 +148,7 @@ describe("API-01 live collections", () => {
     },
   );
 
-  it("enables live creation, disables deletion for an empty warehouse list and links to the preview", async () => {
+  it("enables live creation, disables deletion for an empty warehouse list", async () => {
     const fetchMock = vi.fn(async () => Response.json([]));
     vi.stubGlobal("fetch", fetchMock);
     const router = mountLive("/items");
@@ -157,11 +157,7 @@ describe("API-01 live collections", () => {
         .getByRole("link", { name: "Add item", exact: true })
         .getAttribute("href"),
     ).toBe("/items/new");
-    expect(
-      screen
-        .getByRole("link", { name: "Open demo preview" })
-        .getAttribute("href"),
-    ).toBe("/demo.html");
+    expect(screen.queryByRole("link", { name: /demo preview/i })).toBeNull();
     await act(async () => router.navigate("/warehouses"));
     expect(
       (
@@ -172,6 +168,20 @@ describe("API-01 live collections", () => {
     ).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it.each(["/demo.html", "/screens.html"])(
+    "shows page not found at %s",
+    (path) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => Response.json([])),
+      );
+      mountLive(path);
+      expect(
+        screen.getByRole("heading", { name: "Page not found" }),
+      ).toBeTruthy();
+    },
+  );
 
   it("keeps item transport cancellation independent of the warehouse query", async () => {
     const itemSignals: AbortSignal[] = [];

@@ -12,21 +12,24 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ItemView, WarehouseView } from "@/shared/model";
 import { ModalDialog } from "@/shared/ui";
 import {
   buildItemChanges,
-  type ItemScalarChanges,
+  type ItemChanges,
 } from "@/shared/lib/buildItemChanges";
 import {
   itemEditSchema,
   type ItemEditDraft,
 } from "@/shared/utils/schemas/item-edit.schema";
 import { itemEditValues } from "../lib/itemEditValues";
+import {
+  itemFieldPlaceholders,
+  referencePlaceholders,
+} from "../lib/itemFieldPlaceholders";
 import { useItemEditGuard } from "../hooks/useItemEditGuard";
-import { LocationList } from "./LocationList";
 import { Photograph } from "./Photograph";
 import "./ItemEditForm.css";
 import { ItemCatalogSelect } from "./ItemCatalogSelect";
@@ -52,21 +55,18 @@ export interface ItemEditFormProps {
   ) => Promise<string>;
   readonly catalogs?: ItemCatalogs;
   readonly catalogFeedback?: ReactNode;
-  readonly live?: boolean;
   readonly onReview?: () => void;
   readonly item: ItemView;
   readonly warehouses?: readonly WarehouseView[];
   readonly overlay: boolean;
   readonly onSave: (
-    changes: ItemScalarChanges,
+    changes: ItemChanges,
     photos?: PhotoDraft,
   ) => void | Promise<void>;
   readonly onCheckPhotos?: () => Promise<ItemView>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
   readonly onClose: () => void;
-  /** Presentation only until live mutation integration. */
-  readonly operation?: "pending" | "rejected" | "uncertain";
 }
 
 const fields = [
@@ -74,7 +74,7 @@ const fields = [
   { name: "barcode", label: "Barcode" },
   { name: "price", label: "Price" },
   { name: "serialNumber", label: "Serial number" },
-  { name: "unit", label: "Quantity unit" },
+  { name: "unit", label: "Unit" },
   { name: "description", label: "Description" },
   { name: "manufacturerId", label: "Manufacturer" },
   { name: "deviceTypeId", label: "Device type" },
@@ -87,7 +87,6 @@ export function ItemEditForm({
   catalogFeedback,
   onCreateReference,
   onFindReference,
-  live = false,
   onReview,
   onCheckPhotos,
   overlay,
@@ -95,7 +94,6 @@ export function ItemEditForm({
   onSaved,
   onCancel,
   onClose,
-  operation,
 }: ItemEditFormProps) {
   const [catalogDrafts, setCatalogDrafts] = useState<
     Record<string, ReferenceDraftState>
@@ -133,6 +131,8 @@ export function ItemEditForm({
     shouldFocusError: false,
   });
   const values = useWatch({ control });
+  const nicknameFields = useFieldArray({ control, name: "nicknames" });
+  const locationFields = useFieldArray({ control, name: "locations" });
   const [saveError, setSaveError] = useState<string | null>(null);
   const submitLock = useRef(false);
   const [pending, setPending] = useState(false);
@@ -143,13 +143,7 @@ export function ItemEditForm({
   const wasBlocked = useRef(false);
   const id = useId();
   const titleId = `${id}-title`;
-  const protectedOperation =
-    catalogBusy ||
-    pending ||
-    uncertain ||
-    isSubmitting ||
-    operation === "pending" ||
-    operation === "uncertain";
+  const protectedOperation = catalogBusy || pending || uncertain || isSubmitting;
   const { blocker, returnFocus, release } = useItemEditGuard(
     isDirty || catalogDirty || photosDirty,
     protectedOperation,
@@ -166,11 +160,6 @@ export function ItemEditForm({
     (validDraft.success
       ? Object.keys(buildItemChanges(validDraft.data, baseline)).length > 0
       : isDirty);
-  const failure =
-    saveError ??
-    (operation === "rejected"
-      ? "The change was rejected. Review the fields and try again."
-      : null);
 
   useLayoutEffect(() => {
     if (blocked) keepRef.current?.focus();
@@ -200,12 +189,12 @@ export function ItemEditForm({
         try {
           setPending(true);
           setSaveError(null);
-          if (live) await onSave(changes, photos);
-          else await onSave(changes);
+          await onSave(changes, photos);
         } catch (error) {
           if (error instanceof PhotoSaveError) {
             if (error.fieldsSaved) {
-              setBaseline((current) => ({ ...current, ...changes }));
+              const { locations: _locationChanges, ...scalarChanges } = changes;
+              setBaseline((current) => ({ ...current, ...scalarChanges }));
               reset(draft);
               setSavedFieldsMessage(error.savedMessage);
             }
@@ -305,9 +294,6 @@ export function ItemEditForm({
         aria-busy={protectedOperation || undefined}
       >
         <div className="item-edit__body">
-          {overlay && !live && (
-            <p className="text-muted">Demo data — changes reset on reload</p>
-          )}
           {stale && (
             <section className="item-edit__notice" role="status">
               <p>
@@ -393,6 +379,11 @@ export function ItemEditForm({
                             <ReferenceNameInput
                               label={`New ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
                               buttonLabel={`Add ${name === "manufacturerId" ? "manufacturer" : "device type"}`}
+                              placeholder={
+                                name === "manufacturerId"
+                                  ? referencePlaceholders.manufacturer
+                                  : referencePlaceholders.deviceType
+                              }
                               onStateChange={(state) =>
                                 setCatalogDrafts((previous) => ({
                                   ...previous,
@@ -431,6 +422,7 @@ export function ItemEditForm({
                           {...register(name)}
                           id={`${id}-${name}`}
                           rows={3}
+                          placeholder={itemFieldPlaceholders.description}
                           aria-invalid={!!error}
                           aria-describedby={
                             error ? `${id}-${name}-error` : undefined
@@ -443,6 +435,7 @@ export function ItemEditForm({
                           type="text"
                           required={name === "name"}
                           inputMode={name === "price" ? "decimal" : undefined}
+                          placeholder={itemFieldPlaceholders[name]}
                           aria-invalid={!!error}
                           aria-describedby={
                             [hintId, error ? `${id}-${name}-error` : null]
@@ -475,54 +468,138 @@ export function ItemEditForm({
                 })}
             </fieldset>
           ))}
-          <section className="item-edit__readonly">
-            <SectionHeading>Nicknames</SectionHeading>
+          <fieldset
+            className="item-edit__readonly item-edit__nicknames"
+            disabled={protectedOperation}
+          >
+            <legend>Other names &amp; nicknames</legend>
             <p className="text-muted">
-              Editing nicknames is not available yet.
+              Optional. Add one name per entry; commas can be part of a name.
             </p>
-            {baseline.nicknames.length ? (
-              <ul>
-                {baseline.nicknames.map((name) => (
-                  <li key={name}>{name}</li>
-                ))}
-              </ul>
-            ) : (
-              <p>Not set</p>
+            {nicknameFields.fields.length === 0 && (
+              <p className="text-muted">No nicknames set.</p>
             )}
-          </section>
-          <section className="item-edit__readonly item-edit__locations">
-            <SectionHeading>All storage locations</SectionHeading>
-            <p className="text-muted">
-              Editing storage locations and their quantities is not available
-              yet.
-            </p>
-            <LocationList
-              locations={baseline.locations}
-              unit={baseline.unit}
-              warehouses={warehouses ?? []}
-            />
-          </section>
-          {live ? (
-            <PhotoEditor
-              itemId={baseline.id}
-              saved={baseline.images ?? []}
-              revision={baseline.imageRevision}
-              value={photos}
-              onChange={setPhotos}
-              disabled={protectedOperation}
-            />
-          ) : (
-            <section className="item-edit__readonly">
-              <SectionHeading>Photograph</SectionHeading>
-              <p className="text-muted">
-                Uploading or removing photographs is not available yet.
-              </p>
-              <Photograph
-                path={baseline.photographPath}
-                itemName={baseline.name}
-              />
-            </section>
-          )}
+            {nicknameFields.fields.map((field, index) => (
+              <div className="form-nickname" key={field.id}>
+                <div className="item-edit__field">
+                  <label htmlFor={`${id}-nickname-${index}`}>
+                    Nickname {index + 1}
+                  </label>
+                  <input
+                    id={`${id}-nickname-${index}`}
+                    {...register(`nicknames.${index}.value`)}
+                    autoComplete="off"
+                  />
+                </div>
+                <button
+                  className="form-button"
+                  type="button"
+                  aria-label={`Remove nickname ${index + 1}`}
+                  onClick={() => {
+                    nicknameFields.remove(index);
+                    requestAnimationFrame(() =>
+                      document.getElementById(`${id}-add-nickname`)?.focus(),
+                    );
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            <button
+              id={`${id}-add-nickname`}
+              className="form-button"
+              type="button"
+              onClick={() => nicknameFields.append({ value: "" })}
+            >
+              + Add nickname
+            </button>
+          </fieldset>
+          <fieldset
+            className="item-edit__readonly item-edit__locations"
+            disabled={protectedOperation}
+          >
+            <legend>Storage locations</legend>
+            {locationFields.fields.length === 0 && (
+              <p className="text-muted">No storage locations assigned.</p>
+            )}
+            {locationFields.fields.map((field, index) => (
+              <section className="form-location" key={field.id}>
+                <h3>Location {index + 1}</h3>
+                <div className="item-edit__field">
+                  <label htmlFor={`${id}-warehouse-${index}`}>
+                    Warehouse
+                  </label>
+                  <select
+                    id={`${id}-warehouse-${index}`}
+                    {...register(`locations.${index}.warehouseId`)}
+                    required
+                  >
+                    <option value="">Choose a warehouse</option>
+                    {(warehouses ?? []).map((warehouse) => (
+                      <option key={warehouse.id} value={warehouse.id}>
+                        {warehouse.name} · {warehouse.location}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-grid">
+                  {(
+                    [
+                      ["shelfRow", "Shelf row"],
+                      ["shelfBay", "Shelf bay"],
+                      ["shelfLocation", "Position"],
+                      [
+                        "quantity",
+                        `Quantity${values.unit ? ` (${values.unit})` : ""}`,
+                      ],
+                    ] as const
+                  ).map(([name, label]) => (
+                    <div className="item-edit__field" key={name}>
+                      <label htmlFor={`${id}-${name}-${index}`}>
+                        {label}
+                      </label>
+                      <input
+                        id={`${id}-${name}-${index}`}
+                        {...register(`locations.${index}.${name}`)}
+                        required={name !== "quantity"}
+                        inputMode={
+                          name === "quantity" ? "decimal" : undefined
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ))}
+            <button
+              type="button"
+              className="form-button"
+              disabled={
+                !warehouses?.length ||
+                locationFields.fields.some((field) => !field.locationId)
+              }
+              onClick={() =>
+                locationFields.append({
+                  warehouseId: "",
+                  shelfRow: "",
+                  shelfBay: "",
+                  shelfLocation: "",
+                  quantity: "",
+                })
+              }
+            >
+              + Add location
+            </button>
+          </fieldset>
+          <PhotoEditor
+            itemId={baseline.id}
+            saved={baseline.images ?? []}
+            revision={baseline.imageRevision}
+            value={photos}
+            onChange={setPhotos}
+            disabled={protectedOperation}
+          />
           {errorFields.length > 0 && (
             <div
               ref={summaryRef}
@@ -550,9 +627,9 @@ export function ItemEditForm({
               </ul>
             </div>
           )}
-          {failure && (
+          {saveError && (
             <p className="item-edit__errors" role="alert">
-              {failure}
+              {saveError}
             </p>
           )}
           {photoUnknown && onCheckPhotos && (
@@ -658,7 +735,7 @@ export function ItemEditForm({
               Review inventory
             </button>
           )}
-          {(operation === "uncertain" || uncertain) && (
+          {uncertain && (
             <p className="item-edit__notice" role="status">
               The result could not be confirmed. Check the current record before
               retrying. Saving and leaving are unavailable until the outcome is
@@ -680,7 +757,7 @@ export function ItemEditForm({
               className="item-edit__primary"
               disabled={protectedOperation || !hasChanges}
             >
-              {pending || isSubmitting || operation === "pending"
+              {pending || isSubmitting
                 ? "Saving…"
                 : photoRetry &&
                     photosDirty &&
@@ -694,15 +771,13 @@ export function ItemEditForm({
             </button>
           </div>
           <p className="text-muted" role="status">
-            {isSubmitting || operation === "pending"
+            {isSubmitting
               ? "Saving item changes…"
-              : operation === "uncertain"
+              : uncertain
                 ? "Save outcome needs review."
                 : !hasChanges
                   ? "No changes to save."
-                  : live
-                    ? "Save changes to update this item on the server."
-                    : "Save changes to update this demo session."}
+                  : "Save changes to update this item on the server."}
           </p>
         </footer>
       </form>

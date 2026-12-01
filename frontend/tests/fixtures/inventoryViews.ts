@@ -2,7 +2,7 @@ import type { ItemView, LocationView, WarehouseView } from "@/shared/model";
 import { getWarehouseName } from "@/shared/lib/getWarehouseName";
 
 // Normalized display examples from fixtures/api; these are not live API responses.
-export const demoWarehouses: readonly WarehouseView[] = [
+export const fixtureWarehouses: readonly WarehouseView[] = [
   {
     id: "1",
     name: "Main Warehouse",
@@ -36,11 +36,11 @@ function fixtureLocation(
       location.shelfBay,
       location.shelfLocation,
     ]),
-    warehouseName: getWarehouseName(location.warehouseId, demoWarehouses),
+    warehouseName: getWarehouseName(location.warehouseId, fixtureWarehouses),
   };
 }
 
-export const demoItems: readonly ItemView[] = [
+export const fixtureItems: readonly ItemView[] = [
   {
     id: "123",
     name: "Cordless Drill",

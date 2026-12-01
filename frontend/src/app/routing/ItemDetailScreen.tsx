@@ -8,7 +8,6 @@ import { ItemView, WarehouseView } from "@/shared/model";
 type DetailView = "details" | "delete-confirmation";
 
 export interface ItemDetailScreenProps {
-  readonly live?: boolean;
   readonly canDelete?: boolean;
   readonly itemId: string;
   readonly state: ItemDetailState;
@@ -30,7 +29,6 @@ export interface ItemDetailScreenProps {
  * components and handlers.
  */
 export function ItemDetailScreen({
-  live = false,
   itemId,
   canDelete = true,
   state,
@@ -114,7 +112,6 @@ export function ItemDetailScreen({
   // Item details content that's used as part of returnal later
   const content = (
     <ItemDetailsContent
-      live={live}
       itemId={itemId}
       state={state}
       warehouses={warehouses}

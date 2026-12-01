@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { WarehouseCard } from "../../src/features/warehouses/components/WarehouseCard";
-import { InventoryPageContainer } from "../../src/features/inventory/InventoryPageContainer";
-import { demoItems, demoWarehouses } from "../../src/demo/fixtures";
+import { InventoryResultsFixture } from "../fixtures/InventoryResultsFixture";
+import { fixtureItems, fixtureWarehouses } from "../fixtures/inventoryViews";
 
 afterEach(cleanup);
 
@@ -13,7 +13,7 @@ describe("warehouse labels", () => {
       <MemoryRouter>
         <ul>
           <WarehouseCard
-            warehouse={demoWarehouses[0]}
+            warehouse={fixtureWarehouses[0]}
             counts={null}
             editHref="/warehouses/1/edit"
           />
@@ -35,7 +35,7 @@ describe("warehouse labels", () => {
   it("keeps unknown references filterable without displaying their IDs", () => {
     const view = render(
       <MemoryRouter initialEntries={["/items?warehouseId=999"]}>
-        <InventoryPageContainer items={demoItems} warehouses={demoWarehouses} />
+        <InventoryResultsFixture items={fixtureItems} warehouses={fixtureWarehouses} />
       </MemoryRouter>,
     );
     expect(view.container.textContent).not.toMatch(/Warehouse ID/);
@@ -56,9 +56,9 @@ describe("warehouse labels", () => {
   it("shows physical location without IDs in scoped inventory headings", () => {
     const view = render(
       <MemoryRouter>
-        <InventoryPageContainer
-          items={demoItems}
-          warehouses={demoWarehouses}
+        <InventoryResultsFixture
+          items={fixtureItems}
+          warehouses={fixtureWarehouses}
           warehouseScope={{
             id: "1",
             name: "Main Warehouse",

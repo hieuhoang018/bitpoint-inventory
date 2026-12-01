@@ -24,7 +24,6 @@ export function WarehouseFormModal({
   onSave,
   onSaved,
   onCancel,
-  live = false,
   onReview = onCancel,
 }: {
   readonly warehouse?: WarehouseView;
@@ -33,7 +32,6 @@ export function WarehouseFormModal({
   ) => void | Promise<void>;
   readonly onSaved: () => void;
   readonly onCancel: () => void;
-  readonly live?: boolean;
   readonly onReview?: () => void;
 }) {
   const [baseline] = useState(warehouse);
@@ -129,6 +127,7 @@ export function WarehouseFormModal({
               required
               disabled={busy || uncertain}
               autoComplete="off"
+              placeholder="e.g. Main warehouse"
             />
           </FormField>
           <FormField
@@ -142,13 +141,10 @@ export function WarehouseFormModal({
               required
               disabled={busy || uncertain}
               autoComplete="off"
+              placeholder="e.g. Hervanta campus, building B"
             />
           </FormField>
-          <p className="form-hint">
-            {live
-              ? "Changes are saved to the server."
-              : "Demo data — changes reset on reload"}
-          </p>
+          <p className="form-hint">Changes are saved to the server.</p>
           <ErrorSummary
             issues={[
               {

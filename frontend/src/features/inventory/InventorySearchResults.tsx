@@ -1,14 +1,9 @@
 import type { ReactNode } from "react";
-import { showsCollection } from "@/shared/ui";
 import { SearchControl } from "@/shared/ui/SearchControl/SearchControl";
-import {
-  useInventorySearch,
-  type InventorySearchState,
-} from "./hooks/useInventorySearch";
+import type { InventorySearchState } from "./hooks/useInventorySearch";
 import type { InventoryResultsProps } from "./components/InventoryResults";
 import type { InventorySearchPresentation } from "./components/InventoryResults.types";
 import { LocationFilters } from "./components/LocationFilters";
-import { selectItemsBySearch } from "./lib/selectItemsBySearch";
 import { sortInventoryItems } from "./lib/sortInventoryItems";
 import { selectItemsByLocationFilters } from "./lib/selectItemsByLocationFilters";
 import { buildFilterOptions } from "./lib/buildFilterOptions";
@@ -16,8 +11,9 @@ import { formatFilterLabel } from "./lib/formatFilterLabel";
 import type { LocationFilters as FilterValues } from "./model";
 import { InventoryPage } from "./InventoryPage";
 
-export interface InventoryPageContainerProps extends InventoryResultsProps {
+interface InventorySearchResultsProps extends InventoryResultsProps {
   readonly actions?: ReactNode;
+  readonly searchState: InventorySearchState;
   readonly warehouseScope?: {
     readonly id: string;
     readonly name: string;
@@ -25,31 +21,7 @@ export interface InventoryPageContainerProps extends InventoryResultsProps {
   };
 }
 
-/** Derive options from the complete snapshot and results from current criteria. */
-export function InventoryPageContainer({
-  items,
-  status,
-  ...props
-}: InventoryPageContainerProps) {
-  const search = useInventorySearch(props.warehouseScope?.id, true);
-
-  return (
-    <InventorySearchResults
-      {...props}
-      searchState={search}
-      items={selectItemsBySearch(items, {
-        q: search.query,
-        searchMode: search.mode,
-      })}
-      allItems={
-        showsCollection(status) || status?.kind === "empty" ? items : undefined
-      }
-      status={status}
-    />
-  );
-}
-
-/** Live callers supply server matches; both modes keep location filtering local. */
+/** Filter server matches using options from the complete inventory snapshot. */
 export function InventorySearchResults({
   items,
   allItems,
@@ -61,11 +33,7 @@ export function InventorySearchResults({
   onOpenItem,
   warehouseScope,
   searchState: search,
-  live = false,
-}: InventoryPageContainerProps & {
-  readonly searchState: InventorySearchState;
-  readonly live?: boolean;
-}) {
+}: InventorySearchResultsProps) {
   const filters: FilterValues = {
     warehouseId: search.warehouseId,
     shelfRow: search.shelfRow,
@@ -105,8 +73,6 @@ export function InventorySearchResults({
     search.shelfBay !== null ||
     search.shelfLocation !== null ||
     (!warehouseScope && search.warehouseId !== null);
-  const busy =
-    status?.kind === "loading" || (status?.kind === "error" && status.retrying);
   const searchPresentation: InventorySearchPresentation = {
     query: search.query,
     modeLabel: search.mode,
@@ -120,7 +86,6 @@ export function InventorySearchResults({
         mode={search.mode}
         hasFilters={hasRemovableFilters}
         warehouseScoped={!!warehouseScope}
-        busy={busy && !live}
         onChange={search.setKeyword}
         onModeChange={search.setMode}
         onCommit={search.handleCommit}
@@ -133,7 +98,6 @@ export function InventorySearchResults({
             filters={filters}
             options={filterOptions}
             fixedWarehouse={!!warehouseScope}
-            disabled={busy && !live}
             onWarehouseChange={search.setWarehouseId}
             onRowChange={search.setShelfRow}
             onBayChange={search.setShelfBay}

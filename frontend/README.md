@@ -6,25 +6,19 @@ React app written in TypeScript, built with Vite.
 
 ```sh
 npm install
-npm run dev -w frontend
+npm run dev
 ```
 
-Run these commands from the repository root. The default entry loads live data;
-start the backend on port 3000 as well (or use `npm run dev` for both workspaces).
-`/` redirects to `/items`. Both `/items` and `/warehouses` load collections through
-the existing Vite `/api` proxy to `http://localhost:3000`.
-
-Open `/demo.html` for the explicit, frontend-only demo. It keeps the existing
-local forms/actions, uses in-memory navigation, makes no API requests, and resets
-to the fixtures on reload. `/screens.html` remains the development presentation
-preview. Live request failures never fall back to demo records.
+Run these commands from the repository root after configuring the [backend database](../backend/README.md).
+Set `PORT=3001` in the backend development environment to match the Vite proxy.
+At http://localhost:5173, `/` redirects to `/items`. Both `/items` and
+`/warehouses` load their collections through `/api`.
 
 ### Live data boundary
 
 `main.tsx` mounts `LiveApp` inside a `QueryClientProvider`. Item lists/searches and
 warehouse lists, lookups, catalog lists and edit reads use the shared Axios client and TanStack
-Query cache. The demo entry keeps
-local data and does not require the backend or a QueryClient.
+Query cache.
 
 `shared/api/client.ts` owns the Axios `/api` client and 30-second timeout.
 `shared/api/request.ts` handles expected statuses, safe errors, cancellation and
@@ -60,10 +54,7 @@ recovery feedback. Catalog read failures retain Retry controls.
 Current item GET responses supply catalog names without IDs. Edit preselection
 uses one exact name match in the corresponding catalog; unresolved or unchanged
 metadata is never silently cleared. A serial number requires both selections
-and at most one storage location. Locations and nicknames remain
-read-only during editing. Live photo editing is described below. Item and warehouse deletion remain outside the live
-integration. Both `index.html`
-and `demo.html` are build entries; API failures never fall back to demo fixtures.
+and at most one storage location. The item edit form also supports nicknames, storage locations and photos.
 
 This checkout includes the backend team's APIs synchronized from `develop`.
 Run `npm run dev` from the repository root to start both workspaces, using your
@@ -78,7 +69,6 @@ selections before saving. Edit item shows every saved photo and supports additio
 removals, replacements, and undo before Save. Photo-only changes enable Save and
 trigger the unsaved-change guard. Files remain in memory while the form is open;
 preview object URLs are released when selections change or the form closes.
-The demo forms retain their existing behavior without photo uploads.
 
 Supported files are JPEG, PNG, and WebP, with `.jpg`, `.jpeg`, `.png`, or `.webp`
 extensions and the corresponding supported MIME types. Each file may be at most
@@ -132,8 +122,6 @@ production builds and SSR alone do not exercise this failure.
 
 ```
 index.html             # app HTML entry
-demo.html              # explicit interactive demo entry
-screens.html           # development screen-preview entry
 src/
   main.tsx             # mounts React into #root
   index.css            # imports design tokens and global styles
@@ -148,7 +136,6 @@ src/
     contracts/         # interfaces for planned components (form fields, dialog)
     lib/               # small shared helpers (click handling, warehouse lookup)
     styles/            # design tokens and baseline styles
-  demo/                # typed fixtures, shared state/actions, and screen previews
 tests/                 # focused Node/SSR checks using workspace tooling
 fixtures/api/          # synthetic API contract proposals (backend review pending)
 public/                # static files served as-is
@@ -199,7 +186,7 @@ npm run build -w frontend
 
 ## UI foundation (S1-02)
 
-The demo pages reuse the BitPoint shell, design tokens, semantic landmarks,
+The inventory pages use the BitPoint shell, design tokens, semantic landmarks,
 skip link, breadcrumbs, and compact navigation. Unfinished shelf/form
 destinations stay out of the menus. Invalid IDs, unmatched paths, and declared
 but unfinished routes have local fallback pages; no invalid API call is made.
@@ -219,89 +206,9 @@ on inventory or item data on warehouses to show partial availability without
 inventing zero counts. Loading/initial error hide unavailable records; stale
 errors retain provided snapshots and timestamps. Empty data has a distinct state.
 
-Open `/screens.html` on the dev server. Select either screen and ready, empty,
-loading, error, partial, or stale. Retry restores the ready example synchronously;
-it tests presentation and the callback, not actual network recovery. These
-development controls are not part of the normal build entry.
-
-The normal entry loads live collections. Typed demo fixtures are used only by
-the explicit demo/preview entries. The sections below describe those existing
-demo features, not live API integration.
-See the [part 2 handoff and evidence](../docs/frontend/S1-06-screens-part-2.md) and
-[original part 1 handoff](../docs/frontend/S1-06-screens-part-1.md).
-
-## Local inventory actions (S2-01)
-
-`DemoInventoryProvider` owns items and warehouses above the router. Route
-containers use `useDemoInventory()` to read current records and access
-`actions.createItem/updateItem/deleteItem/createWarehouse/updateWarehouse/deleteWarehouse`.
-They pass data and callbacks into reusable feature components.
-
-Callbacks are synchronous and accept validated, normalized domain values.
-Creation returns an integer-text ID; edits accept only supported changed fields;
-deletion returns whether a record was removed. Local prerequisite failures throw
-`DemoActionError`. Raw form validation/normalization belongs to S2-03 and the form
-tasks. No HTTP, artificial delays, or browser persistence is involved.
-
-See [S2-01 handoff](../docs/frontend/S2-01-local-actions.md) for input contracts,
-deletion rules, and checks. `npm test -w frontend` includes the action tests.
-With Vite running, `/tests/demo-provider.html` runs browser lifecycle checks for
-batched actions, client navigation, deletion, and reset on remount; it displays
-PASS or FAIL and is excluded from the production entry.
-
-## Item details (S2-02)
-
-Inventory detail links open `/items/:itemId` in a native dialog over the mounted
-collection. Direct/new-tab links and reloads render the same detail content as a
-standalone page. Both read current demo records and show all locations, metadata,
-and photo placeholders. Close/Escape/Back restore the origin URL, scroll and
-initiating link, with a heading fallback when that link is gone.
-
-The app uses `createBrowserRouter`/`RouterProvider`. Origin metadata is accepted
-only for a recorded navigation in the current mounted app session. No custom
-History subscriptions or inventory loaders/actions were added.
-
-Edit opens the scalar form; Delete remains disabled until its confirmation task.
-`/screens.html` includes item-detail ready,
-missing (empty), loading, error and warehouse-lookup-unavailable examples.
-See [S2-02 handoff](../docs/frontend/S2-02-item-details.md) for scope and checks.
-
-## Scalar item editing (S2-05)
-
-`/items/:itemId/edit` uses React Hook Form and Zod for the five supported scalars.
-Details → Edit → Save/Cancel replaces the route and retains a validated dialog
-origin. Direct entry is standalone. Save updates current demo records, announces
-demo feedback, and returns to details. Nicknames, locations, quantities, and
-photographs stay read-only.
-
-Errors appear beside fields and in a focused linked summary. Defaults stay fixed
-until explicit Reload and discard or successful completion. Dirty Cancel, Escape,
-links and Back/Forward use one native discard dialog; Keep editing retains the
-mounted draft. Reload/close protection is best-effort and stores nothing.
-
-`buildItemChanges` keeps demo decimals as text; `buildItemPatch` derives only
-normalized differences and safely converts changed prices for future integration.
-Blank optionals clear to null, zero stays zero, and equivalent decimal formatting
-does not create a change. An untouched precise read price is never rounded.
-
-`/screens.html` includes edit loading, missing, read-error, partial, stale,
-pending, rejected, and uncertain presentations. These are UI previews only.
-With Vite running, `/tests/item-edit.html` runs the form/router lifecycle checks
-and reports PASS or FAIL. The focused schema/diff tests run in `npm test -w frontend`.
-See [S2-05 handoff](../docs/frontend/S2-05-item-editing.md) for evidence and limits.
-
-## Local search selector (S3-01)
-
-`selectItemsBySearch(items, { q, searchMode })` is available from
-`@/features/inventory`. It provides pure local substring matching for all, name,
-nickname, barcode and serial modes while retaining source order and full records.
-Blank queries return the complete source. Matching trims query edges, ignores
-case, preserves leading zeros and keeps duplicate barcode matches.
-
-The [S3-01 handoff](../docs/frontend/S3-01-local-search.md) documents the exact demo
-assumptions and selector checks included in `npm test -w frontend`. Search controls,
-screen composition, filtering and sorting remain the subsequent Sprint 3 tasks;
-these demo rules do not define live backend matching.
+Inventory detail links open `/items/:itemId` over the collection. Editing uses
+`/items/:itemId/edit`. Returning from a dialog restores its originating URL
+and focus. The item form retains its draft until the user saves or discards it.
 
 ## Cascading location filters (S3-06)
 
@@ -325,7 +232,7 @@ uses the backend; location filters, sorting and the responsive layout remain loc
 Refresh inventory rereads the full collection and the active search (once each);
 warehouse lookup errors have an
 independent Retry and retain locations when warehouse names are unavailable. Loading, errors, empty
-data and no matching results are distinct. No failure falls back to demo data.
+data and no matching results are distinct.
 
 See [live inventory read contracts and verification](../docs/frontend/live-inventory.md)
 for nullable SQL aggregate handling, precision limitations and acceptance evidence.
@@ -339,21 +246,12 @@ shows “Warehouse name unavailable” without hiding the item's coordinates or 
 
 ## Manufacturer and device-type creation forms
 
-On the development server, open `/screens.html` and choose **Manufacturer form**
-or **Device type form**. Choose ready, pending, rejected, or uncertain, then click
-**Add manufacturer** or **Add device type**. Preview saves make no API requests
-and do not add records to item dropdowns.
-
 The two modal components accept `onSave({ name }): Promise<void>`, `onSaved()`,
 `onCancel()`, and optional `onReview()` callbacks. Names are required and trimmed.
 The parent owns persistence and should refresh its collection after a successful
 save. `onCancel` must navigate through a React Router data router so the shared
 unsaved-draft guard can run. An uncertain `ApiRequestError` blocks further saves
 until the user reviews the collection through `onReview` (defaults to `onCancel`).
-
-The previews use isolated callbacks without API requests. Catalog creation in the
-live app depends on the backend team's existing APIs; this branch does not add
-backend routes, schemas, or migration commands.
 
 ### Live catalog integration
 
@@ -373,23 +271,11 @@ The backend currently returns `500` for some constraint violations, so the front
 does not guess that a server error means a duplicate name. A failed list refresh
 remains separate from a confirmed save.
 
-Run the backend from a **separate checkout of `develop`** on port 3000 using the
-backend team's database setup/configuration. Run this branch's frontend with
-`npm run dev -w frontend`; Vite forwards `/api` to `http://localhost:3000`.
-This feature branch does not add or modify backend files. Its older bundled backend
-snapshot does not contain the catalog endpoints, so running that snapshot will
-return 404 for these requests.
-
-No backend migration from this feature branch is required or supported. Item
-form dropdown wiring remains a separate ticket. The `/screens.html` examples use
-isolated preview callbacks and make no API requests.
-
 ### Live backend search
 
 The search API functions and query options live in `src/features/inventory/api/`.
 `useInventoryItems` observes validated records and derives display models outside
-the cache. `useInventorySearch` owns Router criteria and the committed request key;
-it retains the existing submission-only behavior for the explicit demo.
+the cache. `useInventorySearch` owns Router criteria and the committed request key.
 
 | UI mode        | GET `/api/items` parameter |
 | -------------- | -------------------------- |
@@ -416,7 +302,7 @@ it retains the existing submission-only behavior for the explicit demo.
 - Pending input, initial loading/error, successful no-results, and failed
   same-key refreshes are distinct. Refreshes retain same-key records; failures
   display the last successful timestamp. Reads have no automatic retries or
-  persisted cache. No error substitutes demo records or an empty success.
+  persisted cache.
 
 The frontend tests cover HTTP parameter mapping/encoding, Zod response rejection,
 debounce/Enter/history, cancellation and late responses, cached empty-search

@@ -103,6 +103,9 @@ export function ReferenceCreateModal({
               required
               disabled={locked}
               autoComplete="off"
+              placeholder={
+                resource === "manufacturer" ? "e.g. Dell" : "e.g. Laptop"
+              }
             />
           </FormField>
           <ErrorSummary

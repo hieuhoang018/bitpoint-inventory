@@ -19,6 +19,7 @@ export const liveItem = {
   images: ["reel photo.webp"],
   locations: [
     {
+      id: "101",
       warehouseId: liveWarehouse.id,
       shelfRow: " A ",
       shelfBay: "03",
@@ -26,6 +27,7 @@ export const liveItem = {
       quantity: "2.500",
     },
     {
+      id: "102",
       warehouseId: "17",
       shelfRow: "B",
       shelfBay: "1",

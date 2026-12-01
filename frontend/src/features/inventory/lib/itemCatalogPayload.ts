@@ -1,6 +1,6 @@
 import type { ItemView } from "@/shared/model";
 import type { ItemCatalogs } from "@/features/reference-data/reference.queries";
-import type { ItemScalarChanges } from "@/shared/lib/buildItemChanges";
+import type { ItemChanges } from "@/shared/lib/buildItemChanges";
 import { buildItemCreatePayload, type ItemFormValues } from "./itemCreateForm";
 import { decimalTextSchema } from "@/shared/utils/schemas/shared.schema";
 
@@ -63,18 +63,21 @@ export function buildLiveItemCreatePayload(
   return buildItemCreatePayload(values);
 }
 export function buildLiveItemPatch(
-  changes: ItemScalarChanges,
+  changes: ItemChanges,
   baseline: ItemView,
   catalogs: ItemCatalogs,
 ) {
   const { manufacturerId, deviceTypeId, price } = changes;
   const patch: Record<string, unknown> = {};
+  if (changes.locations && Object.keys(changes.locations).length > 0)
+    patch.locations = changes.locations;
   for (const field of [
     "name",
     "description",
     "barcode",
     "serialNumber",
     "unit",
+    "nicknames",
   ] as const) {
     if (changes[field] !== undefined) patch[field] = changes[field];
   }

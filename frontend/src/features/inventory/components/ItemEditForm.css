@@ -104,8 +104,15 @@
 }
 .item-edit__locations {
   padding: var(--space-4);
+  border: 1px solid var(--color-border);
   background: var(--color-location-background);
   border-radius: var(--radius-panel);
+}
+.item-edit__nicknames {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-secondary);
 }
 .item-edit__readonly ul {
   margin: 0;
@@ -191,4 +198,15 @@
 
 .item-edit__fields--catalogs .item-edit__field:last-of-type {
   grid-column: auto;
+}
+
+.item-edit__location-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 40rem) {
+  .item-edit__location-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
