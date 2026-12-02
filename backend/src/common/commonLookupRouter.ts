@@ -1,6 +1,7 @@
 
 import { Router, type Request, type Response } from "express";
 import type { Pool } from "pg";
+import { log } from "node:console";
 import { isValidId } from "./common.js";
 
 type LookupConfig = {
@@ -33,6 +34,8 @@ export function createLookupRouter(
   // get all
   router.get("/", async (_req: Request, res: Response) => {
     try {
+      log(`Executing ${entityName} GET query for all entries`);
+
       const result = await pool.query(`SELECT * FROM ${table}`);
 
       return res.json(result.rows);
@@ -53,6 +56,8 @@ export function createLookupRouter(
     }
 
     try {
+      console.log(`Getting ${entityName} with ID ${id}`);
+
       const result = await pool.query(
         `SELECT * FROM ${table} WHERE ${idColumn} = $1`,
         [id],
@@ -93,6 +98,8 @@ export function createLookupRouter(
           error: `${capitalName} with this name already exists.`,
         });
       }
+
+      log(`Inserting new ${entityName}: ${name}`);
 
       const result = await pool.query(
         `INSERT INTO ${table} (name)
@@ -143,6 +150,8 @@ export function createLookupRouter(
           });
         }
 
+        log(`Updating ${entityName} ${id} to ${name}`);
+
         return res.status(200).json({
           message: `The ${entityName} was successfully updated.`,
         });
@@ -173,6 +182,7 @@ export function createLookupRouter(
       }
 
       try {
+        log(`Deleting ${entityName} with ID ${id}`);
         const result = await pool.query(
           `DELETE FROM ${table}
            WHERE ${idColumn} = $1
