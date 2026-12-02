@@ -18,7 +18,7 @@ export function LiveItemCreateRoute({
 }: {
   readonly warehouses: WarehousesQuery;
   readonly onClose: () => void;
-  readonly onSaved: () => void;
+  readonly onSaved: (copies: number) => void;
   readonly onReview: () => void;
 }) {
   const catalogs = useItemCatalogs();

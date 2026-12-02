@@ -193,6 +193,45 @@ test("serial numbers require manufacturerId and device type at their field paths
   }
 });
 
+test("copy counts accept whole numbers from 1 to 100 and default to one", () => {
+  const base = { ...draft, locations: [], price: "" };
+  assert.equal(schema.parse(base).copies, 1);
+  for (const copies of [1, 2, 100]) {
+    const payload = buildItemCreatePayload(schema.parse({ ...base, copies }));
+    assert.equal(payload.copies ?? 1, copies);
+  }
+  for (const copies of [NaN, 0, -1, 1.5, 101]) {
+    const result = schema.safeParse({ ...base, copies });
+    assert.equal(result.success, false);
+    if (!result.success)
+      assert.deepEqual(result.error.issues[0].path, ["copies"]);
+  }
+});
+
+test("multiple copies allow blank or unit quantities and reject serial numbers", () => {
+  const base = { ...draft, price: "", copies: 3 };
+  const locations = [
+    { ...draft.locations[0], quantity: "1.00" },
+    { ...draft.locations[1], quantity: "" },
+  ];
+  const payload = buildItemCreatePayload(schema.parse({ ...base, locations }));
+  assert.equal(payload.locations[0].quantity, 1);
+  assert.ok(!("quantity" in payload.locations[1]));
+  for (const quantity of ["0", "-1", "0.5", "2"]) {
+    const result = schema.safeParse({
+      ...base,
+      serialNumber: "SN-1",
+      locations: [locations[0], { ...locations[1], quantity }],
+    });
+    assert.equal(result.success, false);
+    if (!result.success)
+      assert.deepEqual(
+        result.error.issues.map((issue) => issue.path),
+        [["serialNumber"], ["locations", 1, "quantity"]],
+      );
+  }
+});
+
 test("create payload uses numeric warehouse IDs and retains shelf labels, zeros and serial metadata", () => {
   const values = schema.parse({
     ...draft,

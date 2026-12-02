@@ -139,3 +139,34 @@ it("shows warehouse names and physical locations while submitting their internal
   expect(option.value).toBe("1");
   expect(screen.queryByText(/Warehouse ID/)).toBeNull();
 });
+
+it("keeps the entered location quantity when switching between one and multiple copies", async () => {
+  const { onSave } = mountForm();
+  fill("Item name (required)", "Cable");
+  fireEvent.click(screen.getByRole("button", { name: "+ Add location" }));
+  fill("Warehouse (required)", "1");
+  fill("Shelf row (required)", "A");
+  fill("Shelf bay (required)", "3");
+  fill("Shelf location (required)", "2");
+  fill("Quantity (optional)", "5");
+  fill("Number of copies", "3");
+  fireEvent.click(screen.getByRole("button", { name: "Save copies" }));
+
+  const quantity = screen.getByLabelText<HTMLInputElement>(
+    "Quantity (optional)",
+  );
+  await waitFor(() =>
+    expect(quantity.getAttribute("aria-invalid")).toBe("true"),
+  );
+  expect(onSave).not.toHaveBeenCalled();
+  fill("Number of copies", "1");
+  await waitFor(() =>
+    expect(quantity.hasAttribute("aria-invalid")).toBe(false),
+  );
+  expect(quantity.value).toBe("5");
+  fireEvent.click(screen.getByRole("button", { name: "Save item" }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+  expect(
+    buildItemCreatePayload(onSave.mock.calls[0][0]).locations[0].quantity,
+  ).toBe(5);
+});

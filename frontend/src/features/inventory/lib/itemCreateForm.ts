@@ -70,6 +70,7 @@ export function createItemFormSchema(
       });
       return {
         name: item.name,
+        copies: item.copies,
         ...(item.description === undefined
           ? {}
           : { description: item.description }),
