@@ -178,6 +178,26 @@ it("creates an item with several photos and shows all of them after reopening", 
   expect(revoke).toHaveBeenCalled();
 });
 
+it("keeps existing photos and serial numbers until the user clears them to add copies", async () => {
+  setup("/items/new", []);
+  const copies =
+    await screen.findByLabelText<HTMLInputElement>("Number of copies");
+  const serial = screen.getByLabelText<HTMLInputElement>("Serial number");
+  fireEvent.change(serial, { target: { value: "SN-1" } });
+  await select();
+  expect(copies.readOnly).toBe(true);
+  fireEvent.change(serial, { target: { value: "" } });
+  expect(copies.readOnly).toBe(true);
+  fireEvent.click(
+    screen.getByRole("button", { name: "Remove selected new.jpg" }),
+  );
+  expect(copies.readOnly).toBe(false);
+  fireEvent.change(copies, { target: { value: "2" } });
+  fireEvent.change(copies, { target: { value: "1" } });
+  expect(serial.disabled).toBe(false);
+  expect(screen.getByLabelText("Add photos").matches(":disabled")).toBe(false);
+});
+
 it("keeps the price saved and the file selected after rejection, then retries only the upload", async () => {
   const state = setup();
   fireEvent.change(await screen.findByLabelText("Price (optional)"), {

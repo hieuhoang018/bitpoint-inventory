@@ -3,6 +3,7 @@ import {
   type ReferenceDraftState,
 } from "@/features/reference-data/ReferenceNameInput";
 import type { ReferenceKind } from "@/shared/utils/schemas/reference.schema";
+import { MAX_ITEM_COPIES } from "@/shared/utils/schemas/item.schema";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
@@ -36,6 +37,7 @@ import {
 
 const scalarFields = [
   ["name", "Item name (required)"],
+  ["copies", "Number of copies"],
   ["barcode", "Barcode"],
   ["unit", "Unit"],
   ["price", "Price"],
@@ -84,7 +86,7 @@ export function ItemCreateModal({
     values: ItemFormValues,
     images?: readonly File[],
   ) => void | Promise<void>;
-  readonly onSaved: () => void;
+  readonly onSaved: (copies: number) => void;
   readonly onCancel: () => void;
 }) {
   const [catalogDrafts, setCatalogDrafts] = useState<
@@ -112,6 +114,7 @@ export function ItemCreateModal({
   } = useForm<ItemFormDraft, unknown, ItemFormValues>({
     defaultValues: {
       name: "",
+      copies: 1,
       description: "",
       barcode: "",
       price: "",
@@ -137,6 +140,10 @@ export function ItemCreateModal({
   const locations = useFieldArray({ control, name: "locations" });
   const locationDrafts = useWatch({ control, name: "locations" });
   const serialNumber = useWatch({ control, name: "serialNumber" });
+  const copies = useWatch({ control, name: "copies" }) ?? 1;
+  const multipleCopies = copies > 1;
+  const hasSingleCopyDetails =
+    !!serialNumber.trim() || photos.uploads.length > 0;
   const busy = pending || isSubmitting || catalogBusy;
   const locked = busy || uncertain;
   const manufacturerId = useWatch({ control, name: "manufacturerId" });
@@ -197,18 +204,19 @@ export function ItemCreateModal({
               const unknown =
                 error instanceof ApiRequestError && error.uncertain;
               setUncertain(unknown);
+              const records = values.copies > 1 ? "The items" : "The item";
               setSaveError(
                 unknown
-                  ? "The item may have been saved. Review inventory before saving again. Reviewing closes this form and discards its draft."
+                  ? `${records} may have been saved. Review inventory before saving again. Reviewing closes this form and discards its draft.`
                   : error instanceof ApiRequestError
                     ? error.message
-                    : "The item could not be saved. Your entries have been kept; review them and try again.",
+                    : `${records} could not be saved. Review your entries and try again.`,
               );
               return;
             } finally {
               setPending(false);
             }
-            exit.complete(onSaved);
+            exit.complete(() => onSaved(values.copies));
           }, focusErrorSummary)(event)
         }
       >
@@ -324,11 +332,40 @@ export function ItemCreateModal({
                             />
                           )}
                         </>
+                      ) : name === "copies" ? (
+                        <>
+                          <input
+                            {...register(name, {
+                              valueAsNumber: true,
+                              deps: "locations",
+                            })}
+                            {...controlError(name, errors.copies?.message)}
+                            aria-describedby={
+                              errors.copies
+                                ? "copies-hint copies-error"
+                                : "copies-hint"
+                            }
+                            type="number"
+                            min={1}
+                            max={MAX_ITEM_COPIES}
+                            step={1}
+                            required
+                            readOnly={hasSingleCopyDetails}
+                          />
+                          <p id="copies-hint" className="form-hint">
+                            {hasSingleCopyDetails
+                              ? "To change the copy count, clear any serial number and remove selected photos."
+                              : `Choose 1–${MAX_ITEM_COPIES}. Each copy gets its own inventory ID.`}
+                            {multipleCopies &&
+                              " You can add serial numbers and photos to individual copies after saving."}
+                          </p>
+                        </>
                       ) : (
                         <input
                           {...register(name)}
                           {...controlError(name, errors[name]?.message)}
                           required={name === "name"}
+                          disabled={name === "serialNumber" && copies !== 1}
                           inputMode={name === "price" ? "decimal" : undefined}
                           autoComplete="off"
                           placeholder={itemFieldPlaceholders[name]}
@@ -402,6 +439,12 @@ export function ItemCreateModal({
           </fieldset>
           <fieldset className="record-form__section">
             <legend>Storage locations</legend>
+            {multipleCopies && (
+              <p className="form-hint">
+                Every copy gets the same locations. Enter 1 or leave the
+                quantity blank at each location.
+              </p>
+            )}
             {locations.fields.map((field, index) => {
               const warehouseName = `locations.${index}.warehouseId` as const;
               const warehouseError =
@@ -525,7 +568,7 @@ export function ItemCreateModal({
           <PhotoEditor
             value={photos}
             onChange={setPhotos}
-            disabled={locked}
+            disabled={locked || copies !== 1}
           />
           <ErrorSummary issues={issues} />
           {saveError && (
@@ -557,7 +600,7 @@ export function ItemCreateModal({
             className="form-button form-button--primary"
             disabled={locked}
           >
-            {busy ? "Saving…" : "Save item"}
+            {busy ? "Saving…" : multipleCopies ? "Save copies" : "Save item"}
           </button>
         </footer>
       </form>

@@ -11,6 +11,7 @@ const catalogs = {
 };
 const values = {
   name: "Device",
+  copies: 1,
   barcode: null,
   serialNumber: null,
   manufacturerId: "1",
