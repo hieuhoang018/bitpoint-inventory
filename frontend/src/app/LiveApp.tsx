@@ -71,7 +71,7 @@ export function LiveApp() {
       <p>
         {notice.message}{" "}
         {noticeRefreshFailed
-          ? `Your ${notice.resource} was saved, but the refreshed list could not be loaded. Use Retry below.`
+          ? "Your change was saved, but the refreshed list could not be loaded. Use Retry below."
           : "Changes are saved to the server."}
       </p>
       <button
@@ -151,11 +151,11 @@ export function LiveApp() {
           warehouses={data.warehouses}
           onClose={closeItem}
           onReview={reviewInventory}
-          onSaved={() => {
+          onSaved={(copies) => {
             setNotice({
-              message: "Item saved.",
+              message: copies > 1 ? `${copies} copies created.` : "Item saved.",
               resource: "item",
-              quiet: true,
+              quiet: copies === 1,
             });
             closeItem();
           }}

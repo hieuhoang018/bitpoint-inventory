@@ -34,6 +34,9 @@ export async function createItem(
   values: ReturnType<typeof buildLiveItemCreatePayload>,
   images: readonly File[] = [],
 ): Promise<void> {
+  if ((values.copies ?? 1) > 1 && images.length > 0) {
+    throw new Error("Photos can only be uploaded when creating one item.");
+  }
   await requestApi({
     path: "/items",
     method: "POST",

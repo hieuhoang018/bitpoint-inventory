@@ -47,9 +47,8 @@ without submitting the item or resetting its draft.
 
 The sidebar has separate **Manufacturers** and **Device types** pages with inline
 creation, renaming, and confirmed deletion through the existing catalog APIs.
-Names still used by items cannot be deleted. Successful item creation closes the
-form without a success notification; save failures and failed refreshes keep
-recovery feedback. Catalog read failures retain Retry controls.
+Names still used by items cannot be deleted. The app shows recovery options when
+an item save or list refresh fails. Catalog read failures retain Retry controls.
 
 Current item GET responses supply catalog names without IDs. Edit preselection
 uses one exact name match in the corresponding catalog; unresolved or unchanged
@@ -62,10 +61,24 @@ local backend configuration and a migrated database. Older local item tables
 with text catalog columns need the backend team's migration before they can
 persist catalog IDs; merging backend source does not migrate the database.
 
+### Creating multiple copies of an item
+
+In **Add item**, **Number of copies** defaults to 1 and accepts whole numbers
+from 1 to 100. Saving one item closes the form quietly. To add several identical
+items, enter the count and choose **Save copies**. The form sends one
+`POST /api/items` request with the `copies` field. Each copy gets its own
+inventory ID, and the confirmation shows how many copies were created.
+
+Each copy receives the same storage locations. For multiple copies, set the
+quantity at each location to 1 or leave it blank. If you already entered a
+serial number or selected photos, clear the serial number and remove the photos
+to change the copy count. After saving, open individual copies to add their
+serial numbers or photos.
+
 ### Item photos in live forms
 
-Create item supports selecting multiple photos, previewing them, and removing
-selections before saving. Edit item shows every saved photo and supports additions,
+When creating a single item, you can select multiple photos, preview them, and
+remove selections before saving. Edit item shows every saved photo and supports additions,
 removals, replacements, and undo before Save. Photo-only changes enable Save and
 trigger the unsaved-change guard. Files remain in memory while the form is open;
 preview object URLs are released when selections change or the form closes.

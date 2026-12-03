@@ -198,6 +198,42 @@ it("creates an item with catalog IDs and displays its saved multiline descriptio
     data.restore();
   }
 });
+it("creates multiple copies in one POST and confirms the count after saving", async () => {
+  const data = setup("/items/new");
+  try {
+    data.mount();
+    const copies = await screen.findByRole<HTMLInputElement>("spinbutton", {
+      name: "Number of copies",
+    });
+    expect(copies.value).toBe("1");
+    fireEvent.change(screen.getByLabelText("Item name (required)"), {
+      target: { value: "USB-C Cable" },
+    });
+    fireEvent.change(copies, { target: { value: "101" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save copies" }));
+    await waitFor(() =>
+      expect(copies.getAttribute("aria-invalid")).toBe("true"),
+    );
+    expect(data.writes).toHaveLength(0);
+
+    fireEvent.change(copies, { target: { value: "3" } });
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Serial number").disabled,
+    ).toBe(true);
+    expect(screen.getByLabelText("Add photos").matches(":disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Save copies" }));
+    await screen.findByText(/3 copies created\./);
+    expect(data.writes).toEqual([
+      {
+        method: "POST",
+        body: { name: "USB-C Cable", copies: 3, locations: [], nicknames: [] },
+      },
+    ]);
+  } finally {
+    data.restore();
+  }
+});
+
 it("prefills, updates and clears a saved description through Edit item", async () => {
   const data = setup("/items/123/edit");
   data.item.description = "Original description";

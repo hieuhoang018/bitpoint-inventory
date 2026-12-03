@@ -12,6 +12,15 @@ import {
   locationReadSchema,
 } from "@/shared/utils/schemas/item-location.schema";
 
+export const MAX_ITEM_COPIES = 100;
+const copiesError = `Enter a whole number from 1 to ${MAX_ITEM_COPIES}.`;
+const copiesSchema = z
+  .number({ error: copiesError })
+  .int(copiesError)
+  .min(1, copiesError)
+  .max(MAX_ITEM_COPIES, copiesError)
+  .default(1);
+
 /**
  * Schema describing the raw values stored in the item form.
  *
@@ -26,6 +35,7 @@ import {
  */
 export const itemDraftSchema = z.object({
   name: z.string(),
+  copies: copiesSchema,
   description: z.string().optional(),
   barcode: optionalTextDraftSchema,
   price: z.string(),
@@ -69,6 +79,7 @@ const optionalTextForCreate = z
 export const itemCreateValuesSchema = z
   .object({
     name: requiredTextSchema,
+    copies: copiesSchema,
     description: optionalTextForCreate.optional(),
     barcode: optionalTextForCreate,
     price: optionalDecimalTextSubmitSchema,
@@ -80,7 +91,22 @@ export const itemCreateValuesSchema = z
     locations: itemLocationsCreateValuesSchema,
   })
   .superRefine((item, ctx) => {
-    if (item.serialNumber !== undefined) {
+    if (item.copies > 1) {
+      if (item.serialNumber !== undefined)
+        ctx.addIssue({
+          code: "custom",
+          path: ["serialNumber"],
+          message: "Leave the serial number blank when creating multiple copies.",
+        });
+      item.locations.forEach((location, index) => {
+        if (location.quantity && location.quantity.text !== "1")
+          ctx.addIssue({
+            code: "custom",
+            path: ["locations", index, "quantity"],
+            message: "Enter 1 or leave the quantity blank for multiple copies.",
+          });
+      });
+    } else if (item.serialNumber !== undefined) {
       for (const field of ["manufacturerId", "deviceTypeId"] as const) {
         if (item[field] === undefined) {
           ctx.addIssue({
@@ -159,6 +185,7 @@ export const itemCreateSchema = itemCreateValuesSchema.transform(
     return {
       // Validated item data to final create payload
       name: item.name,
+      ...(item.copies > 1 ? { copies: item.copies } : {}),
       ...(item.description === undefined
         ? {}
         : { description: item.description }),
