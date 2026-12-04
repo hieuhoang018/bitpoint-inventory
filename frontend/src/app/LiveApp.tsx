@@ -37,8 +37,16 @@ export function LiveApp() {
     message: string;
     quiet?: boolean;
     resource: "warehouse" | "item";
+    /** Set for a notice about one item; shown only on that item's details. */
+    itemId?: string;
   } | null>(null);
   const route = matchAppRoute(location.pathname);
+  const routeItemId =
+    route.name === "item-detail" || route.name === "item-edit"
+      ? route.itemId
+      : undefined;
+  // An item notice ends once the user leaves that item.
+  if (notice?.itemId && notice.itemId !== routeItemId) setNotice(null);
   const warehouseForm =
     route.name === "warehouse-new" || route.name === "warehouse-edit";
   const itemForm = route.name === "item-new" || route.name === "item-edit";
@@ -59,8 +67,8 @@ export function LiveApp() {
     void client.invalidateQueries({ queryKey: ["items"] });
     void navigate("/items", { replace: true });
   }
-  function savedItem(message: string) {
-    setNotice({ message, resource: "item" });
+  function savedItem(message: string, itemId: string) {
+    setNotice({ message, resource: "item", itemId });
   }
   const noticeRefreshFailed =
     notice?.resource === "warehouse"
@@ -142,7 +150,7 @@ export function LiveApp() {
           itemId={route.itemId}
           onClose={closeItem}
           onEdit={editItem}
-          feedback={feedback}
+          feedback={notice?.itemId === route.itemId ? feedback : undefined}
           onDelete={returnAfterDelete}
         />
       )}
@@ -170,7 +178,7 @@ export function LiveApp() {
           onCancel={returnToDetail}
           onReview={reviewInventory}
           onSaved={() => {
-            savedItem("Item changes saved.");
+            savedItem("Item changes saved.", route.itemId);
             returnToDetail();
           }}
         />

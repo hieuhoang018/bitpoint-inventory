@@ -160,3 +160,10 @@
   object-fit: cover;
   border-radius: var(--radius-field);
 }
+.inventory-table__row--clickable {
+  cursor: pointer;
+}
+
+.inventory-table__row--clickable:hover {
+  background: var(--color-surface-secondary);
+}

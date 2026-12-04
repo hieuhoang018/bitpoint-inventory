@@ -546,6 +546,9 @@ export function ItemCreateModal({
               className="form-button"
               type="button"
               disabled={warehouses.length === 0}
+              aria-describedby={
+                warehouses.length === 0 ? "add-location-hint" : undefined
+              }
               onClick={() =>
                 locations.append(
                   emptyLocation(validContext ? contextWarehouseId : ""),
@@ -554,6 +557,11 @@ export function ItemCreateModal({
             >
               + Add location
             </button>
+            {warehouses.length === 0 && (
+              <p id="add-location-hint" className="form-hint">
+                Add a warehouse first to assign storage locations.
+              </p>
+            )}
             {(errors.locations?.root?.message ?? errors.locations?.message) && (
               <p className="form-error">
                 {errors.locations?.root?.message ?? errors.locations?.message}
