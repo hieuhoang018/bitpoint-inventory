@@ -579,6 +579,9 @@ export function ItemEditForm({
                 !warehouses?.length ||
                 locationFields.fields.some((field) => !field.locationId)
               }
+              aria-describedby={
+                warehouses?.length ? undefined : `${id}-add-location-hint`
+              }
               onClick={() =>
                 locationFields.append({
                   warehouseId: "",
@@ -591,6 +594,11 @@ export function ItemEditForm({
             >
               + Add location
             </button>
+            {!warehouses?.length && (
+              <p id={`${id}-add-location-hint`} className="text-muted">
+                Add a warehouse first to assign storage locations.
+              </p>
+            )}
           </fieldset>
           <PhotoEditor
             itemId={baseline.id}

@@ -97,6 +97,13 @@
   display: grid;
   gap: var(--space-3);
 }
+/* Float keeps the legend inside the bordered box instead of on its border. */
+.item-edit__readonly legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-weight: 600;
+}
 .item-edit__body h2,
 .item-edit__body h3 {
   margin: 0;

@@ -1,7 +1,10 @@
 import type { ItemView, WarehouseView } from "@/shared/model";
 import type { MouseEvent } from "react";
 import { Link } from "react-router";
+import { isPlainLeftClick } from "@/shared/lib/isPlainLeftClick";
 import { LocationList } from "./LocationList";
+
+const interactiveSelector = "a, button, input, select, textarea, label";
 
 export interface InventoryTableRowProps {
   readonly item: ItemView;
@@ -26,9 +29,28 @@ export function InventoryTableRow({
 }: InventoryTableRowProps) {
   const photographPath = item.photographPath;
   const itemHasImage = photographPath !== null && photographPath !== undefined;
+  const detailsLinkId = `item-details-link-${item.id}`;
+  const rowOpensDetails = Boolean(href) && showDetailsColumn;
+
+  /**
+   * Mouse shortcut for the "View details" link; keyboard and screen reader
+   * users keep using the link itself, so the row needs no role or tab stop.
+   */
+  function handleRowClick(event: MouseEvent<HTMLTableRowElement>) {
+    if (!isPlainLeftClick(event)) return;
+    if ((event.target as Element).closest(interactiveSelector)) return;
+    if (window.getSelection()?.toString()) return;
+    document.getElementById(detailsLinkId)?.click();
+  }
 
   return (
-    <tr role="row">
+    <tr
+      role="row"
+      className={
+        rowOpensDetails ? "inventory-table__row--clickable" : undefined
+      }
+      onClick={rowOpensDetails ? handleRowClick : undefined}
+    >
       <th scope="row" role="rowheader">
         <div className="inventory-table__item">
           {itemHasImage ? (
@@ -94,7 +116,7 @@ export function InventoryTableRow({
         <td role="cell">
           {href && (
             <Link
-              id={`item-details-link-${item.id}`}
+              id={detailsLinkId}
               to={href}
               aria-label={`View details for ${item.name}`}
               onClick={(event) => onOpenItem?.(event, item.id)}
